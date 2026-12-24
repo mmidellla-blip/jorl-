@@ -27,3 +27,8 @@ Actual iPhone Safari/in-app browser audio and touch; child-directed navigation w
 
 ### Live release verification (follow-up)
 Opened the deployed chapter map, made and predicted a flower/shape pattern, connected a custom constellation, built/tested a shelter, and confirmed the gallery renders their recorded outputs. Identified overlarge navigation SVG and excessively tall banner on the actual page, then constrained them in V7.1 and repeated the automated tests. Physical iPhone testing and independent child/parent product validation remain unverified.
+
+## V11 market-oriented release gate (not a market score)
+- Product direction compared with [Pok Pok](https://playpokpok.com/faqs/), [Sago Mini School](https://help.sagomini.com/article/414-what-is-sago-mini-school), [Khan Academy Kids](https://www.khanacademy.org/kids/pricing), and [Wink](https://www.danbiedu.co.kr/faq/wink/): favor actual child-created artifacts, multiple outcomes, and real-world play rather than competing on worksheet volume. These are public product descriptions, not a direct controlled comparison of outcomes.
+- Four fully interactive authoring environments, separate interactions and actual stored work. Twelve age-specific UI callback runs plus six solvability checks, and existing 12-project/144-activity regression suite. No fabricated developmental scores.
+- Outstanding market gates: consistent character voice across every activity; physical-device touch and audio; independent child usability, repeat sessions, sustained curriculum and parent willingness to pay. Do not translate the prior 92/100 technical preflight into an actual commercial-quality or educational-effectiveness score.
