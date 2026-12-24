@@ -53,7 +53,7 @@ function worldSummary(record){
 function worldThumbnail(record){
  const d=record.data||worldExample(record.id);
  if(record.id==='garden')return gardenArt(d,true);
- if(record.id==='book')return bookStage((d.scenes||[]).find(s=>s.items.length)||d.scenes[0],0,true);
+ if(record.id==='book')return bookStage((d.scenes||[]).find(s=>s.items.length)||d.scenes[0],null,true);
  if(record.id==='market')return '<div class="market-thumb">'+(d.basket||[]).slice(0,6).map(x=>'<i>'+colorToy(LAB_TOYS[x.t][0],LAB_COLORS[x.c][2])+'</i>').join('')+'</div>';
  if(record.id==='robot')return robotArt(d.n,d.board,d.route||[],d.end??d.board.start,d.collected||[],true);
  return seedPose('proud');

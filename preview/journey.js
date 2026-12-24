@@ -115,7 +115,7 @@ function feelingsProject(back,mode=0){
  projectFrame("feelings",'<section class="lab-playcard"><div class="j-goals">'+scenes.map((s,i)=>'<button data-scene="'+i+'" class="'+(scene===i?'chosen':'')+'">이야기 '+(i+1)+'</button>').join('')+'</div><div class="feeling-stage">'+emotionArt(feeling===null?'궁금해요':act!==null?'편안해요':s[feeling+1])+'<h2>'+esc(s[0])+'</h2></div><h3 class="project-subhead">어떤 마음일까요?</h3><div class="emotion-choices">'+[s[1],s[2]].map((x,i)=>'<button data-feeling="'+i+'" class="'+(feeling===i?'chosen':'')+'">'+emotionArt(x)+'<b>'+x+'</b></button>').join('')+'</div>'+(feeling!==null?'<h3 class="project-subhead">어떻게 도와줄까요?</h3><div class="feeling-actions">'+acts.map((x,i)=>'<button data-act="'+i+'" class="'+(act===i?'chosen':'')+'">'+x+'</button>').join('')+'</div>':'')+feedbackLine(msg)+(solved?'<div class="lab-actions"><button id="reset" class="lab-secondary">다른 선택</button><button id="finish" class="lab-primary">내 생각 기록하기</button></div>':'')+'</section>',back,prompt);
  app.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{scene=+b.dataset.scene;feeling=act=null;solved=false;msg="다른 이야기 속 마음을 살펴봐요.";render();});
  app.querySelectorAll('[data-feeling]').forEach(b=>b.onclick=()=>{feeling=+b.dataset.feeling;act=null;solved=false;msg="그렇게 느낄 수도 있어요. 이제 어떤 말을 하거나 행동할까?";render();});
- app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{act=+b.dataset.act;solved=true;msg=s[4][act];labRecord("feelings",{scene,sceneText:s[0],mode,feeling:s[feeling+1],action:acts[act],effect:msg});render();labSpeak(msg,"success");});
+ app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{act=+b.dataset.act;solved=true;msg=s[4][act];labRecord("feelings",{scene,sceneText:s[0],mode,feeling:s[feeling+1],action:acts[act],actionIndex:act,effect:msg});render();labSpeak(msg,"success");});
  if($('#reset'))$('#reset').onclick=()=>{act=null;solved=false;msg="또 다른 도움을 생각해 봐요.";render();};if($('#finish'))$('#finish').onclick=()=>projectReflect("feelings",back);
  };render();labSpeak(prompt,"feelings");
 }
@@ -175,6 +175,11 @@ function resultSummary(r){
  const m=getProject(r.id);if(!m)return "놀이 경험";
  switch(r.id){case"bridge":return "길 "+(r.path?.length||0)+"칸 · 시도 "+(r.attempts||1)+"번";case"share":return(r.counts||[]).join(" + ")+"개로 나누기";case"story":return r.story||"이야기 조합";case"english":return r.phrase||"영어 표현";case"pattern":return(r.unit||[]).map(i=>FLOWERS[i]?.[2]).join(" · ")+" 반복";case"invent":return r.goal+" · 부품 "+r.parts+"개";case"shelter":return "기둥 "+r.heights?.join(" / ")+"개";case"feelings":return r.feeling+" : "+r.action;case"stars":return "별 "+new Set(r.order||[]).size+"개 연결";case"letters":return r.initial+" + "+r.vowel+" → "+r.syllable;case"treasure":return(r.items||[]).map(x=>x.color+" "+x.toy).join(", ");case"wind":return "돛 "+(r.sail+1)+" / 바람 "+(r.wind+1)+" / 짐 "+(r.weight+1)+" → "+r.distance+"칸";default:return "놀이 경험";}
 }
+function feelingThumbnail(r){
+ const t=r.action||'',question=/물어|말해|말하/.test(t),wait=/기다|차례/.test(t),adult=/어른/.test(t);
+ const actionArt=question?svg('0 0 100 100',pa('M8 13H92V72H55L37 92L39 72H8Z','#F6D18B','#9E8558',3)+'<text x="50" y="57" text-anchor="middle" font-family="Big" font-size="48" fill="#9E704A">?</text>'):wait?pic('clock'):adult?svg('0 0 100 100',ci(50,22,17,'#D5A26D')+pa('M15 92V66Q15 42 50 42Q85 42 85 66V92Z','#78A68B')):worldSprite('tteum');
+ return '<div class="mini-feeling"><div>'+emotionArt(r.feeling)+'</div><b>＋</b><div>'+actionArt+'</div><small>'+esc(t)+'</small></div>';
+}
 function projectThumbnail(r){
  switch(r.id){
  case "bridge":return '<div class="mini-path">'+Array.from({length:15},(_,i)=>'<i class="'+(i%5===0||i%5===4?'bank':r.tiles?.includes(i)?'built':'')+'"></i>').join('')+'</div>';
@@ -184,7 +189,7 @@ function projectThumbnail(r){
  case "pattern":return '<div class="mini-pattern">'+[...(r.unit||[]),...(r.unit||[])].map(i=>'<i class="j-shape '+FLOWERS[i][1]+'" style="--tone:'+FLOWERS[i][0]+'"></i>').join("")+'</div>';
  case "invent":return '<div class="mini-invent" style="--n:'+r.n+'">'+(r.layout||[]).map(p=>'<i>'+(p?'<span style="transform:rotate('+p.rotation+'deg)">'+partSVG(PARTS[p.id][0],PARTS[p.id][2])+'</span>':'')+'</i>').join("")+'</div>';
  case "shelter":{const h=Math.min(5,r.heights?.[0]||1),y=84-h*12;return '<div class="mini-house">'+svg("0 0 100 100",pa("M10 "+y+"L50 "+(y-14)+"L90 "+y+"Z","#d88f57")+re(16,y,14,84-y,"#bf9568",2)+re(70,y,14,84-y,"#bf9568",2)+re(10,84,80,5,"#a8bf91"))+'</div>';}
- case "feelings":return castPortrait("dungi");
+ case "feelings":return feelingThumbnail(r);
  case "stars":return '<div class="mini-stars">'+svg("0 0 100 100",'<g transform="rotate('+(r.rotation||0)+' 50 50)"><polyline points="'+starPath(r.order||[],r.points||STARPTS)+'" fill="none" stroke="#f3cf73" stroke-width="2.8" stroke-linejoin="round"/>'+(r.points||STARPTS).slice(0,r.count||5).map(p=>ci(p[0],p[1],2.5,"#fff3b7")).join("")+'</g>')+'</div>';
  case "letters":return '<div class="mini-letter">'+esc(r.syllable)+'</div>';
  case "treasure":return '<div class="mini-story">'+(r.items||[]).slice(-3).map(x=>treasureIcon(x.toy,TREASURES.find(t=>t[0]===x.color&&t[1]===x.toy)?.[2]||"#cf794b")).join("")+'</div>';

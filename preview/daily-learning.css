@@ -34,3 +34,11 @@
 .living-result>p{font-size:clamp(16px,3vw,23px);line-height:1.4;text-align:center;margin:5px;color:#526850}
 @keyframes story-actor-sway{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-6%) rotate(3deg)}}@keyframes story-prop-bob{from{transform:translateY(0)}to{transform:translateY(-9%)}}
 @media(prefers-reduced-motion:reduce){.living-story-stage>div,.lab-riverboard .world-sprite{animation:none!important}}
+.compare-art{aspect-ratio:1.65;max-height:275px;min-height:120px}
+.mini-feeling{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;width:100%;height:100%;padding:5px;min-width:0}
+.mini-feeling>div{width:42%;max-width:150px;aspect-ratio:1;display:grid;place-items:center;min-width:0}
+.mini-feeling>div>svg,.mini-feeling>div>img{width:100%;height:100%;object-fit:contain}.mini-feeling>b{font-size:20px;color:#a18562;font-weight:800}
+.mini-feeling small{width:100%;text-align:center;font-size:clamp(10px,2vw,15px);font-weight:800;line-height:1.25;color:#66735a;overflow-wrap:anywhere}
+.growth-art .mini-feeling{gap:0;padding:1px}.growth-art .mini-feeling small{font-size:8px}.growth-art .mini-feeling>b{font-size:11px}
+.gallery-thumbnail .mini-feeling{gap:1px}.gallery-thumbnail .mini-feeling small{font-size:8px}
+@media(max-width:760px){.compare-art{aspect-ratio:1.05;min-height:105px;max-height:210px}.mini-feeling{gap:2px;padding:2px}.mini-feeling>b{font-size:13px}.mini-feeling small{font-size:10px}}
