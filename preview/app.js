@@ -317,8 +317,8 @@ const W = id => WORDS.find(w => w.id === id);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random()*(i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickN = (arr, n, not=[]) => shuffle(arr.filter(x => !not.includes(x))).slice(0, n);
 const PREMIUM_WORDS="bus car boat wheel rabbit bear duck snail apple banana grape carrot cat dog bird fish house door cup book sun moon star tree hat shoe umbrella ball flower bee milk egg train plane bike rocket pig cow lion frog bread cake corn cheese sock shirt pants bag bed chair clock spoon cloud rain leaf rainbow balloon drum kite robot butterfly ant mouse turtle".split(" ");
-function premiumPiece(id){const i=PREMIUM_WORDS.indexOf(id);if(i<0)return PIC[id]();const k=i%16,x=k%4,y=Math.floor(k/4),sheet=Math.floor(i/16)+1;
- return '<g class="original-word">'+PIC[id]()+'</g><svg class="premium-word" x="-33" y="-43" width="66" height="66" style="width:66px;height:66px;overflow:hidden" viewBox="'+x+' '+y+' 1 1"><image href="assets/word-sheet-'+sheet+'.webp" x="0" y="0" width="4" height="4"/></svg>';
+function premiumPiece(id){const i=PREMIUM_WORDS.indexOf(id);if(i<0)return PIC[id]();const k=i%16,x=k%4,y=Math.floor(k/4),sheet=Math.floor(i/16)+1,clip="wordClip"+(uid++);
+ return '<g class="original-word">'+PIC[id]()+'</g><defs><clipPath id="'+clip+'"><rect x="-33" y="-43" width="66" height="66" rx="3"/></clipPath></defs><g class="premium-word"><g clip-path="url(#'+clip+')"><image href="assets/word-sheet-'+sheet+'.webp" x="'+(-33-66*x)+'" y="'+(-43-66*y)+'" width="264" height="264"/></g></g>';
 }
 const pic = id => svg(VB, premiumPiece(id));
 function group(id, n) {   // 같은 그림 n개
