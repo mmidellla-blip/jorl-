@@ -38,7 +38,7 @@ function storyArt(sub, fr, text, aboard) {
   s+=el(91,149,63,8,'#6D7254') .replace(/fill="[^"]+"/,'fill="#7E785A" opacity=".18"');
   const busX=aboard?29:10, busScale=aboard?.75:.51, busY=aboard?92:106;
   s+=`<g filter="url(#sh-${sub})">${g(bus(aboard?[rabbit(),bear(),duck(),null]:[],true),busX,busY,busScale)}</g>`;
-  if(!aboard){const x=sub==='make'?157:184,y=sub==='make'?128:134,col=FCOL[fr]||'#F0B6B8';s+=el(x,y+8,23,5,'#927D66').replace('fill="#927D66"','fill="#927D66" opacity=".20"');s+=`<g filter="url(#sh-${sub})">${g(body(col),x,y-22,1.16)+g(PIC[fr](),x,y-33,1.14)}</g>`;
+  if(!aboard){const x=sub==='make'?157:184,y=sub==='make'?128:134,col=FCOL[fr]||'#F0B6B8';s+=el(x,y+14,23,5,'#927D66').replace('fill="#927D66"','fill="#927D66" opacity=".20"');s+=`<g filter="url(#sh-${sub})">${g(body(col),x,y-40,1.16)+g(PIC[fr](),x,y-41,1.14)}</g>`;
     s+=g(re(-10,-7,24,15,'#fff9ec',6)+pa('M-4 6L-6 11L2 6Z','#fff9ec')+`<text x="2" y="4" font-size="12" font-family="Big" fill="#BC7651" text-anchor="middle">?</text>`,x+23,y-54,.93);
   } else {s+=g(pa('M0 4Q-9 -4 -4.5 -8Q0 -10 0 -5Q0 -10 4.5 -8Q9 -4 0 4Z','#F5AC88'),178,69,1.4)+g(pa(STAR,'#F9CF76'),208,81,.46)+g(pa(STAR,'#F9CF76'),165,51,.4);}
   // fine texture rendered as vector pattern, not a separate image file
