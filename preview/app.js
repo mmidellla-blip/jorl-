@@ -91,25 +91,64 @@ function cheer() {
   const el = host.querySelector(".cheer"); setTimeout(() => { if (el.isConnected) el.remove(); }, 1400);
 }
 const boop = () => tone(196, .2, "sine", .1);
-let AV = {};   // 미리 만들어 둔 목소리 파일: "ko-KR|버스!" → 파일 이름
-const loadAV = () => window.__AV ? Promise.resolve(AV = window.__AV) : fetch("../voice/index.json").then(r => r.ok ? r.json() : {}).then(j => { AV = j; }, () => {});
-const VOICE = {}, VID = {};   // 어른이 녹음한 목소리: 낱말 → 소리 주소
+let AV = {}, AVP = {};
 const vkey = t => String(t).replace(/[!?.,~]/g, "").trim().toLowerCase();
-let sayTok = 0, sayAu = null;
-function stopSpeech(){sayTok++;try{speechSynthesis.cancel();}catch(e){}if(sayAu){try{sayAu.pause();sayAu.onended=sayAu.onerror=null;}catch(e){}sayAu=null;}}
+const audioKey = t => String(t).replace(/[“”‘’"'!?.,~]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+const indexAudio = j => { AV = j || {}; AVP={}; for(const [k,f] of Object.entries(AV)){const i=k.indexOf("|");if(i>0)AVP[k.slice(0,i)+"|"+audioKey(k.slice(i+1))] ||= f;} };
+const loadAV = () => window.__AV ? Promise.resolve(indexAudio(window.__AV)) : fetch("../voice/index.json").then(r => r.ok?r.json():{}).then(indexAudio,()=>{});
+const VOICE = {}, VID = {};
+let sayTok=0, sayAu=null, utter=null, speechTimer=0, lastSpeech=[], lastOptions={}, audioStatus="";
+function player(){if(!sayAu){sayAu=document.getElementById("voicePlayer")||new Audio();sayAu.preload="metadata";}return sayAu;}
+function soundStatus(message="", retry=false){
+ audioStatus=message;
+ const box=document.getElementById("soundNotice");if(!box)return;
+ box.hidden=!message; const text=box.querySelector("span");if(text)text.textContent=message;
+ const btn=box.querySelector("button");if(btn)btn.hidden=!retry;
+}
+function stopSpeech(){sayTok++;clearTimeout(speechTimer);if(utter){try{speechSynthesis.cancel();}catch(e){}utter=null;}if(sayAu){try{sayAu.onended=sayAu.onerror=sayAu.onplaying=null;sayAu.pause();}catch(e){}}}
 function voiceQuality(v){return (/natural|neural|premium|enhanced|siri|google/i.test(v.name)?10:0)+(v.localService?2:0)+(v.default?1:0);}
 function deviceVoices(lang){try{return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase())).sort((a,b)=>voiceQuality(b)-voiceQuality(a));}catch(e){return[];}}
 function chosenVoice(lang){const list=deviceVoices(lang),saved=lang===K?S.voiceKo:S.voiceEn;return list.find(v=>v.voiceURI===saved)||list[0];}
-function say(parts){
- stopSpeech();const tok=sayTok;let i=0;
- const next=()=>{if(tok!==sayTok||i>=parts.length)return;
- const [t,l]=parts[i++],own=VOICE[vkey(t)],f=AV[l+"|"+t],device=chosenVoice(l),u=own||(!(S.voiceMode==="device"&&device)&&f?"../voice/"+f:null);
- const speed=Math.min(1.3,Math.max(.85,Number(S.voiceRate)||1.12));let ended=false,fallback=false;
- const done=()=>{if(ended||tok!==sayTok)return;ended=true;setTimeout(next,65);};
- const speakDevice=()=>{if(tok!==sayTok||fallback)return;fallback=true;try{const x=new SpeechSynthesisUtterance(t);x.lang=l;if(device)x.voice=device;x.rate=speed;x.pitch=1;x.onend=x.onerror=done;speechSynthesis.speak(x);}catch(e){done();}};
- if(u){const au=sayAu=new Audio(u);au.playbackRate=own?1:speed;au.preservesPitch=true;au.webkitPreservesPitch=true;au.onended=done;au.onerror=speakDevice;au.play().catch(speakDevice);}else speakDevice();
- };next();
+function audioFile(t,l){return AV[l+"|"+t]||AVP[l+"|"+audioKey(t)]||null;}
+function audioParts(parts,forceRecorded=false){
+ return parts.flatMap(([raw,l])=>{const t=String(raw).trim();
+   if(!t)return [];
+   if(VOICE[vkey(t)]||audioFile(t,l)||(!forceRecorded&&S.voiceMode==="device"))return [[t,l]];
+   // Reuse original sentence recordings, especially the narration assembled at runtime.
+   const fragments=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(x=>x.trim()).filter(Boolean)||[];
+   return fragments.length>1&&fragments.some(x=>audioFile(x,l))?fragments.map(x=>[x,l]):[[t,l]];
+ });
 }
+function say(parts,options={}){
+ stopSpeech(); soundStatus();lastSpeech=parts.slice();lastOptions=options;
+ const queue=audioParts(parts,options.forceRecorded), tok=sayTok;let i=0, failed=false;
+ const next=()=>{if(tok!==sayTok)return;if(i>=queue.length){if(failed)soundStatus("음성을 재생하지 못한 부분이 있어요. 다시 듣기를 눌러 주세요.",true);else if(options.test)soundStatus("재생이 완료됐어요. 소리가 안 들렸다면 음량과 무음 모드를 확인해 주세요.",true);return;}
+   const [t,l]=queue[i++],own=VOICE[vkey(t)],f=audioFile(t,l),u=own||(f?"../voice/"+f:null),device=chosenVoice(l),prefDevice=!options.forceRecorded&&S.voiceMode==="device"&&!own;
+   const speed=Math.min(1.3,Math.max(.85,Number(S.voiceRate)||1.12));let finished=false,triedAudio=false,triedDevice=false;
+   const done=()=>{if(finished||tok!==sayTok)return;finished=true;clearTimeout(speechTimer);utter=null;next();};
+   const fail=()=>{if(finished||tok!==sayTok)return;failed=true;done();};
+   const speakDevice=()=>{if(finished||tok!==sayTok)return;if(triedDevice){fail();return;}triedDevice=true;
+     try{if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")throw Error("No voice");
+       const x=utter=new SpeechSynthesisUtterance(t);x.lang=l;if(device)x.voice=device;x.rate=speed;x.pitch=1;
+       x.onstart=()=>{if(tok===sayTok)clearTimeout(speechTimer);};
+       x.onend=done;x.onerror=()=>{if(tok!==sayTok||finished)return;clearTimeout(speechTimer);utter=null;if(u&&!triedAudio)playAudio();else fail();};
+       speechTimer=setTimeout(()=>{if(tok!==sayTok||finished)return;utter=null;x.onend=x.onerror=x.onstart=null;try{speechSynthesis.cancel();}catch(e){}if(u&&!triedAudio)playAudio();else fail();},3500);
+       speechSynthesis.speak(x);
+     }catch(e){clearTimeout(speechTimer);utter=null;if(u&&!triedAudio)playAudio();else fail();}
+   };
+   const playAudio=()=>{if(finished||tok!==sayTok)return;if(!u||triedAudio){speakDevice();return;}triedAudio=true;
+     const au=player();let handled=false;
+     const bad=()=>{if(handled||finished||tok!==sayTok)return;handled=true;clearTimeout(speechTimer);au.onended=au.onerror=au.onplaying=null;try{au.pause();}catch(e){}if(!triedDevice)speakDevice();else fail();};
+     try{au.onended=()=>{if(!handled){handled=true;done();}};au.onerror=bad;
+       au.onplaying=()=>{if(tok!==sayTok)return;clearTimeout(speechTimer);if(!failed&&options.test)soundStatus("재생 중 · 들리는지 확인해 주세요.");};
+       au.src=u;au.volume=1;au.muted=false;try{au.playbackRate=own?1:speed;if("preservesPitch" in au)au.preservesPitch=true;}catch(e){}
+       speechTimer=setTimeout(bad,8000);const play=au.play();if(play&&play.catch)play.catch(bad);
+     }catch(e){bad();}
+   };
+   if(prefDevice)speakDevice();else if(u)playAudio();else speakDevice();
+ }; next();
+}
+function testSound(){say([["같이 만들어 줄래?",K]],{forceRecorded:true,test:true});}
 try{speechSynthesis.getVoices();}catch(e){}
 const loadVoice = () => DB.all().then(all => all.filter(w => w.kind === "voice").forEach(w => { try { VOICE[w.key] = URL.createObjectURL(w.audio); VID[w.key] = w.id; } catch (e) {} }), () => {});
 function weakUp(sub, key, missed) {   // 자주 틀리는 것을 적어 둔다 (한 번에 맞히면 줄어든다)
@@ -120,11 +159,12 @@ function weakUp(sub, key, missed) {   // 자주 틀리는 것을 적어 둔다 (
 
 /* ================= 화면 틀 ================= */
 const app = document.getElementById("app");
+const soundRetry=document.querySelector("#soundNotice button");if(soundRetry)soundRetry.onclick=()=>lastSpeech.length?say(lastSpeech,lastOptions):testSound();
 let playing = false, cleanup = [];
 const $ = s => app.querySelector(s);
 function show(html, isGame) {
   cleanup.forEach(f => { try { f(); } catch (e) {} }); cleanup = [];
-  stopSpeech();
+  stopSpeech();soundStatus();lastSpeech=[];
   playing = !!isGame; app.innerHTML = html;
   const labels={home:"뒤로 가기",hear:"다시 듣기",next:"다음",new:"다시 시작",done:"완료",go:"시작",tomap:"놀이 목록",byehome:"첫 화면",cont:"추천 놀이 시작",close:"닫기",del:"삭제"};
   for (const [id,label] of Object.entries(labels)) { const el=app.querySelector("button#"+id); if (el && !el.getAttribute("aria-label")) el.setAttribute("aria-label",label); }
@@ -470,7 +510,7 @@ function recorder(btn, cb) {
   btn.onclick = async () => {
     if (rec) { if (rec.state === "recording") rec.stop(); return; }
     try {
-      try { speechSynthesis.cancel(); } catch (e) {}
+      stopSpeech();
       const st = await navigator.mediaDevices.getUserMedia({audio: true}), parts = [];
       rec = new MediaRecorder(st); rec.ondataavailable = e => parts.push(e.data);
       rec.onstop = () => { st.getTracks().forEach(t => t.stop()); cb(parts.length ? new Blob(parts, {type: rec.mimeType}) : null); };
@@ -703,11 +743,13 @@ function home() {
   show(`<main class="home home-pro"><div class="home-inner">
     <header class="brandbar"><div class="brand"><div class="brand-mark">${svg('0 0 80 58',g(bus([rabbit(),duck()],true),3,3,.45))}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
     <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" role="img" aria-label="동물 친구들과 떠나는 이야기 버스"></div><div class="hero-copy"><div class="eyebrow"><i></i> 오늘의 모험</div><h2>오늘은 어떤<br>생각을 만들까?</h2><p>${S.name ? `${esc(N())}, ` : ''}정답 하나보다 새로운 생각을 만나 봐요.</p><div class="rec-card"><div class="rec-icon">${roomIcon(rec.sub)}</div><div><span>${rec.review?'다시 만나는 놀이':label}</span><strong>${esc(SUBJ[rec.sub].lessons[rec.idx].t)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 놀이 시작 <span class="start-arrow">${ic(I.next)}</span></button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
+    <div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
     <section class="mission-banner"><div class="mission-mini">${mascotHtml('rabbit')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">나만의 놀이방</span><h2>어디로 놀러 갈까?</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill">${mascotHtml(({ko:"rabbit",en:"duck",num:"bear",make:"pig",seq:"snail"})[sub])}<small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>
     </div></main>`);
   $("#missionMap").onclick=()=>missionMap();
+  $("#testSound").onclick=testSound;
   $("#startToday").onclick=()=>{pop();runLesson(rec.sub,rec.idx,rec.review);};
   app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{pop();b.dataset.sub==='album' ? album():map(b.dataset.sub);});
   hold($("#lock"),1500,adult);
@@ -775,7 +817,7 @@ function adult() {
     <button class="danger" id="wipe">꾹 눌러서 작품, 기록, 진도, 스티커 모두 지우기 (녹음한 목소리는 남아요)</button></div>`);
   $("#home").onclick = home; $("#tovoice").onclick = voices;
   $("#creativityReport").onclick=missionReport;
-  $("#testKo").onclick=()=>ko("같이 만들어 줄래?");
+  $("#testKo").onclick=()=>say([["같이 만들어 줄래?",K]],{test:true});
   $("#testEn").onclick=()=>say([["A big ball.",E]]);
   app.querySelectorAll("[data-voice]").forEach(el=>el.onchange=()=>{S[el.dataset.voice]=el.value;save();});
   $("#name").oninput = e => { S.name = e.target.value.trim(); save(); };
