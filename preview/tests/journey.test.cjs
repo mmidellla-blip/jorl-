@@ -11,12 +11,12 @@ const audio={src:'',playbackRate:1,paused:true,play(){this.paused=false;this.onp
 const synth={getVoices:()=>[],cancel(){},speak(x){x.onstart?.();x.onend?.();}};
 const ctx={console,window:{__AV:JSON.parse(fs.readFileSync('voice/index.json')),speechSynthesis:synth},document:{getElementById:id=>id==='app'?root:id==='soundNotice'?notice:id==='voicePlayer'?audio:el(),querySelector:()=>null,addEventListener(){},hidden:false},localStorage:{getItem(){return null},setItem(){}},sessionStorage:{setItem(){}},setTimeout:schedule,clearTimeout:cancel,setInterval:()=>0,speechSynthesis:synth,SpeechSynthesisUtterance:function(t){this.text=t},Audio:function(){return audio},CSS:{escape:x=>String(x)},fetch:()=>Promise.resolve({ok:true,json:()=>Promise.resolve({})})};
 vm.createContext(ctx);
-for(const f of ['preview/app.js','preview/story-art.js','preview/curriculum.js','preview/studio.js','preview/journey.js','course.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace('Promise.all([DB.open().then(loadVoice), loadAV()]).then(home);',''),ctx,{filename:f});
+for(const f of ['preview/app.js','preview/story-art.js','preview/curriculum.js','preview/studio.js','preview/journey.js','preview/cast.js','course.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace('Promise.all([DB.open().then(loadVoice), loadAV()]).then(home);',''),ctx,{filename:f});
 const run=x=>vm.runInContext(x,ctx);
 run("indexAudio(window.__AV)");
 function id(k){const b=root.querySelector('#'+k);assert.equal(typeof b.onclick,'function','missing click #'+k+' '+root.innerHTML.slice(0,60));b.onclick();}
 function attr(k,v){const b=root.querySelectorAll('[data-'+k+']').find(x=>x.dataset[k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]===String(v));assert(b&&typeof b.onclick==='function','missing click '+k+' '+v);b.onclick();}
-const projects=run('JOURNEY.map(m=>m.id)');assert.equal(new Set(projects).size,12);
+const projects=run('JOURNEY.map(m=>m.id)');assert.equal(run('Object.keys(FRIEND_CAST).length'),7);assert.equal(run('new Set(JOURNEY.map(x=>hostId(x.id))).size'),6);for(const id of ['moroo','bandi','dungi','iti','puru','pogae'])assert(fs.existsSync('preview/assets/cast-'+id+'.webp'));assert.equal(new Set(projects).size,12);
 const artHashes=projects.map(id=>crypto.createHash('sha256').update(fs.readFileSync('preview/assets/project-'+id+'.webp')).digest('hex'));assert.equal(new Set(artHashes).size,12);
 const artifacts=projects.map(id=>'preview/assets/project-'+id+'.webp').concat('preview/assets/project-exhibit.webp');assert(artifacts.reduce((n,p)=>n+fs.statSync(p).size,0)<1500000);
 assert.equal(run('SUBS.reduce((s,x)=>s+SUBJ[x].lessons.length,0)'),144);
@@ -26,7 +26,7 @@ const trials=[];
 for(let age=3;age<=5;age++){
  run('S.age='+age+';S.labRecords=[];S.strict=false;');
  for(const name of projects){
-   run('projectIntro('+JSON.stringify(name)+')');assert(root.innerHTML.includes('project-'+name+'.webp'));id('play');const before=run('S.labRecords.length');
+   run('projectIntro('+JSON.stringify(name)+')');assert(root.innerHTML.includes('project-'+name+'.webp'));assert(root.innerHTML.includes('cast-'+run('hostId('+JSON.stringify(name)+')')+'.webp'));id('play');const before=run('S.labRecords.length');
    if(name==='bridge'){for(const i of age===5?[1,2,3]:[6,7,8])attr('cell',i);id('try');drain();}
    if(name==='share'){const total=age===3?4:age===4?6:9,people=age===5?3:2;for(let i=0;i<total;i++)attr('add',i%people);id('try');}
    if(name==='story'){for(let i=0;i<4;i++)attr('choice',0);}
@@ -88,5 +88,5 @@ assert(run('shelterOutcome(1,1,1,true)==="fit"&&shelterOutcome(2,2,1,true)==="fi
 assert(run('windDistance(2,2,0)>windDistance(0,0,0)'));
 assert(run('joinSyllable(0,0)==="가"&&joinSyllable(2,0)==="나"&&joinSyllable(6,8)==="모"'));
 run('home()');assert(root.innerHTML.includes('12가지 모험 시작'));assert(root.innerHTML.includes('기초 연습 도서관'));assert(root.innerHTML.includes('project-bridge.webp'));
-run('adult()');assert(root.innerHTML.includes('12가지 프로젝트 성장 보고서'));
+run('adult()');assert(root.innerHTML.includes('12가지 프로젝트 성장 보고서'));run('castPage()');assert(root.innerHTML.includes('모루'));assert(root.innerHTML.includes('포개'));run('castProjects("iti")');assert(root.innerHTML.includes('꽃밭으로 가는 다리'));assert(root.innerHTML.includes('영어 보물섬'));
 console.log(JSON.stringify({projectCount:projects.length,artCount:artHashes.length,ageTrials:trials.length,alternateTrials:alternatives.length,negativeCases:6,legacyLessons:144,recordsAndReflection:true,examples:trials.filter(t=>t.age===3)},null,2));

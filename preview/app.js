@@ -330,14 +330,16 @@ const NAT = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "�
 const ko = t => say([[t, K]]);
 
 /* ================= 놀이 공통 ================= */
+let lessonHost="tteum";
 function bar(ctx, mid="", right="") {
+ lessonHost=SUBJECT_CAST[ctx.sub]||"tteum";
  const name=ctx.sub?({ko:"말놀이",en:"영어",num:"수학",make:"상상 공방",seq:"코딩"})[ctx.sub]:"놀이";
  const progress=ctx.total>1?'<div class="step-track" aria-label="'+(ctx.step+1)+'번째 활동, 전체 '+ctx.total+'개">'+Array.from({length:ctx.total},(_,i)=>'<i class="'+(i<ctx.step?'done':i===ctx.step?'current':'')+'"></i>').join('')+'</div>':'';
  return '<div class="bar lesson-bar"><button class="rb" id="home" aria-label="뒤로">'+ic(ctx.sub?I.back:I.home,!ctx.sub)+'</button><div class="mid"><div class="lesson-label">'+name+' '+(ctx.total>1?'<small>'+(ctx.step+1)+' / '+ctx.total+'</small>':'')+'</div>'+progress+'<div class="lesson-audio">'+mid+'</div></div><div>'+ (right||'<span class="rb ghost"></span>')+'</div></div>';
 }
-function lessonGuide(text,pose="curious"){return '<div class="lesson-guide">'+seedPose(pose)+'<span>'+esc(text)+'</span></div>';}
-function lessonFeedback(text="",pose="think"){return '<div class="lesson-feedback" aria-live="polite">'+seedPose(pose)+'<span>'+esc(text)+'</span></div>';}
-function setLessonFeedback(text,pose="think"){const f=$(".lesson-feedback");if(f){f.innerHTML=seedPose(pose)+'<span>'+esc(text)+'</span>';f.classList.toggle("is-good",pose==="happy");}}
+function lessonGuide(text,pose="curious"){return '<div class="lesson-guide">'+castPortrait(lessonHost,pose)+'<span>'+esc(text)+'</span></div>';}
+function lessonFeedback(text="",pose="think"){return '<div class="lesson-feedback" aria-live="polite">'+castPortrait(lessonHost,pose)+'<span>'+esc(text)+'</span></div>';}
+function setLessonFeedback(text,pose="think"){const f=$(".lesson-feedback");if(f){f.innerHTML=castPortrait(lessonHost,pose)+'<span>'+esc(text)+'</span>';f.classList.toggle("is-good",pose==="happy");}}
 function lessonNext(label="다음 놀이",id="next"){return '<button class="lesson-next" id="'+id+'">'+esc(label)+' '+ic(I.next)+'</button>';}
 const leave = ctx => { $("#home").onclick = () => ctx.sub ? map(ctx.sub) : home(); };
 const prog = (n, r) => `<div class="dots prog">${Array.from({length: n}, (_, i) => `<i class="${i < r ? "did" : i === r ? "now" : ""}"></i>`).join("")}</div>`;
@@ -676,7 +678,7 @@ function storyWorld(sub,fr,text,aboard){
  const mentioned=WORDS.filter(w=>w.id!==fr&&(text.includes(w.ko)||new RegExp("\\b"+w.en+"\\b","i").test(text))).map(w=>w.id);
  const defaults={ko:["bus","house","book"],en:["boat","book","ball"],num:["apple","banana","cake"],make:["carrot","flower","book"],seq:["bus","tree","house"]};
  const props=[...new Set([fr,...mentioned,...(defaults[sub]||["bus"])])].slice(0,3).filter(id=>PIC[id]);
- return '<div class="story-world" style="--world:url(assets/stage-'+key+'.webp)"><div class="story-guide">'+seedPose(aboard?"happy":"point")+'</div><div class="scene-props">'+props.map((id,i)=>'<button class="story-prop p'+i+'" data-prop="'+id+'" aria-label="'+esc(W(id)?.ko||id)+' 소리 듣기">'+pic(id)+'</button>').join('')+'</div><span class="scene-tag">'+(aboard?"함께 도와줬어요":"그림을 눌러서 더 만나 봐요")+'</span></div>';
+ return '<div class="story-world" style="--world:url(assets/stage-'+key+'.webp)"><div class="story-guide">'+castPortrait(SUBJECT_CAST[sub]||"tteum",aboard?"happy":"point")+'</div><div class="scene-props">'+props.map((id,i)=>'<button class="story-prop p'+i+'" data-prop="'+id+'" aria-label="'+esc(W(id)?.ko||id)+' 소리 듣기">'+pic(id)+'</button>').join('')+'</div><span class="scene-tag">'+(aboard?"함께 도와줬어요":"그림을 눌러서 더 만나 봐요")+'</span></div>';
 }
 function bindStoryProps(){app.querySelectorAll("[data-prop]").forEach(b=>b.onclick=()=>{const w=W(b.dataset.prop);if(w){b.classList.remove("touch-bounce");void b.offsetWidth;b.classList.add("touch-bounce");ko(w.ko);}});}
 function scene(sub,fr,text,aboard,cb){
@@ -706,7 +708,7 @@ function finishLesson(sub, idx, scores, review) {
   save(); if (pass) yay();
   log(sub, `${SUBJ[sub].name} ${idx + 1}번 ‘${L.t}’${review ? "를 다시 봤어요." : "를 끝냈어요."}${scores.length ? ` 한 번에 해낸 것: ${Math.round(avg*100)}%.` : ""}${pass ? "" : review ? " 잊은 것이 있어서 다음에 또 다시 봐요." : " 아직 어려워해서 다음에 같은 놀이를 한 번 더 해요."}`);
   const nextRev = review && pass ? due(sub)[0] : null, hasGo = review ? (!pass || nextRev != null) : !(pass && !more);
-  show('<div class="over lesson-finish"><div class="finish-seed">'+seedPose(pass?"happy":"proud")+'</div>'+(stk?'<div class="finish-sticker">'+pic(stk)+'</div>':'')+'<small>오늘의 발견 · '+esc(L.t)+'</small><p>'+(pass?"새로운 걸 발견했어요!":"오늘도 생각을 해 봤어요.")+'</p><span>'+(pass?"다시 해도 좋고 다른 놀이도 좋아요.":"어려운 부분은 다음에 다시 만나 봐요.")+'</span><div class="row"><button class="lesson-next" id="tomap">놀이 목록</button>'+(hasGo?lessonNext(pass?"다음 모험":"한 번 더 해 보기","go"):"")+'</div></div>');
+  show('<div class="over lesson-finish"><div class="finish-seed">'+castPortrait(SUBJECT_CAST[sub]||"tteum",pass?"happy":"proud")+'</div>'+(stk?'<div class="finish-sticker">'+pic(stk)+'</div>':'')+'<small>오늘의 발견 · '+esc(L.t)+'</small><p>'+(pass?"새로운 걸 발견했어요!":"오늘도 생각을 해 봤어요.")+'</p><span>'+(pass?"다시 해도 좋고 다른 놀이도 좋아요.":"어려운 부분은 다음에 다시 만나 봐요.")+'</span><div class="row"><button class="lesson-next" id="tomap">놀이 목록</button>'+(hasGo?lessonNext(pass?"다음 모험":"한 번 더 해 보기","go"):"")+'</div></div>');
   say(stk ? [["끝!", K], [W(stk).ko, K], ["스티커를 받았어!", K]] : [[pass ? "끝! 잘 놀았어." : "한 번 더 해 볼까?", K]]);
   $("#tomap").onclick = () => map(sub);
   if ($("#go")) $("#go").onclick = () => overTime() ? bye() : review ? runLesson(sub, pass ? nextRev : idx, true) : runLesson(sub, pass ? idx + 1 : idx);
@@ -743,13 +745,14 @@ function home() {
   show(`<main class="home home-pro"><div class="home-inner">
     <header class="brandbar"><div class="brand"><div class="brand-mark">${seedPose("curious")}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
     <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" style="--hero-art:url(${projectArt(nextProject())})" role="img" aria-label="오늘 추천 모험의 장면"></div><div class="hero-seed">${seedPose("idea")}</div><div class="hero-copy"><div class="eyebrow"><i></i> 틈이의 12가지 생각 모험</div><h2>정답은 하나가<br>아니야!</h2><p>${S.name ? `${esc(N())}, ` : ''}매번 새로운 장소에서 다른 방식으로 생각하고 만들어요.</p><div class="rec-card"><div class="rec-icon">${seedPose("point")}</div><div><span>추천 모험 · ${esc(getProject(nextProject()).domain)}</span><strong>${esc(getProject(nextProject()).name)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 12가지 모험 시작 <span class="start-arrow">${ic(I.next)}</span></button><button class="hero-basic" id="basicToday">기초 연습 이어서 하기</button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
-    <section class="mission-banner project-gallery-banner"><div class="mission-mini">${seedPose("proud")}</div><div><small>작품·시도·발견</small><strong>나의 발견 전시회</strong><span>모험에서 만든 생각과 결과를 다시 만나요.</span></div><button id="projectGallery" class="mission-open">전시회 열기 ${ic(I.next)}</button></section><div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
+    <section class="mission-banner project-gallery-banner"><div class="mission-mini">${seedPose("proud")}</div><div><small>작품·시도·발견</small><strong>나의 발견 전시회</strong><span>모험에서 만든 생각과 결과를 다시 만나요.</span></div><button id="projectGallery" class="mission-open">전시회 열기 ${ic(I.next)}</button></section><section class="cast-home"><div><small>틈이의 세계관</small><h2>생각 친구들과 놀아요</h2></div><button id="castHome" class="cast-home-btn" aria-label="생각 친구들 만나기">${Object.keys(FRIEND_CAST).map(id=>'<span>'+castPortrait(id)+'</span>').join('')}<b>친구 만나기</b></button></section><div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
     <section class="mission-banner"><div class="mission-mini">${seedPose('point')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">기초 연습 도서관</span><h2>배운 것을 다시 만나 봐요</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill"><img class="practice-cover" src="${projectArt(({ko:"story",en:"english",num:"share",make:"invent",seq:"bridge"})[sub])}" alt=""><small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>
     </div></main>`);
   $("#missionMap").onclick=()=>missionMap();
   $("#projectGallery").onclick=()=>projectGallery(home);
+  $("#castHome").onclick=()=>castPage(home);
   $("#testSound").onclick=testSound;
   $("#startToday").onclick=()=>projectIndex();
   $("#basicToday").onclick=()=>{pop();runLesson(rec.sub,rec.idx,rec.review);};
@@ -766,7 +769,7 @@ function map(sub) {
     html += `<button class="lz ${st}" data-i="${i}"><i>${st === "did" ? ic(I.check) : i + 1}</i><span>${esc(L.t)}</span>${dd.includes(i) ? `<u class="due">다시</u>` : ""}</button>`;
   });
   show(`<div class="page c-${sub}"><div class="bar"><button class="rb" id="home">${ic(I.home, 1)}</button><h2>${Sb.name}</h2><button class="rb ok" id="cont">${ic(I.play, 1)}</button></div>
-    <p class="note">${esc(Sb.note)}${allDone ? " 끝까지 다 했어요. 아무 놀이나 다시 할 수 있어요." : ""}</p>${["ko","en","num","seq"].includes(sub)?'<button class="revbtn lab-course" id="openSubjectLab">틈이와 창의력 실험하기</button>':""}${sub==="seq"?'<button class="revbtn" id="buildPath">미미의 길 만들기 · 자유 코딩</button>':""}${wk.length ? `<button class="revbtn weak" id="weak">${ic(I.play, 1)} 헷갈려 한 것 연습 ${wk.length}개</button>` : ""}${dd.length ? `<button class="revbtn" id="rev">${ic(I.redo)} 전에 배운 것 다시 보기 ${dd.length}개</button>` : ""}${html}</div></div>`);
+    <p class="note">${esc(Sb.note)}${allDone ? " 끝까지 다 했어요. 아무 놀이나 다시 할 수 있어요." : ""}</p>${["ko","en","num","seq"].includes(sub)?'<button class="revbtn lab-course" id="openSubjectLab">틈이와 창의력 실험하기</button>':""}${sub==="seq"?'<button class="revbtn" id="buildPath">잇이의 길 만들기 · 자유 코딩</button>':""}${wk.length ? `<button class="revbtn weak" id="weak">${ic(I.play, 1)} 헷갈려 한 것 연습 ${wk.length}개</button>` : ""}${dd.length ? `<button class="revbtn" id="rev">${ic(I.redo)} 전에 배운 것 다시 보기 ${dd.length}개</button>` : ""}${html}</div></div>`);
   $("#home").onclick = home; $("#cont").onclick = () => { pop(); dd.length ? runLesson(sub, dd[0], true) : runLesson(sub, cur); };
   if($("#openSubjectLab")) $("#openSubjectLab").onclick=()=>openLab({ko:"story",en:"english",num:"share",seq:"bridge"}[sub],()=>map(sub));
   if($("#buildPath")) $("#buildPath").onclick=()=>codingStudio(()=>map("seq"));
