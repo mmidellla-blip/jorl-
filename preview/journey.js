@@ -41,7 +41,7 @@ function projectFrame(id,body,back,prompt){
 }
 function projectReflect(id,back){
  const m=getProject(id);show('<main class="page project-page">'+labHeader("오늘의 발견",hostId(id))+'<div class="project-intro" style="--cover:url('+projectArt(id)+')"><div>'+projectHost(id,"proud")+'<span> 새 생각을 발견했어요</span></div></div><section class="project-brief"><h2>'+esc(m.reflect)+'</h2><p>어른과 이야기하거나 그림으로 남겨도 좋아요.</p><div class="offline-tip"><strong>화면 밖으로 이어지는 놀이</strong><p>'+esc(m.offline)+'</p></div><button class="lab-primary" id="draw">그림으로 남기기</button><button class="lab-secondary" id="done">모험 완료</button></section></main>',true);
- $('#home').onclick=back;$('#hear').onclick=()=>labSpeak(m.reflect,"reflect");$('#done').onclick=back;
+ $('#home').onclick=back;$('#hear').onclick=()=>labSpeak(m.reflect,"reflect");$('#done').onclick=()=>{back();tteumCelebrate();};
  $('#draw').onclick=()=>make({sub:"make",idx:0,fr:"rabbit",step:0,total:1,done:back},{name:m.name+" · 나의 발견",title:"나의 발견",rounds:[m.reflect]});labSpeak(m.reflect,"reflect");
 }
 function actionRow(main,second="다른 방법",finish=false){return '<div class="lab-actions"><button class="lab-primary" id="try">'+main+'</button><button class="lab-secondary" id="reset">'+second+'</button>'+(finish?'<button class="lab-secondary" id="finish">내 생각 기록하기</button>':'')+'</div>';}

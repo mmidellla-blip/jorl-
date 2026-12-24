@@ -110,20 +110,25 @@ function voiceQuality(v){return (/natural|neural|premium|enhanced|siri|google/i.
 function deviceVoices(lang){try{return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase())).sort((a,b)=>voiceQuality(b)-voiceQuality(a));}catch(e){return[];}}
 function chosenVoice(lang){const list=deviceVoices(lang),saved=lang===K?S.voiceKo:S.voiceEn;return list.find(v=>v.voiceURI===saved)||list[0];}
 function audioFile(t,l){return AV[l+"|"+t]||AVP[l+"|"+audioKey(t)]||null;}
+/* Approved sample recordings. Keep these at their original pace, separate from legacy TTS. */
+const CHARACTER_AUDIO={"안녕 나는 틈이야":"tteum-hello.mp3","우와 정말 잘했어":"tteum-praise.mp3","우리 다음 모험을 떠나볼까":"tteum-next.mp3"};
+function characterAudio(t,l){const file=l===K&&CHARACTER_AUDIO[audioKey(t)];return file?"assets/voice/"+file:null;}
+function tteumGreeting(options={}){say([["안녕! 나는 틈이야!",K]],{...options,forceRecorded:true});}
+function tteumCelebrate(){say([["우와, 정말 잘했어!",K],["우리 다음 모험을 떠나볼까?",K]],{forceRecorded:true});}
 function audioParts(parts,forceRecorded=false){
  return parts.flatMap(([raw,l])=>{const t=String(raw).trim();
    if(!t)return [];
-   if(VOICE[vkey(t)]||audioFile(t,l)||(!forceRecorded&&S.voiceMode==="device"))return [[t,l]];
+   if(VOICE[vkey(t)]||characterAudio(t,l)||audioFile(t,l)||(!forceRecorded&&S.voiceMode==="device"))return [[t,l]];
    // Reuse original sentence recordings, especially the narration assembled at runtime.
    const fragments=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(x=>x.trim()).filter(Boolean)||[];
-   return fragments.length>1&&fragments.some(x=>audioFile(x,l))?fragments.map(x=>[x,l]):[[t,l]];
+   return fragments.length>1&&fragments.some(x=>characterAudio(x,l)||audioFile(x,l))?fragments.map(x=>[x,l]):[[t,l]];
  });
 }
 function say(parts,options={}){
  stopSpeech(); soundStatus();lastSpeech=parts.slice();lastOptions=options;
  const queue=audioParts(parts,options.forceRecorded), tok=sayTok;let i=0, failed=false;
  const next=()=>{if(tok!==sayTok)return;if(i>=queue.length){if(failed)soundStatus("음성을 재생하지 못한 부분이 있어요. 다시 듣기를 눌러 주세요.",true);else if(options.test)soundStatus("재생이 완료됐어요. 소리가 안 들렸다면 음량과 무음 모드를 확인해 주세요.",true);return;}
-   const [t,l]=queue[i++],own=VOICE[vkey(t)],f=audioFile(t,l),u=own||(f?"../voice/"+f:null),device=chosenVoice(l),prefDevice=!options.forceRecorded&&S.voiceMode==="device"&&!own;
+   const [t,l]=queue[i++],own=VOICE[vkey(t)],cast=characterAudio(t,l),f=audioFile(t,l),u=own||cast||(f?"../voice/"+f:null),device=chosenVoice(l),prefDevice=!options.forceRecorded&&S.voiceMode==="device"&&!own&&!cast;
    const speed=Math.min(1.3,Math.max(.85,Number(S.voiceRate)||1.12));let finished=false,triedAudio=false,triedDevice=false;
    const done=()=>{if(finished||tok!==sayTok)return;finished=true;clearTimeout(speechTimer);utter=null;next();};
    const fail=()=>{if(finished||tok!==sayTok)return;failed=true;done();};
@@ -141,14 +146,14 @@ function say(parts,options={}){
      const bad=()=>{if(handled||finished||tok!==sayTok)return;handled=true;clearTimeout(speechTimer);au.onended=au.onerror=au.onplaying=null;try{au.pause();}catch(e){}if(!triedDevice)speakDevice();else fail();};
      try{au.onended=()=>{if(!handled){handled=true;done();}};au.onerror=bad;
        au.onplaying=()=>{if(tok!==sayTok)return;clearTimeout(speechTimer);if(!failed&&options.test)soundStatus("재생 중 · 들리는지 확인해 주세요.");};
-       au.src=u;au.volume=1;au.muted=false;try{au.playbackRate=own?1:speed;if("preservesPitch" in au)au.preservesPitch=true;}catch(e){}
+       au.src=u;au.volume=1;au.muted=false;try{au.playbackRate=(own||cast)?1:speed;if("preservesPitch" in au)au.preservesPitch=true;}catch(e){}
        speechTimer=setTimeout(bad,8000);const play=au.play();if(play&&play.catch)play.catch(bad);
      }catch(e){bad();}
    };
    if(prefDevice)speakDevice();else if(u)playAudio();else speakDevice();
  }; next();
 }
-function testSound(){say([["같이 만들어 줄래?",K]],{forceRecorded:true,test:true});}
+function testSound(){tteumGreeting({test:true});}
 try{speechSynthesis.getVoices();}catch(e){}
 const loadVoice = () => DB.all().then(all => all.filter(w => w.kind === "voice").forEach(w => { try { VOICE[w.key] = URL.createObjectURL(w.audio); VID[w.key] = w.id; } catch (e) {} }), () => {});
 function weakUp(sub, key, missed) {   // 자주 틀리는 것을 적어 둔다 (한 번에 맞히면 줄어든다)
@@ -745,7 +750,7 @@ function home() {
   show(`<main class="home home-pro"><div class="home-inner">
     <header class="brandbar"><div class="brand"><div class="brand-mark">${seedPose("curious")}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
     <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" style="--hero-art:url(${projectArt(nextProject())})" role="img" aria-label="오늘 추천 모험의 장면"></div><div class="hero-seed">${seedPose("idea")}</div><div class="hero-copy"><div class="eyebrow"><i></i> 틈이의 12가지 생각 모험</div><h2>정답은 하나가<br>아니야!</h2><p>${S.name ? `${esc(N())}, ` : ''}매번 새로운 장소에서 다른 방식으로 생각하고 만들어요.</p><div class="rec-card"><div class="rec-icon">${seedPose("point")}</div><div><span>추천 모험 · ${esc(getProject(nextProject()).domain)}</span><strong>${esc(getProject(nextProject()).name)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 12가지 모험 시작 <span class="start-arrow">${ic(I.next)}</span></button><button class="hero-basic" id="basicToday">기초 연습 이어서 하기</button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
-    <section class="mission-banner project-gallery-banner"><div class="mission-mini">${seedPose("proud")}</div><div><small>작품·시도·발견</small><strong>나의 발견 전시회</strong><span>모험에서 만든 생각과 결과를 다시 만나요.</span></div><button id="projectGallery" class="mission-open">전시회 열기 ${ic(I.next)}</button></section><section class="cast-home"><div><small>틈이의 세계관</small><h2>생각 친구들과 놀아요</h2></div><button id="castHome" class="cast-home-btn" aria-label="생각 친구들 만나기">${Object.keys(FRIEND_CAST).map(id=>'<span>'+castPortrait(id)+'</span>').join('')}<b>친구 만나기</b></button></section><div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
+    <section class="mission-banner project-gallery-banner"><div class="mission-mini">${seedPose("proud")}</div><div><small>작품·시도·발견</small><strong>나의 발견 전시회</strong><span>모험에서 만든 생각과 결과를 다시 만나요.</span></div><button id="projectGallery" class="mission-open">전시회 열기 ${ic(I.next)}</button></section><section class="cast-home"><div><small>틈이의 세계관</small><h2>생각 친구들과 놀아요</h2></div><button id="castHome" class="cast-home-btn" aria-label="생각 친구들 만나기">${Object.keys(FRIEND_CAST).map(id=>'<span>'+castPortrait(id)+'</span>').join('')}<b>친구 만나기</b></button></section><div class="sound-home"><button id="testSound" class="linkbtn" aria-label="틈이 목소리 듣기">${ic(I.spk)} 틈이 목소리 듣기</button><span>새 음성 샘플 · 나머지 안내는 기존 음성</span></div>
     <section class="mission-banner"><div class="mission-mini">${seedPose('point')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">기초 연습 도서관</span><h2>배운 것을 다시 만나 봐요</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill"><img class="practice-cover" src="${projectArt(({ko:"story",en:"english",num:"share",make:"invent",seq:"bridge"})[sub])}" alt=""><small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>

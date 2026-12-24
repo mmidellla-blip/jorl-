@@ -24,11 +24,11 @@ function projectHostBadge(id){const cast=FRIEND_CAST[hostId(id)];return '<span c
 function castOrPic(id){return FRIEND_CAST[id]?castPortrait(id):pic(id);}
 function castPage(back=home){
  show('<main class="page project-page cast-page">'+labHeader("틈이와 생각 친구들")+'<section class="cast-intro"><h2>생각 친구들을 만나 봐요!</h2><p>친구마다 다른 생각을 좋아해요. 함께 모험을 떠나요.</p></section><div class="cast-grid">'+Object.entries(FRIEND_CAST).map(([id,m])=>'<button class="cast-card" data-cast="'+id+'" style="--cast-color:'+m.color+'"><div class="cast-art">'+castPortrait(id)+'</div><div><h3>'+esc(m.name)+'</h3><small>'+esc(m.role)+'</small><p>'+esc(m.line)+'</p><span>친구와 놀기 '+ic(I.next)+'</span></div></button>').join('')+'</div></main>');
- $('#home').onclick=back;$('#hear').onclick=()=>labSpeak("같이 만들어 줄래?");
- app.querySelectorAll('[data-cast]').forEach(btn=>btn.onclick=()=>castProjects(btn.dataset.cast));
+ $('#home').onclick=back;$('#hear').onclick=()=>tteumGreeting();
+ app.querySelectorAll('[data-cast]').forEach(btn=>btn.onclick=()=>{castProjects(btn.dataset.cast);if(btn.dataset.cast==='tteum')tteumGreeting();});
 }
 function castProjects(id){
  const m=FRIEND_CAST[id]||FRIEND_CAST.tteum,projects=id==='tteum'?JOURNEY:JOURNEY.filter(p=>hostId(p.id)===id);
  show('<main class="page project-page cast-page">'+labHeader(m.name+"와 모험")+'<section class="cast-feature" style="--cast-color:'+m.color+'">'+castPortrait(id)+'<div><small>'+esc(m.role)+'</small><h2>'+esc(m.name)+'</h2><p>'+esc(m.line)+'</p></div></section><div class="project-grid">'+projects.map(p=>'<button class="project-card" data-cast-project="'+p.id+'" style="--cover:url('+projectArt(p.id)+')"><div class="project-image"><span class="chapter-number">'+String(p.i+1).padStart(2,"0")+'</span></div><div class="project-info"><small>'+esc(p.domain)+'</small><h3>'+esc(p.name)+'</h3><p>'+esc(p.mechanic)+'</p></div></button>').join('')+'</div></main>');
- $('#home').onclick=()=>castPage(home);$('#hear').onclick=()=>labSpeak("같이 만들어 줄래?");app.querySelectorAll('[data-cast-project]').forEach(btn=>btn.onclick=()=>projectIntro(btn.dataset.castProject,()=>castProjects(id)));
+ $('#home').onclick=()=>castPage(home);$('#hear').onclick=()=>id==='tteum'?tteumGreeting():labSpeak("같이 만들어 줄래?");app.querySelectorAll('[data-cast-project]').forEach(btn=>btn.onclick=()=>projectIntro(btn.dataset.castProject,()=>castProjects(id)));
 }

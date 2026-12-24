@@ -33,3 +33,6 @@ The first screen now prioritizes twelve hands-on projects instead of the workshe
 
 ### v8 — Tteum's thinking friends
 Six new characters designed and approved by the creator: Moroo (building/invention), Bandi (discovery/English), Dungi (empathy/sharing), Iti (routes/sequences), Puru (story/imagination), Pogae (numbers/patterns). The original Tteum remains the franchise guide. The same six character designs are used in project covers, intros, project-specific guide prompts and reflection, the subject lesson guides and family play activities. Iti is the actual moving bridge character; Dungi/Pogae/Bandi receive shared snacks, and Puru/Moroo can appear as story protagonists. A character gallery provides direct navigation to each friend's associated projects. No existing learning activities or saved records are removed.
+
+### v9 — 첫 틈이 음성 샘플
+사용자가 제공한 한국어 캐릭터 음성 WAV에서 인사, 칭찬, 다음 모험 권유 세 구간을 무음 경계에서 분리하고 MP3로 변환했습니다. 메인 화면의 '틈이 목소리 듣기', 틈이 캐릭터 페이지, 모험 완료 버튼에 연결했습니다. 원래 속도를 유지하며 기존 가족 녹음은 우선합니다. 나머지 144개 활동의 안내와 캐릭터별 전체 녹음은 기존 음성을 유지합니다. 신규 대사 합성은 별도 음성 생성 기능이 필요합니다.

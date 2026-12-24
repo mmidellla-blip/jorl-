@@ -87,6 +87,6 @@ assert(run('validShare([1,3],4)&&validShare([2,2],4)'));
 assert(run('shelterOutcome(1,1,1,true)==="fit"&&shelterOutcome(2,2,1,true)==="fit"&&shelterOutcome(2,1,1,true)==="tilt"'));
 assert(run('windDistance(2,2,0)>windDistance(0,0,0)'));
 assert(run('joinSyllable(0,0)==="가"&&joinSyllable(2,0)==="나"&&joinSyllable(6,8)==="모"'));
-run('home()');assert(root.innerHTML.includes('12가지 모험 시작'));assert(root.innerHTML.includes('기초 연습 도서관'));assert(root.innerHTML.includes('project-bridge.webp'));
+run('home()');assert(root.innerHTML.includes('틈이 목소리 듣기'));id('testSound');assert.equal(audio.src,'assets/voice/tteum-hello.mp3');assert.equal(audio.playbackRate,1);run('tteumCelebrate()');assert.equal(audio.src,'assets/voice/tteum-next.mp3');assert.equal(audio.playbackRate,1);for(const f of ['hello','praise','next'])assert(fs.statSync('preview/assets/voice/tteum-'+f+'.mp3').size>0);assert(root.innerHTML.includes('12가지 모험 시작'));assert(root.innerHTML.includes('기초 연습 도서관'));assert(root.innerHTML.includes('project-bridge.webp'));
 run('adult()');assert(root.innerHTML.includes('12가지 프로젝트 성장 보고서'));run('castPage()');assert(root.innerHTML.includes('모루'));assert(root.innerHTML.includes('포개'));run('castProjects("iti")');assert(root.innerHTML.includes('꽃밭으로 가는 다리'));assert(root.innerHTML.includes('영어 보물섬'));
 console.log(JSON.stringify({projectCount:projects.length,artCount:artHashes.length,ageTrials:trials.length,alternateTrials:alternatives.length,negativeCases:6,legacyLessons:144,recordsAndReflection:true,examples:trials.filter(t=>t.age===3)},null,2));
