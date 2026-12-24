@@ -10,7 +10,8 @@ const LABS=[
 function seedPose(p='curious',cls=''){return '<img class="seed-pose '+cls+'" src="assets/seed-'+p+'.webp" alt="틈이">';}
 function labHeader(title){return '<header class="lab-header"><button id="home" class="rb" aria-label="뒤로">'+ic(I.back)+'</button><div><small>틈이의 생각 실험실</small><h1>'+esc(title)+'</h1></div><button id="hear" class="rb" aria-label="다시 듣기">'+ic(I.spk)+'</button></header>';}
 function labPrompt(text,pose='curious'){return '<section class="lab-prompt">'+seedPose(pose)+'<p>'+esc(text)+'</p></section>';}
-function labShell(title,content,back,prompt){show('<main class="page lab-page">'+labHeader(title)+content+'</main>',true);$('#home').onclick=back;$('#hear').onclick=()=>ko(prompt);}
+function labSpeak(text,kind=""){if(audioFile(text,K)){ko(text);return;}const cues={bridge:"도와줄래?",share:"같이 세어 줄래?",story:"그림에서 찾아 눌러 봐요.",english:"그림에서 찾아 눌러 봐요.",success:"좋아!",retry:"한 번 더 해 볼까?",reflect:"다른 방법도 있을까?"};const cue=cues[kind]||"같이 만들어 줄래?";if(audioFile(cue,K))ko(cue);else ko(text);}
+function labShell(title,content,back,prompt){show('<main class="page lab-page">'+labHeader(title)+content+'</main>',true);$('#home').onclick=back;$('#hear').onclick=()=>labSpeak(prompt,({'강 건너 꽃밭':'bridge','간식 나누기':'share','꼬마 이야기 작가':'story','영어 장난감 공방':'english','나의 생각을 말해요':'reflect'})[title]);}
 function labRecord(id,data){
  S.labRecords=S.labRecords||[];S.labRecords.unshift({id,age:S.age,time:Date.now(),...data});S.labRecords=S.labRecords.slice(0,80);save();
 }
@@ -32,15 +33,15 @@ function bridgeLab(back){
  labShell('강 건너 꽃밭','<div class="lab-panorama"><img src="assets/lab-river.webp" alt="꽃밭과 강이 있는 마을"></div>'+labPrompt(prompt,solved?'happy':'point')+'<section class="lab-playcard"><div class="lab-boardtop"><b>남은 다리 '+(limit-chosen.length)+'개</b><span>발견한 길 '+solutions.size+'가지</span></div>'+board+'<p class="lab-feedback" aria-live="polite">'+esc(result||'물 칸을 눌러서 조각을 놓아요. 다시 누르면 빼요.')+'</p><div class="lab-actions"><button class="lab-primary" id="try" '+(testing?'disabled':'')+'>길을 시험해 보기</button><button class="lab-secondary" id="reset" '+(testing?'disabled':'')+'>다른 길 만들기</button>'+(solved?'<button id="finish" class="lab-secondary">내 생각 기록하기</button>':'')+'</div></section>',()=>{version++;back();},prompt);
  app.querySelectorAll('[data-cell]:not([disabled])').forEach(b=>b.onclick=()=>{const i=+b.dataset.cell;if(chosen.includes(i))chosen=chosen.filter(x=>x!==i);else if(chosen.length<limit)chosen.push(i);else{result='조각을 하나 빼고 다른 곳에 놓아 봐.';render();return;}steps=[];at=5;solved=false;result='';render();});
  $('#reset').onclick=()=>{version++;chosen=[];steps=[];at=5;solved=false;testing=false;result='이번에는 다른 길을 만들 수 있을까?';render();};
- $('#try').onclick=()=>{if(testing)return;attempts++;const path=bridgePath(chosen,blocked);if(!path){steps=[];at=5;solved=false;result='아직 꽃밭까지 이어지지 않았어. 빈 곳을 찾아보자!';render();ko(result);return;}
-   testing=true;solved=false;let j=0;const v=++version;const step=()=>{if(v!==version)return;at=path[j];steps=path.slice(0,j+1);render();if(++j<path.length)setTimeout(step,300);else{testing=false;solved=true;const key=[...chosen].sort((a,b)=>a-b).join(',');solutions.add(key);labRecord('bridge',{tiles:[...chosen],path:[...path],attempts,solutions:solutions.size});result=solutions.size>1?'새로운 길도 찾았어! 정말 다른 방법이네.':'꽃밭에 도착했어! 다른 길도 만들어 볼까?';render();ko(result);}};step();
+ $('#try').onclick=()=>{if(testing)return;attempts++;const path=bridgePath(chosen,blocked);if(!path){steps=[];at=5;solved=false;result='아직 꽃밭까지 이어지지 않았어. 빈 곳을 찾아보자!';render();labSpeak(result,"retry");return;}
+   testing=true;solved=false;let j=0;const v=++version;const step=()=>{if(v!==version)return;at=path[j];steps=path.slice(0,j+1);render();if(++j<path.length)setTimeout(step,300);else{testing=false;solved=true;const key=[...chosen].sort((a,b)=>a-b).join(',');solutions.add(key);labRecord('bridge',{tiles:[...chosen],path:[...path],attempts,solutions:solutions.size});result=solutions.size>1?'새로운 길도 찾았어! 정말 다른 방법이네.':'꽃밭에 도착했어! 다른 길도 만들어 볼까?';render();labSpeak(result,"success");}};step();
  };
  if($('#finish'))$('#finish').onclick=()=>{labReflection('bridge','어떤 곳에 조각을 놓았을 때 길이 이어졌어?',back);};
- };render();ko(prompt);
+ };render();labSpeak(prompt,'bridge');
 }
 function labReflection(id,prompt,back){
  labShell('나의 생각을 말해요','<section class="lab-reflect">'+seedPose('idea')+'<small>나만의 발견</small><h2>'+esc(prompt)+'</h2><p>그림으로 표현하거나 어른에게 말해 주세요.</p><button class="lab-primary" id="draw">그림으로 남기기</button><button class="lab-secondary" id="finish">다 이야기했어요</button></section>',back,prompt);
- $('#finish').onclick=back;$('#draw').onclick=()=>make({sub:'make',idx:0,fr:'rabbit',step:0,total:1,done:back},{name:LABS.find(l=>l.id===id).name+' · 나의 발견',title:'나의 발견',rounds:[prompt]});ko(prompt);
+ $('#finish').onclick=back;$('#draw').onclick=()=>make({sub:'make',idx:0,fr:'rabbit',step:0,total:1,done:back},{name:LABS.find(l=>l.id===id).name+' · 나의 발견',title:'나의 발견',rounds:[prompt]});labSpeak(prompt,'reflect');
 }
 function validShare(counts,total){return counts.every(x=>Number.isInteger(x)&&x>0)&&counts.reduce((s,x)=>s+x,0)===total;}
 function shareLab(back){
@@ -51,9 +52,9 @@ function shareLab(back){
  app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{if(remain>0){counts[+b.dataset.add]++;result='';solved=false;render();}});
  app.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(counts[+b.dataset.remove]>0){counts[+b.dataset.remove]--;result='';solved=false;render();}});
  $('#reset').onclick=()=>{counts=Array(people).fill(0);solved=false;result='다른 수로 나눠 볼까?';render();};
- $('#try').onclick=()=>{attempts++;if(!validShare(counts,total)){result=remain?'아직 남은 간식이 있어. 모두 나눠 볼까?':'아직 간식을 못 받은 친구가 있어.';render();ko(result);return;}const key=counts.join(',');solutions.add(key);solved=true;labRecord('share',{counts:[...counts],total,attempts,solutions:solutions.size});result=counts.every(x=>x===counts[0])?'모두 똑같이 받았어! 다르게 나누는 방법도 있을까?':'모두 간식을 받았어! 또 다른 방법을 생각해 봐.';render();ko(result);};
+ $('#try').onclick=()=>{attempts++;if(!validShare(counts,total)){result=remain?'아직 남은 간식이 있어. 모두 나눠 볼까?':'아직 간식을 못 받은 친구가 있어.';render();labSpeak(result,"retry");return;}const key=counts.join(',');solutions.add(key);solved=true;labRecord('share',{counts:[...counts],total,attempts,solutions:solutions.size});result=counts.every(x=>x===counts[0])?'모두 똑같이 받았어! 다르게 나누는 방법도 있을까?':'모두 간식을 받았어! 또 다른 방법을 생각해 봐.';render();labSpeak(result,"success");};
  if($('#finish'))$('#finish').onclick=()=>labReflection('share','같은 간식을 또 어떻게 나눌 수 있을까?',back);
- };render();ko(prompt);
+ };render();labSpeak(prompt,'share');
 }
 const STORIES=[
  {label:'누가?',opts:[['rabbit','토끼'],['cat','고양이'],['duck','오리']]},
@@ -69,7 +70,7 @@ function storyLab(back){
  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{stage=+b.dataset.edit;story='';render();});
  app.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{selected[stage]=src.opts[+b.dataset.choice];const next=selected.findIndex(x=>!x);if(next<0){story=storySentence(selected);const key=selected.map(x=>x[0]).join('|');versions.add(key);labRecord('story',{choices:selected.map(x=>x[0]),story,versions:versions.size});render();ko(story);}else{stage=next;render();ko(STORIES[stage].label);}});
  if($('#hearStory'))$('#hearStory').onclick=()=>ko(story);if($('#finish'))$('#finish').onclick=()=>labReflection('story','이야기의 마지막에 무슨 일이 더 생겼을까?',back);
- };render();ko(prompt);
+ };render();labSpeak(prompt,'story');
 }
 const LAB_COLORS=[['red','빨간색','#CF5745'],['blue','파란색','#527FB9'],['yellow','노란색','#E5B340'],['green','초록색','#578F72'],['pink','분홍색','#DB8A96']];
 const LAB_TOYS=[['car','자동차'],['ball','공'],['boat','배'],['bus','버스']];
@@ -88,5 +89,5 @@ function englishLab(back){
  app.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{color=colors[+b.dataset.color];saved=false;render();say([[color[0],E]]);});
  app.querySelectorAll('[data-toy]').forEach(b=>b.onclick=()=>{toy=toys[+b.dataset.toy];saved=false;render();say([[toy[0],E]]);});
  $('#hearToy').onclick=speak;$('#try').onclick=()=>{built.add(phrase());saved=true;labRecord('english',{phrase:phrase(),color:color[0],toy:toy[0],versions:built.size});render();speak();};if($('#finish'))$('#finish').onclick=()=>labReflection('english','이 장난감으로 무엇을 하고 싶어?',back);
- };render();ko(prompt);
+ };render();labSpeak(prompt,'english');
 }

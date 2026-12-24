@@ -21,3 +21,9 @@
 ### v3
 Original six-character plush-style illustration set, generated for this project; grid cells extracted and compressed to WebP. Home discovery approach adds 12 themes with 3 distinct age tracks (36 activities, each story/action/reflection) on top of 144 existing interactive activities. Based on the play-centered five domains of the Korean 2019 revised Nuri framework: https://www.moe.go.kr/boardCnts/view.do?boardID=294&boardSeq=78061&lev=0&m=020402&opType=N&page=16&s=moe&searchType=null. These activities are original suggestions, not official certification or a developmental test.
 Existing voice audio is reused at adjustable speed with pitch preservation; recorded family words stay at original speed. Device TTS options are available by language; results depend on the installed voice. No new synthesized audio assets added. 
+
+
+### v6 — Learning experience redesign
+The original 144 interactive activities remain available. Common lesson templates were redesigned for child-controlled pacing, a consistent progress track, clear touch targets, visible feedback and retries, color/clear controls for tracing, real-time counting, and interactive clay/paper story scenes. Six original stage illustrations and 64 original object illustrations support the learning experience. Four open-ended labs save actual attempts/results in local parent records, not developmental scores.
+
+Reference principles, not copied assets: [Pok Pok](https://playpokpok.com/faqs/) (open-ended play and exploration); [Duolingo ABC](https://abc.duolingo.com/how-we-teach) (small interactions and illustrated literacy stories); [Sago Mini School](https://sagomini.com/school/) (cross-subject play and real-world topics). These changes are a product-design prototype, not validated comparative educational efficacy. Original recordings are reused for known audio cues; device speech remains a fallback for unrecorded sentences. 

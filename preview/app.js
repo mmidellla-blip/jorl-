@@ -331,59 +331,54 @@ const ko = t => say([[t, K]]);
 
 /* ================= 놀이 공통 ================= */
 function bar(ctx, mid="", right="") {
-  return `<div class="bar"><button class="rb" id="home">${ic(ctx.sub ? I.back : I.home, ctx.sub ? 0 : 1)}</button><div class="mid">${mid}${ctx.total > 1 ? `<div class="trip"><span class="tbus" style="--p:${(ctx.step/ctx.total).toFixed(3)}">${svg("-4 -14 168 104", bus([], true))}</span><span class="tgoal">${pic(ctx.fr || FRIENDS[(ctx.idx || 0) % 8])}</span></div>` : ""}</div><div>${right || `<span class="rb ghost"></span>`}</div></div>`;
+ const name=ctx.sub?({ko:"말놀이",en:"영어",num:"수학",make:"상상 공방",seq:"코딩"})[ctx.sub]:"놀이";
+ const progress=ctx.total>1?'<div class="step-track" aria-label="'+(ctx.step+1)+'번째 활동, 전체 '+ctx.total+'개">'+Array.from({length:ctx.total},(_,i)=>'<i class="'+(i<ctx.step?'done':i===ctx.step?'current':'')+'"></i>').join('')+'</div>':'';
+ return '<div class="bar lesson-bar"><button class="rb" id="home" aria-label="뒤로">'+ic(ctx.sub?I.back:I.home,!ctx.sub)+'</button><div class="mid"><div class="lesson-label">'+name+' '+(ctx.total>1?'<small>'+(ctx.step+1)+' / '+ctx.total+'</small>':'')+'</div>'+progress+'<div class="lesson-audio">'+mid+'</div></div><div>'+ (right||'<span class="rb ghost"></span>')+'</div></div>';
 }
+function lessonGuide(text,pose="curious"){return '<div class="lesson-guide">'+seedPose(pose)+'<span>'+esc(text)+'</span></div>';}
+function lessonFeedback(text="",pose="think"){return '<div class="lesson-feedback" aria-live="polite">'+seedPose(pose)+'<span>'+esc(text)+'</span></div>';}
+function setLessonFeedback(text,pose="think"){const f=$(".lesson-feedback");if(f){f.innerHTML=seedPose(pose)+'<span>'+esc(text)+'</span>';f.classList.toggle("is-good",pose==="happy");}}
+function lessonNext(label="다음 놀이",id="next"){return '<button class="lesson-next" id="'+id+'">'+esc(label)+' '+ic(I.next)+'</button>';}
 const leave = ctx => { $("#home").onclick = () => ctx.sub ? map(ctx.sub) : home(); };
 const prog = (n, r) => `<div class="dots prog">${Array.from({length: n}, (_, i) => `<i class="${i < r ? "did" : i === r ? "now" : ""}"></i>`).join("")}</div>`;
 const after = (ms, f) => { const t = setTimeout(f, ms*(window.__fast || 1)); cleanup.push(() => clearTimeout(t)); };
 
 /* 보여 주기: 하나씩 보고 듣는다 */
 function teach(ctx, cards) {
-  let i = 0;
-  const one = () => {
-    const c = cards[i];
-    show(`<div class="game teach-v5">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
-      <div class="lesson-guide">${seedPose("curious")}<span>보고 들어 봐요</span></div><div class="teach">${c.pic ? `<div class="tpic">${c.pic}</div>` : ""}${c.big ? `<div class="tbig${c.big.length > 2 ? " long" : ""}">${esc(c.big)}</div>` : ""}${c.small ? `<div class="tsmall">${esc(c.small)}</div>` : ""}</div>${prog(cards.length, i)}</div>`, true);
-    const hear = () => say(c.say); hear(); $("#hear").onclick = hear; leave(ctx);
-    $("#next").onclick = () => { pop(); if (++i < cards.length) one(); else ctx.done(null); };
-  };
-  one();
+ let i=0;
+ const one=()=>{const c=cards[i];
+ show('<div class="game teach-v5 teach-v6">'+bar(ctx,'<button class="peek" id="hear"> '+ic(I.spk)+'</button>')+lessonGuide("그림을 눌러 소리를 들어 봐요.")+
+ '<button class="teach teach-touch" id="cardListen" aria-label="그림과 글자 다시 듣기">'+(c.pic?'<div class="tpic">'+c.pic+'</div>':'')+(c.big?'<div class="tbig'+(c.big.length>2?' long':'')+'">'+esc(c.big)+'</div>':'')+(c.small?'<div class="tsmall">'+esc(c.small)+'</div>':'')+'<span class="touch-caption">'+ic(I.spk)+' 눌러서 듣기</span></button><div class="lesson-footer">'+prog(cards.length,i)+lessonNext(i===cards.length-1?"이제 함께 해 보기":"다음 발견")+'</div></div>',true);
+ const hear=()=>say(c.say);$('#hear').onclick=hear;$('#cardListen').onclick=()=>{const e=$('#cardListen');e.classList.remove("touch-bounce");void e.offsetWidth;e.classList.add("touch-bounce");hear();};leave(ctx);hear();
+ $('#next').onclick=()=>{if(++i<cards.length)one();else ctx.done(null);};
+ };one();
 }
 const SLOT = {2: [[30, 30], [70, 46]], 3: [[24, 26], [68, 22], [62, 62]], 4: [[22, 22], [68, 18], [40, 56], [80, 56]]};   // 들판에 놓이는 자리(%)
 /* 해 보기: 듣거나 보고 하나를 고른다. 틀려도 "틀렸어"는 없고, 고른 것이 무엇인지 알려 준다 */
-function quiz(ctx, rounds) {
-  let r = 0, first = 0;
-  const one = () => {
-    const q = rounds[r], field = false; // fixed, predictable tile positions for touch accessibility let tried = false, lock = false; 
-    show(`<div class="game quiz-v5">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`)}<div class="lesson-guide">${seedPose("think")}<span>어떤 그림일까?</span></div>${q.prompt ? `<div class="prompt">${q.prompt}</div>` : ""}
-      ${field ? `<div class="choices field">${q.choices.map((c, k) => { const p = SLOT[q.choices.length][k]; return `<div class="slot" style="left:${p[0] + Math.random()*6 - 3}%;top:${p[1] + Math.random()*6 - 3}%"><button class="pick" data-id="${esc(c.id)}">${c.html}<span></span></button></div>`; }).join("")}<button class="asker" id="asker">${pic(ctx.fr)}<i>?</i></button></div>`
-        : `<div class="choices${q.prompt ? " small" : ""}">${q.choices.map(c => `<button class="pick${c.text ? " txt" : ""}" data-id="${esc(c.id)}">${c.html}<span></span></button>`).join("")}</div>`}${prog(rounds.length, r)}</div>`, true);
-    if (field) $("#asker").onclick = () => hear();
-    const hear = () => say(q.say); hear(); $("#hear").onclick = hear; leave(ctx);
-    app.querySelectorAll(".pick").forEach(b => b.onclick = () => {
-      if (lock) return; const c = q.choices.find(x => String(x.id) === b.dataset.id);
-      if (String(q.answer) === b.dataset.id) {
-        lock = true; if (!tried) first++; weakUp(ctx.sub, q.key, tried); b.classList.add("yes");
-        if (field) after(650, () => { const s = b.parentNode, k = $("#asker"); if (!k) return; const A = s.getBoundingClientRect(), B = k.getBoundingClientRect(); s.style.transition = "transform .6s ease-in, opacity .6s"; s.style.transform = `translate(${B.left + B.width/2 - A.left}px, ${B.top + B.height/2 - A.top}px) scale(.25)`; s.style.opacity = ".2"; k.classList.add("hop"); }); b.querySelector("span").textContent = c.cap || ""; yay(); say(q.yes || c.say || []);
-        after(1500, () => { if (++r < rounds.length) one(); else ctx.done(first/rounds.length); });
-      } else {
-        tried = true; b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); b.querySelector("span").textContent = c.cap || ""; boop();
-        say((c.say || []).concat(q.say.slice(-1)));
-      }
-    });
-  };
-  one();
+function quiz(ctx,rounds){
+ let r=0,first=0;
+ const one=()=>{const q=rounds[r];let misses=0,lock=false,hint=false;
+ show('<div class="game quiz-v5 quiz-v6">'+bar(ctx,'<button class="peek" id="hear">'+ic(I.spk)+'</button>')+lessonGuide(q.prompt?"보고 알맞은 것을 골라요.":"잘 듣고 알맞은 것을 골라요.","think")+(q.prompt?'<div class="prompt">'+q.prompt+'</div>':'')+
+ '<div class="choices'+(q.prompt?' small':'')+'" style="--choice-count:'+q.choices.length+'">'+q.choices.map(c=>'<button class="pick'+(c.text?' txt':'')+'" data-id="'+esc(c.id)+'" aria-label="'+esc(c.cap||c.id)+'">'+c.html+'<span></span></button>').join('')+'</div>'+lessonFeedback("천천히 생각해도 좋아요.")+'<div class="lesson-footer">'+prog(rounds.length,r)+'<button class="lesson-help" id="hint" hidden>힌트 보기</button>'+lessonNext("이어서 하기")+'</div></div>',true);
+ $('#next').hidden=true;const hear=()=>say(q.say);$('#hear').onclick=hear;leave(ctx);hear();
+ $('#hint').onclick=()=>{if(lock)return;hint=true;const b=app.querySelector('.pick[data-id="'+CSS.escape(String(q.answer))+'"]');if(b)b.classList.add("guided");setLessonFeedback("이 그림을 잘 살펴봐요.","point");hear();};
+ app.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{if(lock)return;const c=q.choices.find(x=>String(x.id)===b.dataset.id);
+ if(b.dataset.id===String(q.answer)){lock=true;if(!misses&&!hint)first++;weakUp(ctx.sub,q.key,misses>0||hint);b.classList.remove("guided");b.classList.add("yes");b.querySelector("span").textContent=c.cap||"";app.querySelectorAll(".pick").forEach(x=>{if(x!==b)x.classList.add("quiet");});setLessonFeedback("찾았어요! 어떤 부분이 맞았는지 다시 봐요.","happy");say(q.yes||c.say||[]);$('#next').hidden=false;$('#hint').hidden=true;}
+ else{misses++;b.classList.remove("no");void b.offsetWidth;b.classList.add("no");b.querySelector("span").textContent=c.cap||"";setLessonFeedback("괜찮아요. 다른 그림도 살펴봐요.","think");say((c.say||[]).concat(q.say.slice(-1)));if(misses>=2)$('#hint').hidden=false;}
+ });
+ $('#next').onclick=()=>{if(lock){if(++r<rounds.length)one();else ctx.done(first/rounds.length);}};
+ };one();
 }
 /* 글자 색칠: 다 칠해도 저절로 넘어가지 않고 초록 단추를 눌러야 넘어간다 */
 function trace(ctx, items) {
   let i = 0;
   const one = () => {
     const it = items[i], text = it.text;
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${it.pic ? pic(it.pic) : ""}${ic(I.spk)}</button>`, `<button class="rb ok" id="done">${ic(I.check)}</button>`)}
-      <div class="wrap"><div class="sq"><canvas id="base" width="1000" height="1000"></canvas><canvas id="ink" width="1000" height="1000"></canvas></div></div>${prog(items.length, i)}</div>`, true);
+    show(`<div class="game trace-v6">${bar(ctx, `<button class="peek" id="hear">${it.pic ? pic(it.pic) : ""}${ic(I.spk)}</button>`, `<button class="rb ok" id="done">${ic(I.check)}</button>`)}
+      ${lessonGuide("손가락으로 글자 모양을 색칠해 봐요.","point")}<div class="wrap"><div class="sq"><canvas id="base" width="1000" height="1000"></canvas><canvas id="ink" width="1000" height="1000"></canvas></div></div><div class="trace-tools">${INKS.map((c,i)=>`<button class="trace-ink" data-ink="${i}" style="--c:${c}" aria-label="색연필 ${i+1}"></button>`).join("")}<button class="lesson-help" id="clearTrace">지우기</button></div><div class="trace-cover"><i></i></div>${prog(items.length, i)}</div>`, true);
     const sq = $(".sq"), bc = $("#base").getContext("2d", {willReadFrequently: true}), cv = $("#ink"), c = cv.getContext("2d", {willReadFrequently: true});
     fit($(".wrap"), sq);
-    let pts = [], n = 0, shown = false, ready = false;
+    let pts = [], n = 0, shown = false, ready = false, chosenInk=1;
     const hear = () => say(it.say);
     const paint = () => {
       if (!bc.canvas.isConnected) return;
@@ -397,19 +392,19 @@ function trace(ctx, items) {
       bc.setLineDash([20, 18]); bc.lineWidth = 7; bc.strokeStyle = C.INK; bc.lineJoin = "round"; bc.strokeText(text, x, y);
     };
     (document.fonts && document.fonts.load ? document.fonts.load("600px Big", text) : Promise.resolve()).then(paint, paint);
-    c.lineCap = c.lineJoin = "round"; c.lineWidth = text.length > 1 ? 58 : 78;
+    c.lineCap = c.lineJoin = "round"; c.lineWidth = S.age===3?95:text.length>1?58:78;
     const reveal = () => {
       if (shown) return; shown = true; yay();
       app.insertAdjacentHTML("beforeend", `<div class="over yel">${it.pic ? `<div class="pic">${pic(it.pic)}</div>` : ""}<div class="word"><b>${esc(text)}</b>${it.label ? `<span>${esc(it.label)}</span>` : ""}</div>
         <div class="row"><button class="rb big" id="again">${ic(I.spk)}</button><button class="rb big ok" id="next">${ic(I.next)}</button></div></div>`);
       hear(); $("#again").onclick = hear; $("#next").onclick = () => { if (++i < items.length) one(); else ctx.done(null); };
     };
-    strokes(cv, c, {down: () => { c.strokeStyle = INKS[1 + (n++ % 4)]; }, up: () => {
-      if (ready || !pts.length) return;
+    strokes(cv, c, {down: () => { n++;c.strokeStyle=INKS[chosenInk]; }, up: () => {
+      if(!pts.length)return;
       const d = c.getImageData(0,0,1000,1000).data; let hit = 0; for (const p of pts) if (d[p] > 0) hit++;
-      if (hit/pts.length >= .5) { ready = true; $("#done").classList.add("rec"); }
+      const cover=$(".trace-cover i");if(cover)cover.style.width=Math.round(hit/pts.length*100)+"%";if(hit/pts.length>=.5&&!ready){ready=true;$("#done").classList.add("rec");}
     }});
-    $("#hear").onclick = hear; leave(ctx); $("#done").onclick = () => { if (n) reveal(); else hear(); };
+    $("#clearTrace").onclick=()=>{c.clearRect(0,0,1000,1000);n=0;ready=false;$(".trace-cover i").style.width="0%";$("#done").classList.remove("rec");};app.querySelectorAll("[data-ink]").forEach(b=>b.onclick=()=>{chosenInk=+b.dataset.ink;app.querySelectorAll("[data-ink]").forEach(x=>x.classList.toggle("on",x===b));});$("#hear").onclick=hear;leave(ctx); $("#done").onclick = () => { if (n) reveal(); else hear(); };
     hear();
   };
   one();
@@ -420,8 +415,8 @@ function pairs(ctx, rounds) {
   const one = () => {
     const q = rounds[r]; let sel = null, left = q.items.length, drag = null; const miss = new Set(); window.__pairs = q.items.map(x => String(x.id));
     const col = (side, k) => `<div class="pcol">${shuffle(q.items).map(x => `<button class="pp ${side}" data-id="${esc(x.id)}">${x[k]}</button>`).join("")}</div>`;
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`)}<div class="pairs n${q.items.length}"><svg class="plines"></svg>${col("pl", "a")}${col("pr", "b")}</div>${prog(rounds.length, r)}</div>`, true);
-    const hear = () => say(q.say); hear(); $("#hear").onclick = hear; leave(ctx);
+    show(`<div class="game pairs-v6">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`)}${lessonGuide("그림 두 개를 눌러 이어 봐요.","point")}<div class="pairs n${q.items.length}"><svg class="plines"></svg>${col("pl", "a")}${col("pr", "b")}</div>${lessonFeedback("짝을 찾아봐요.")}<div class="lesson-footer">${prog(rounds.length, r)}${lessonNext("다음 짝 맞추기")}</div></div>`, true);
+    $("#next").hidden=true;$("#next").onclick=()=>{if(left===0){if(++r<rounds.length)one();else ctx.done(good/all);}};const hear = () => say(q.say); hear(); $("#hear").onclick = hear; leave(ctx);
     const box = $(".pairs"), lines = $(".plines"), item = b => q.items.find(x => String(x.id) === b.dataset.id);
     const pt = (el, right) => { const a = el.getBoundingClientRect(), o = box.getBoundingClientRect(); return [(right ? a.right : a.left) - o.left, a.top + a.height/2 - o.top]; };
     const mk = (p, cls) => { const l = document.createElementNS("http://www.w3.org/2000/svg", "line"); l.setAttribute("x1", p[0]); l.setAttribute("y1", p[1]); l.setAttribute("x2", p[0]); l.setAttribute("y2", p[1]); if (cls) l.setAttribute("class", cls); lines.appendChild(l); return l; };
@@ -430,9 +425,9 @@ function pairs(ctx, rounds) {
     const attempt = (L, R) => {
       if (L.classList.contains("yes") || R.classList.contains("yes")) return;
       if (L.dataset.id === R.dataset.id) {
-        L.classList.add("yes"); R.classList.add("yes"); end(mk(pt(L, true), "done"), pt(R, false)); all++; if (!miss.has(R.dataset.id)) good++; yay(); say(item(R).say || []);
-        if (--left === 0) after(1500, () => { if (++r < rounds.length) one(); else ctx.done(good/all); });
-      } else { miss.add(L.dataset.id); R.classList.remove("no"); void R.offsetWidth; R.classList.add("no"); boop(); }
+        L.classList.add("yes"); R.classList.add("yes"); end(mk(pt(L, true), "done"), pt(R, false)); all++;if(!miss.has(R.dataset.id))good++;say(item(R).say||[]);setLessonFeedback((q.items.length-left+1)+" / "+q.items.length+" 짝을 찾았어요!","happy");
+        if(--left===0)$("#next").hidden=false;
+      } else { miss.add(L.dataset.id); R.classList.remove("no"); void R.offsetWidth; R.classList.add("no"); setLessonFeedback("모양이나 글자를 다시 살펴봐요.","think");say(item(R).say||[]); }
     };
     app.querySelectorAll(".pl").forEach(b => {
       b.onclick = () => { if (b.classList.contains("yes")) return; clearSel(); b.classList.add("on"); sel = b; say(item(b).say || []); };
@@ -451,10 +446,10 @@ function merge(ctx, items) {
   let i = 0;
   const one = () => {
     const it = items[i]; let a = false, b = false, out = false;
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next" style="visibility:hidden">${ic(I.next)}</button>`)}
-      <div class="teach"><div class="tiles"><button class="tile" id="ta">${esc(it.a)}</button><i>+</i><button class="tile" id="tb">${esc(it.b)}</button></div><div class="tbig" id="out" style="visibility:hidden">${esc(it.out)}</div></div>${prog(items.length, i)}</div>`, true);
+    show(`<div class="game merge-v6">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next" style="visibility:hidden">${ic(I.next)}</button>`)}
+      ${lessonGuide("두 조각을 눌러 하나로 만들어 봐요.","idea")}<div class="teach"><div class="tiles"><button class="tile" id="ta">${esc(it.a)}</button><i>+</i><button class="tile" id="tb">${esc(it.b)}</button></div><div class="tbig" id="out" style="visibility:hidden">${esc(it.out)}</div></div>${lessonFeedback("어떤 글자가 될까요?")}${prog(items.length, i)}</div>`, true);
     const hear = () => out ? say([[it.out, it.lang || K]]) : say(it.ask); hear(); $("#hear").onclick = hear; leave(ctx);
-    const check = () => { if (a && b && !out) { out = true; after(650, () => { $("#out").style.visibility = "visible"; $("#out").classList.add("pic"); yay(); say([[it.out, it.lang || K]]); $("#next").style.visibility = "visible"; }); } };
+    const check = () => { if (a && b && !out) { out = true; after(650, () => { $("#out").style.visibility = "visible"; $("#out").classList.add("pic");setLessonFeedback("두 조각이 만나 글자가 됐어요!","happy"); say([[it.out, it.lang || K]]); $("#next").style.visibility = "visible"; }); } };
     $("#ta").onclick = () => { a = true; $("#ta").classList.add("on"); pop(); say([[it.sa, it.lang || K]]); check(); };
     $("#tb").onclick = () => { b = true; $("#tb").classList.add("on"); pop(); say([[it.sb, it.lang || K]]); check(); };
     $("#next").onclick = () => { if (++i < items.length) one(); else ctx.done(null); };
@@ -462,24 +457,18 @@ function merge(ctx, items) {
   one();
 }
 /* 수만큼 담기 */
-function giveN(ctx, items) {
-  let i = 0, first = 0;
-  const one = () => {
-    const it = items[i], total = Math.min(10, it.n + 2 + (it.n > 5 ? 1 : 0)); let tried = false, lock = false; window.__n = it.n;
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}<b class="hint">${it.n}</b></button>`, `<button class="rb ok" id="done">${ic(I.check)}</button>`)}
-      <div class="shelf">${Array.from({length: total}, () => `<button class="item">${pic(it.pic)}</button>`).join("")}</div><div class="basket"></div>${prog(items.length, i)}</div>`, true);
-    const ask = [[W(it.pic).ko + ",", K], [`${GAE[it.n]} 개만 바구니에 담아 줘.`, K]], hear = () => say(ask); hear(); $("#hear").onclick = hear; leave(ctx);
-    const cnt = () => app.querySelectorAll(".basket .item").length;
-    app.querySelectorAll(".item").forEach(b => b.onclick = () => { if (lock) return; const inB = b.parentNode.classList.contains("basket"); $(inB ? ".shelf" : ".basket").appendChild(b); pop(); if (cnt()) ko(NAT[cnt()]); });
-    $("#done").onclick = () => {
-      if (lock) return; const n = cnt();
-      if (n === it.n) { lock = true; if (!tried) first++; $(".basket").classList.add("yes"); yay(); say([[NAT[n] + "!", K], ["딱 맞아!", K]]); after(1700, () => { if (++i < items.length) one(); else ctx.done(first/items.length); }); }
-      else { tried = true; boop(); say(n ? [[`지금은 ${GAE[n]} 개야.`, K], [`${GAE[it.n]} 개만 담아 줘.`, K]] : ask); }
-    };
-  };
-  one();
+function giveN(ctx,items){
+ let i=0,first=0;
+ const one=()=>{const it=items[i],total=Math.min(10,it.n+2+(it.n>5?1:0));let tried=false,lock=false;
+ const ask=[[W(it.pic).ko+",",K],[GAE[it.n]+" 개만 바구니에 담아 줘.",K]],hear=()=>say(ask);
+ show('<div class="game count-v6">'+bar(ctx,'<button class="peek" id="hear">'+ic(I.spk)+'</button>')+lessonGuide(W(it.pic).ko+" "+it.n+"개를 바구니에 담아 줘요.","point")+'<div class="number-target"><div>담을 수<strong>'+it.n+'</strong></div><div>지금 바구니<strong id="currentCount">0</strong></div></div><div class="shelf">'+Array.from({length:total},()=>'<button class="item" aria-label="'+esc(W(it.pic).ko)+' 하나 옮기기">'+pic(it.pic)+'</button>').join('')+'</div><div class="basket"></div>'+lessonFeedback("그림을 눌러 담고, 바구니에서 다시 누르면 뺄 수 있어요.")+'<div class="lesson-footer">'+prog(items.length,i)+lessonNext("몇 개 담았는지 확인","done")+lessonNext("다음 놀이")+'</div></div>',true);
+ $('#next').hidden=true;$('#hear').onclick=hear;leave(ctx);hear();
+ const cnt=()=>app.querySelectorAll(".basket .item").length;
+ app.querySelectorAll(".item").forEach(b=>b.onclick=()=>{if(lock)return;const inside=b.parentNode.classList.contains("basket");$(inside?".shelf":".basket").appendChild(b);$('#currentCount').textContent=cnt();if(cnt()&&NAT[cnt()])ko(NAT[cnt()]);});
+ $('#done').onclick=()=>{if(lock)return;const n=cnt();if(n===it.n){lock=true;if(!tried)first++;$(".basket").classList.add("yes");setLessonFeedback("딱 맞아요! "+n+"개를 담았어요.","happy");say([[NAT[n]+"!",K],["딱 맞아!",K]]);$('#done').hidden=true;$('#next').hidden=false;}else{tried=true;setLessonFeedback(n<it.n?"조금 더 담아 볼까요?":"바구니에서 몇 개 빼 볼까요?","think");say(n?[[`지금은 ${GAE[n]} 개야.`,K],ask[1]]:ask);}};
+ $('#next').onclick=()=>{if(lock){if(++i<items.length)one();else ctx.done(first/items.length);}};
+ };one();
 }
-
 /* ================= 이야기 ================= */
 const body = c => pa("M-12 14Q-15 40 -13 46H13Q15 40 12 14Z", c);
 const roadS = () => re(0,108,200,32,C.INK) + [0,1,2,3,4].map(i => re(8 + i*42, 122, 22, 2.4, C.YEL, 1.2)).join("");
@@ -493,21 +482,15 @@ function sceneOf(i) {
   return re(0,0,200,140,C.MINT) + g(Array.from({length: 16}, (_, k) => { const x = 4 + k*13; return pa(`M${x} 128Q${x-3} ${112-(x*7)%11} ${x-6} ${106-(x*7)%13}Q${x+3} 112 ${x+5} 128Z`, "#1F7F60"); }).join("")
     + re(0,126,210,50,C.INK) + g(snail(), 136, 98, 2.15) + pa("M-6 104Q30 96 58 118V132H-6Z", C.RED) + g(child(), 50, 101, 1.4, -6) + el(38,127,8,5,C.SKIN) + el(63,127,8,5,C.SKIN), 0, -18, .95);
 }
-function story(ctx) {
-  const pages = ["버스가 안 가요! 왜 안 갈까요? 그림에서 찾아 눌러 봐요.", "토끼가 말했어요. “배가 고픈가 봐. 당근 먹을래?” 버스는 가만히 있었어요.", "곰이 말했어요. “잠들었나 봐.” 둥! 둥! 둥! 그래도 버스는 가만히 있었어요.",
-    `${N()}는 바닥에 엎드려 가만히 보았어요. 달팽이가 길을 건너고 있었어요! 버스는 기다려 주고 있었던 거예요.`];
-  let i = 0, found = false;
-  const page = () => {
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
-      <div class="wrap pic16">${svg("0 0 200 140", `<clipPath id="sc"><rect width="200" height="140" rx="9"/></clipPath><g clip-path="url(#sc)">${sceneOf(i)}</g>`)}</div><p class="cap">${esc(pages[i])}</p></div>`, true);
-    const hear = () => ko(pages[i].replace(/[“”]/g, "")); hear(); $("#hear").onclick = hear; leave(ctx);
-    const h = app.querySelector("#hid");
-    if (h) h.addEventListener("pointerdown", () => { h.classList.add("wig"); pop(); ko("달팽이다!"); if (!found) { found = true; log("make", "버스가 안 가는 까닭(달팽이)을 그림에서 스스로 찾아 눌렀어요."); } });
-    $("#next").onclick = () => { pop(); if (++i < pages.length) page(); else ctx.done(null); };
-  };
-  page();
+function story(ctx){
+ const pages=["버스가 안 가요! 왜 안 갈까요? 그림에서 찾아 눌러 봐요.","토끼가 말했어요. “배가 고픈가 봐. 당근 먹을래?” 버스는 가만히 있었어요.","곰이 말했어요. “잠들었나 봐.” 둥! 둥! 둥! 그래도 버스는 가만히 있었어요.",N()+"는 바닥에 엎드려 가만히 보았어요. 달팽이가 길을 건너고 있었어요! 버스는 기다려 주고 있었던 거예요."];
+ let i=0,found=false;const page=()=>{const props=[["bus","rabbit"],["rabbit","carrot","bus"],["bear","drum","bus"],["bus","snail"]][i];
+ const art='<div class="story-world hidden-story" style="--world:url(assets/stage-'+(i===3?"finish":"seq")+'.webp)"><div class="story-guide">'+seedPose(i===3?"happy":"think")+'</div><div class="scene-props">'+props.map((id,k)=>'<button class="story-prop p'+k+'" data-prop="'+id+'" aria-label="'+esc(W(id).ko)+' 소리 듣기">'+pic(id)+'</button>').join('')+'</div>'+(i===0?'<button id="hid" class="secret-snail" aria-label="그림 속 작은 친구">'+pic("snail")+'</button>':'')+'</div>';
+ show('<div class="game story-v6 story-stage">'+bar(ctx,'<button id="hear" class="peek">'+ic(I.spk)+'</button>')+lessonGuide("왜 버스가 멈췄을까요?","think")+'<div class="wrap story-world-wrap">'+art+'</div><p class="story-caption">'+esc(pages[i])+'</p><div class="lesson-footer">'+lessonNext(i===3?"발견 완료":"다음 이야기")+'</div></div>',true);
+ const hear=()=>ko(pages[i].replace(/[“”]/g,""));$('#hear').onclick=hear;bindStoryProps();leave(ctx);hear();
+ if($('#hid'))$('#hid').onclick=()=>{$('#hid').classList.add("found");ko("달팽이다!");if(!found){found=true;log("make","버스가 안 가는 까닭(달팽이)을 그림에서 찾아 눌렀어요.");}};
+ $('#next').onclick=()=>{if(++i<pages.length)page();else ctx.done(null);};};page();
 }
-
 /* ================= 만들기 ================= */
 function recorder(btn, cb) {
   let rec;
@@ -530,6 +513,20 @@ const BG = {   // 이야기 문제의 바탕 그림 (200 x 200)
   carrot: () => re(0,0,200,200,"#FFF8E1") + re(150,40,12,160,BR,3) + re(118,40,76,8,BR,3) + g(carrot(), 150, 26, 1.2) + g(body(C.PINK), 46, 140, 1.1) + g(rabbit(), 46, 140, 1.15) + re(0,190,200,10,C.GRN),
   river: () => re(0,0,200,200,"#EAF7F3") + pa("M78 0Q64 50 82 100Q98 150 78 200H128Q146 150 130 100Q112 50 126 0Z", C.BLUE) + pa("M92 40q6 -5 12 0M96 120q6 -5 12 0M98 170q6 -5 12 0", "none", C.W, 2) + g(PIC.cat(), 36, 150, 1.1) + g(PIC.house(), 166, 146, 1)
 };
+const canvasSheets=new Map();
+function canvasSheet(i){if(!canvasSheets.has(i))canvasSheets.set(i,new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src="assets/word-sheet-"+i+".webp";}));return canvasSheets.get(i);}
+async function drawPremiumBackdrop(c,type,alive){
+ const ids={snail:["snail","flower"],rain:["rain","bear"],carrot:["carrot","rabbit"],river:["cat","house"]}[type];if(!ids)return false;
+ try{const sprites=await Promise.all(ids.map(async id=>{const k=PREMIUM_WORDS.indexOf(id),i=Math.floor(k/16)+1,img=await canvasSheet(i);return {img,k:k%16};}));if(!alive())return true;
+ c.save();c.fillStyle="#f1ead5";c.fillRect(0,0,1000,1000);
+ if(type==="snail"){c.fillStyle="#c7d9be";c.fillRect(0,0,1000,1000);c.fillStyle="#596d6b";c.fillRect(395,0,205,1000);c.fillStyle="#f5e9c6";for(let y=30;y<1000;y+=150)c.fillRect(489,y,23,80);}
+ if(type==="river"){c.fillStyle="#c7d9be";c.fillRect(0,0,1000,1000);c.fillStyle="#65a6a8";c.beginPath();c.moveTo(410,0);c.bezierCurveTo(280,250,520,420,350,1000);c.lineTo(650,1000);c.bezierCurveTo(770,650,520,300,650,0);c.closePath();c.fill();}
+ if(type==="rain"){c.fillStyle="#dce9e8";c.fillRect(0,0,1000,1000);c.fillStyle="#bfd6bf";c.fillRect(0,780,1000,220);c.strokeStyle="#729ea5";c.lineWidth=10;for(let i=0;i<10;i++){const x=110+i*82,y=350+i%3*85;c.beginPath();c.moveTo(x,y);c.lineTo(x-15,y+57);c.stroke();}}
+ if(type==="carrot"){c.fillStyle="#f6e9d4";c.fillRect(0,0,1000,1000);c.fillStyle="#c9a878";c.fillRect(0,900,1000,100);c.fillStyle="#b88d5c";c.fillRect(670,290,260,48);c.fillRect(870,338,46,562);}
+ const xy={snail:[[50,630,250],[655,615,280]],rain:[[360,40,250],[380,590,275]],carrot:[[700,25,220],[70,600,280]],river:[[35,580,280],[700,540,260]]}[type];
+ sprites.forEach(({img,k},i)=>{const [x,y,d]=xy[i],w=img.width/4,h=img.height/4;c.save();c.beginPath();c.roundRect(x,y,d,d,30);c.clip();c.drawImage(img,k%4*w,Math.floor(k/4)*h,w,h,x,y,d,d);c.restore();});c.restore();return true;
+ }catch(e){return false;}
+}
 function make(ctx, sp) {   // sp: {shape, n, rounds:[말], keep, bg, name}
   const shape = sp.shape != null ? SHAPES[sp.shape] : null, cols = [C.RED, C.YEL, C.BLUE, C.GRN, C.PINK], done = [], sigs = [], kinds = new Set();
   const sig = cv => { const t = document.createElement("canvas"); t.width = t.height = 40; const x = t.getContext("2d"); x.drawImage(cv, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data, o = []; for (let i = 0; i < d.length; i += 4) o.push(d[i] + d[i + 1] + d[i + 2]); return o; };
@@ -538,23 +535,23 @@ function make(ctx, sp) {   // sp: {shape, n, rounds:[말], keep, bg, name}
   const spots = sp.n === 2 ? [[300,560,150],[700,430,150]] : sp.n === 3 ? [[230,300,115],[720,380,115],[440,730,115]] : [[500,500,215]];
   const round = keepImg => {
     const col = cols[(Math.random()*5) | 0];
-    show(`<div class="game">${bar(ctx, `<button class="ask" id="ask">${esc(sp.title || "무엇이 될까?")}</button>${done.length ? `<div class="thumbs">${done.map(u => `<img src="${u}" alt="">`).join("")}</div>` : ""}`, `<button class="rb" id="new">${ic(I.redo)}</button><button class="rb ok" id="done">${ic(I.check)}</button>`)}
-      <div class="wrap"><canvas class="paper" width="1000" height="1000"></canvas></div>
-      <div class="tray">${INKS.map((c, i) => `<button class="tool ink" data-t="i${i}" style="--c:${c}"></button>`).join("")}<i class="sep"></i>${STK.map((s, i) => `<button class="tool" data-t="s${i}">${svg("-22 -22 44 44", opsSvg(s))}</button>`).join("")}</div></div>`, true);
-    const cv = $(".paper"), c = cv.getContext("2d"); let tool = "i0", nLine = 0, nStk = 0;
+    show(`<div class="game draw-v6">${bar(ctx, `<button class="ask" id="ask">${esc(sp.title || "무엇이 될까?")}</button>${done.length ? `<div class="thumbs">${done.map(u => `<img src="${u}" alt="">`).join("")}</div>` : ""}`, `<button class="rb" id="new">${ic(I.redo)}</button><button class="rb ok" id="done">${ic(I.check)}</button>`)}
+      ${lessonGuide(sp.rounds[r],"idea")}<div class="wrap"><canvas class="paper" width="1000" height="1000"></canvas></div>
+      <div class="tray">${INKS.map((c, i) => `<button class="tool ink" data-t="i${i}" style="--c:${c}"></button>`).join("")}<i class="sep"></i>${STK.map((s, i) => `<button class="tool" data-t="s${i}">${svg("-22 -22 44 44", opsSvg(s))}</button>`).join("")}<button class="lesson-help" id="undoDraw" aria-label="마지막 그림 취소">↶</button><button class="lesson-help" id="brushSize" aria-label="붓 크기 바꾸기">●</button></div></div>`, true);
+    const cv = $(".paper"), c = cv.getContext("2d"); let tool = "i0", nLine = 0, nStk = 0, brush=26, history=[];
     fit($(".wrap"), cv);
-    const pick = t => { tool = t; app.querySelectorAll(".tool").forEach(b => b.classList.toggle("on", b.dataset.t === t)); c.lineWidth = 26; c.lineCap = c.lineJoin = "round"; if (t[0] === "i") c.strokeStyle = INKS[+t[1]]; };
+    const pick = t => { tool = t; app.querySelectorAll(".tool").forEach(b => b.classList.toggle("on", b.dataset.t === t)); c.lineWidth = brush; c.lineCap = c.lineJoin = "round"; if (t[0] === "i") c.strokeStyle = INKS[+t[1]]; };
     const base = () => {
-      c.fillStyle = "#fff"; c.fillRect(0,0,1000,1000); nLine = nStk = 0;
+      c.fillStyle = "#fff"; c.fillRect(0,0,1000,1000); nLine = nStk = 0;history=[];
       if (keepImg) c.drawImage(keepImg, 0, 0, 1000, 1000);
-      else if (sp.bg) { const im = new Image(); im.onload = () => { if (cv.isConnected && !nLine && !nStk) { c.drawImage(im, 0, 0, 1000, 1000); pick(tool); } }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg("0 0 200 200", BG[sp.bg](), 'width="1000" height="1000"')); }
+      else if(sp.bg){const current=()=>cv.isConnected&&!nLine&&!nStk;drawPremiumBackdrop(c,sp.bg,current).then(ok=>{if(!current())return;if(ok){pick(tool);return;}const im=new Image();im.onload=()=>{if(current()){c.drawImage(im,0,0,1000,1000);pick(tool);}};im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg("0 0 200 200",BG[sp.bg](),'width="1000" height="1000"'));});}
       else if (shape) { c.fillStyle = c.strokeStyle = col; spots.forEach(([x, y, s]) => shape.d(c, x, y, s)); }
       pick(tool);
     };
     base();
     app.querySelectorAll(".tool").forEach(b => b.onclick = () => { pop(); pick(b.dataset.t); });
-    strokes(cv, c, {down: p => { kinds.add(tool); if (tool[0] === "s") { opsDraw(c, STK[+tool[1]], p[0], p[1], 3.4); nStk++; pop(); return false; } nLine++; }});
-    const ask = () => ko(sp.rounds[r]); $("#ask").onclick = ask; ask(); leave(ctx); $("#new").onclick = () => { pop(); base(); };
+    strokes(cv, c, {down: p => {try{history.push({img:c.getImageData(0,0,1000,1000),nLine,nStk});if(history.length>4)history.shift();}catch(e){}kinds.add(tool); if (tool[0] === "s") { opsDraw(c, STK[+tool[1]], p[0], p[1], 3.4); nStk++; pop(); return false; } nLine++; }});
+    $("#undoDraw").onclick=()=>{const last=history.pop();if(last){c.putImageData(last.img,0,0);nLine=last.nLine;nStk=last.nStk;pick(tool);}};$("#brushSize").onclick=()=>{brush=brush===26?46:brush===46?14:26;c.lineWidth=brush;$("#brushSize").textContent=brush===46?"◉":brush===14?"·":"●";};const ask = () => ko(sp.rounds[r]); $("#ask").onclick = ask; ask(); leave(ctx); $("#new").onclick = () => { pop(); base(); };
     $("#done").onclick = () => {
       if (!nLine && !nStk) return ask();
       total.line += nLine; total.stk += nStk; if (!sp.keep) sigs.push(sig(cv));
@@ -567,16 +564,10 @@ function make(ctx, sp) {   // sp: {shape, n, rounds:[말], keep, bg, name}
           ctx.done(null);
         };
         if (!last) return go();
-        yay();
-        app.insertAdjacentHTML("beforeend", `<div class="ride"><div class="road"></div><div class="rbus">${svg("-4 -2 168 90", bus([rabbit(), bear(), duck(), null], true), 'style="height:auto"')}<img src="${url}" alt=""></div></div>`);
-        [0, .5, 1, 1.5, 2.6, 3.1].forEach(t => tone(110, .28, "sawtooth", .035, t));
-        after(3600, () => {
-          app.querySelector(".ride").remove();
-          app.insertAdjacentHTML("beforeend", `<div class="over yel"><img class="frame" src="${url}" alt=""><p>이게 뭐야? 말해 줘!</p><div class="row"><button class="rb big red" id="mic">${ic(I.mic)}</button><button class="rb" id="skip">${ic(I.next)}</button></div></div>`);
-          ko("이게 뭐야? 말해 줘!"); let fin = false;
-          const stop = recorder($("#mic"), audio => { if (fin) return; fin = true; work.audio = audio; go(); });
-          $("#skip").onclick = () => { if (!stop() && !fin) { fin = true; go(); } };
-        });
+        app.insertAdjacentHTML("beforeend", `<div class="over artwork-finish"><div class="art-share-header">${seedPose("proud")}<div><small>나만의 작품</small><p>어떤 생각을 그렸어?</p></div></div><img class="frame" src="${url}" alt="내가 만든 작품"><small>이야기해도 좋고, 조용히 저장해도 좋아요.</small><div class="row"><button class="lesson-next" id="mic">${ic(I.mic)} 내 목소리 남기기</button><button class="lesson-help" id="skip">작품 저장</button></div></div>`);
+        ko("이게 뭐야? 말해 줘!"); let fin=false;
+        const stop=recorder($("#mic"),audio=>{if(fin)return;fin=true;work.audio=audio;go();});
+        $("#skip").onclick=()=>{if(!stop()&&!fin){fin=true;go();}};
       }, "image/png");
     };
   };
@@ -619,9 +610,9 @@ function seq(ctx, sp) {
       cells += `<div class="cell${k === P.key(P.start) ? " start" : ""}${gi >= 0 ? " goal g" + gi : ""}">${gi >= 0 ? pic(who[gi]) : P.pud.has(k) ? svg("0 0 40 40", pa("M6 22Q4 10 16 12Q25 5 31 15Q38 24 28 29Q16 35 6 22Z", C.BLUE) + pa("M13 20Q16 17 20 19", "none", C.W, 1.6)) : ""}</div>`;
     }
     const face = d => d === "2" ? `<svg viewBox="0 0 24 24"><text x="12" y="18" font-family="Big" font-size="19" fill="${C.RED}" text-anchor="middle">×2</text></svg>` : svg("0 0 24 24", `<g transform="rotate(${DIR[d][2]} 12 12)"><path d="${I.arrow}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`);
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${who.map(pic).join("")}${ic(I.spk)}</button>`, `<button class="rb" id="new">${ic(I.redo)}</button>`)}
-      <div class="wrap"><div class="grid" style="--n:${P.n}">${cells}<div class="pbus">${svg("-4 -14 168 104", bus([], true))}</div></div></div>
-      <div class="seq"></div><div class="pad">${["L","U","D","R"].concat(sp.rep ? ["2"] : []).map(d => `<button class="rb" data-d="${d}">${face(d)}</button>`).join("")}<button class="rb ok go" id="go">${ic(I.play, 1)}</button></div>${prog(count, solved)}</div>`, true);
+    show(`<div class="game seq-v6">${bar(ctx, `<button class="peek" id="hear">${who.map(pic).join("")}${ic(I.spk)}</button>`, `<button class="rb" id="new">${ic(I.redo)}</button>`)}
+      ${lessonGuide("화살표를 놓고 실행해 봐요.","point")}<div class="wrap"><div class="grid" style="--n:${P.n}">${cells}<div class="pbus">${pic("bus")}</div></div></div>
+      ${lessonFeedback("어떤 순서로 가면 될까요?")}<div class="seq"></div><div class="pad">${["L","U","D","R"].concat(sp.rep ? ["2"] : []).map(d => `<button class="rb" data-d="${d}">${face(d)}</button>`).join("")}<button class="rb ok go" id="go">${ic(I.play, 1)}</button></div>${prog(count, solved)}</div>`, true);
     fit($(".wrap"), $(".grid"));
     const pb = $(".pbus"); let tries = 0, busy = false;
     const put = p => { pb.style.transform = `translate(${p[1]*100}%, ${p[0]*100}%)`; };
@@ -640,18 +631,18 @@ function seq(ctx, sp) {
       let p = P.start.slice(); const alive = () => pb.isConnected, got = new Set();
       for (let i = 0; i < steps.length && alive(); i++) {
         drawSeq(steps[i][1]); const d = steps[i][0], t = [p[0] + DIR[d][0], p[1] + DIR[d][1]];
-        if (t[0] < 0 || t[0] >= P.n || t[1] < 0 || t[1] >= P.n || P.pud.has(P.key(t))) { boop(); pb.classList.add("shake"); await wait(450); pb.classList.remove("shake"); break; }
+        if (t[0] < 0 || t[0] >= P.n || t[1] < 0 || t[1] >= P.n || P.pud.has(P.key(t))) { setLessonFeedback("여기는 지나갈 수 없어요. 화살표를 바꿔 봐요.","think");pb.classList.add("shake"); await wait(450); pb.classList.remove("shake"); break; }
         p = t; put(p); tone(330 + i*40, .12, "triangle"); await wait(520);
         const gi = P.goals.findIndex(x => P.key(x) === P.key(p));
         if (gi >= 0 && !got.has(gi)) { got.add(gi); const c = app.querySelector(".cell.g" + gi); if (c) c.classList.add("hop"); tone(880, .15, "triangle"); if (got.size === P.goals.length) break; }
       }
       if (!alive()) return;
       if (got.size === P.goals.length) {
-        yay(); ko(names + "!"); solved++; if (tries <= 3) good++;
+        setLessonFeedback("도착했어요! 길을 만들었네요.","happy");ko(names+"!");solved++; if (tries <= 3) good++;
         log("seq", `화살표 ${cs.length}장으로 ${names}에게 갔어요.${tries > 1 ? ` ${tries}번째에 순서를 고쳐서 성공했어요.` : ""}`);
         await wait(1900); if (!alive()) return;
         if (solved >= count) ctx.done(good/count); else one();
-      } else { await wait(500); if (!alive()) return; app.querySelectorAll(".cell.hop").forEach(c => c.classList.remove("hop")); put(P.start); drawSeq(); await wait(450); busy = false; if ($(".pad")) $(".pad").classList.remove("off"); }
+      } else {setLessonFeedback("목적지까지 이어지는 순서를 다시 생각해 봐요.","think"); await wait(500); if (!alive()) return; app.querySelectorAll(".cell.hop").forEach(c => c.classList.remove("hop")); put(P.start); drawSeq(); await wait(450); busy = false; if ($(".pad")) $(".pad").classList.remove("off"); }
     };
   };
   one();
@@ -680,12 +671,18 @@ const STORY = {   // 과목·단계마다 친구가 겪는 일. f = 친구 이�
     f => `${J(f, "은", "는")} 아주 멀리 살아요. 긴 길을 차근차근 알려 줘요.`, f => `화살표 카드가 모자라요! ${J(f, "에게", "에게")} 가려면 같은 길을 한 번에 두 번 가야 해요.`, f => `${J(f, "이", "가")} 넓은 들판 끝에 있어요. 버스가 길을 잃지 않게 알려 줘요.`]
 };
 const storyOf = (sub, L, fr) => { if (L.story) return L.story; const f = W(fr).ko, fn = (STORY[sub] || [])[parseInt(L.stage) || 1]; return fn ? {intro: `버스가 달리다가 멈췄어요. ${fn(f)}`, outro: `“고마워! 덕분에 다 됐어.” ${J(f, "이", "가")} 버스에 탔어요. 선물로 스티커를 줬어요.`} : null; };
-function scene(sub, fr, text, aboard, cb) {   // 이야기 장면: 그림 + 읽어 주는 글
-  const ctx = {sub, total: 0}, art = storyArt(sub, fr, text, aboard);
-  show(`<div class="game story-stage story-${sub}">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
-    <div class="story-label"><div class="story-mascot">${seedPose("point")}</div><span>${aboard ? "오늘의 모험 완료" : "이야기 시작"}</span><span>${esc(SUBJ[sub].name)} · ${aboard ? "친구를 도와줬어요" : "친구를 만나 볼까요?"}</span></div><div class="wrap pic16">${svg("0 0 320 180", `<clipPath id="sc"><rect width="320" height="180" rx="10"/></clipPath><g clip-path="url(#sc)">${art}</g>`)}</div><p class="cap">${esc(text)}</p></div>`, true);
-  const hear = () => ko(text.replace(/[“”]/g, "")); hear(); $("#hear").onclick = hear; leave(ctx);
-  $("#next").onclick = () => { pop(); cb(); };
+function storyWorld(sub,fr,text,aboard){
+ const key=aboard?"finish":sub;
+ const mentioned=WORDS.filter(w=>w.id!==fr&&(text.includes(w.ko)||new RegExp("\\b"+w.en+"\\b","i").test(text))).map(w=>w.id);
+ const defaults={ko:["bus","house","book"],en:["boat","book","ball"],num:["apple","banana","cake"],make:["carrot","flower","book"],seq:["bus","tree","house"]};
+ const props=[...new Set([fr,...mentioned,...(defaults[sub]||["bus"])])].slice(0,3).filter(id=>PIC[id]);
+ return '<div class="story-world" style="--world:url(assets/stage-'+key+'.webp)"><div class="story-guide">'+seedPose(aboard?"happy":"point")+'</div><div class="scene-props">'+props.map((id,i)=>'<button class="story-prop p'+i+'" data-prop="'+id+'" aria-label="'+esc(W(id)?.ko||id)+' 소리 듣기">'+pic(id)+'</button>').join('')+'</div><span class="scene-tag">'+(aboard?"함께 도와줬어요":"그림을 눌러서 더 만나 봐요")+'</span></div>';
+}
+function bindStoryProps(){app.querySelectorAll("[data-prop]").forEach(b=>b.onclick=()=>{const w=W(b.dataset.prop);if(w){b.classList.remove("touch-bounce");void b.offsetWidth;b.classList.add("touch-bounce");ko(w.ko);}});}
+function scene(sub,fr,text,aboard,cb){
+ const ctx={sub,total:0},title=aboard?"모험을 마쳤어요":"어떤 일이 생겼을까요?";
+ show('<div class="game story-stage story-v6 story-'+sub+'">'+bar(ctx,'<button class="peek" id="hear">'+ic(I.spk)+'</button>')+lessonGuide(title,aboard?"happy":"point")+'<div class="wrap story-world-wrap">'+storyWorld(sub,fr,text,aboard)+'</div><p class="story-caption">'+esc(text)+'</p><div class="lesson-footer">'+lessonNext(aboard?"모험 완료":"함께 도와주기")+'</div></div>',true);
+ const hear=()=>ko(text.replace(/[“”]/g,""));$('#hear').onclick=hear;bindStoryProps();leave(ctx);hear();$('#next').onclick=cb;
 }
 function runLesson(sub, idx, review) {
   if (S.strict && overTime()) { bye(); return; }
@@ -709,8 +706,7 @@ function finishLesson(sub, idx, scores, review) {
   save(); if (pass) yay();
   log(sub, `${SUBJ[sub].name} ${idx + 1}번 ‘${L.t}’${review ? "를 다시 봤어요." : "를 끝냈어요."}${scores.length ? ` 한 번에 해낸 것: ${Math.round(avg*100)}%.` : ""}${pass ? "" : review ? " 잊은 것이 있어서 다음에 또 다시 봐요." : " 아직 어려워해서 다음에 같은 놀이를 한 번 더 해요."}`);
   const nextRev = review && pass ? due(sub)[0] : null, hasGo = review ? (!pass || nextRev != null) : !(pass && !more);
-  show(`<div class="over ${pass ? "pink" : "yel"}"><div style="width:min(64vmin,54vh)">${svg("-4 -30 168 118", `<g class="drive">${bus([rabbit(), bear(), duck(), null], true) + g(snail(), 60, -14, .7)}</g>`, 'style="height:auto"')}</div>
-    ${stk ? `<div class="newstk">${pic(stk)}</div>` : ""}<p>${stk ? "스티커를 받았어!" : pass ? "끝! 잘 놀았어" : "한 번 더 해 볼까?"}</p><div class="row"><button class="rb big" id="tomap">${ic(I.back)}</button>${hasGo ? `<button class="rb big ok" id="go">${ic(pass ? I.next : I.redo)}</button>` : ""}</div></div>`);
+  show('<div class="over lesson-finish"><div class="finish-seed">'+seedPose(pass?"happy":"proud")+'</div>'+(stk?'<div class="finish-sticker">'+pic(stk)+'</div>':'')+'<small>오늘의 발견 · '+esc(L.t)+'</small><p>'+(pass?"새로운 걸 발견했어요!":"오늘도 생각을 해 봤어요.")+'</p><span>'+(pass?"다시 해도 좋고 다른 놀이도 좋아요.":"어려운 부분은 다음에 다시 만나 봐요.")+'</span><div class="row"><button class="lesson-next" id="tomap">놀이 목록</button>'+(hasGo?lessonNext(pass?"다음 모험":"한 번 더 해 보기","go"):"")+'</div></div>');
   say(stk ? [["끝!", K], [W(stk).ko, K], ["스티커를 받았어!", K]] : [[pass ? "끝! 잘 놀았어." : "한 번 더 해 볼까?", K]]);
   $("#tomap").onclick = () => map(sub);
   if ($("#go")) $("#go").onclick = () => overTime() ? bye() : review ? runLesson(sub, pass ? nextRev : idx, true) : runLesson(sub, pass ? idx + 1 : idx);
