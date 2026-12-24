@@ -55,7 +55,7 @@ const ic = (d, fill) => svg("0 0 24 24", `<path d="${d}" fill="${fill ? "current
 
 /* ================= 저장 ================= */
 const KEY = "hakseupgi-preview-v1";
-const DEF = {name:"", age:3, strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
+const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
 const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} const s = {}; for (const k in DEF) s[k] = o[k] != null ? o[k] : DEF[k]; s.prog = Object.assign({}, o.prog); s.rev = Object.assign({}, o.rev); if (s.v < 2) { s.v = 2; s.used = {}; s.allow = null; } return s; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const N = () => { const name = S.name || "친구", c = name.charCodeAt(name.length - 1); return name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? "이" : ""); };
@@ -87,7 +87,7 @@ const yay = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .24, "triang
 function cheer() {
   const host = document.getElementById("app"); if (!host || host.querySelector(".cheer")) return;
   const pal = [rabbit, bear, duck][Math.random()*3 | 0], cols = [C.RED, C.YEL, C.BLUE, C.GRN, C.PINK];
-  host.insertAdjacentHTML("beforeend", `<div class="cheer"><div class="pal">${svg("-26 -40 52 62", pal())}</div>${Array.from({length: 16}, (_, i) => `<i style="--x:${(Math.random()*90 + 5).toFixed(0)}vw;--r:${(Math.random()*720 - 360).toFixed(0)}deg;--d:${(Math.random()*.25).toFixed(2)}s;background:${cols[i % 5]}"></i>`).join("")}</div>`);
+  host.insertAdjacentHTML("beforeend", `<div class="cheer"><div class="pal">${mascotHtml(["rabbit","bear","duck"][Math.random()*3|0])}</div>${Array.from({length: 16}, (_, i) => `<i style="--x:${(Math.random()*90 + 5).toFixed(0)}vw;--r:${(Math.random()*720 - 360).toFixed(0)}deg;--d:${(Math.random()*.25).toFixed(2)}s;background:${cols[i % 5]}"></i>`).join("")}</div>`);
   const el = host.querySelector(".cheer"); setTimeout(() => { if (el.isConnected) el.remove(); }, 1400);
 }
 const boop = () => tone(196, .2, "sine", .1);
@@ -96,21 +96,21 @@ const loadAV = () => window.__AV ? Promise.resolve(AV = window.__AV) : fetch("..
 const VOICE = {}, VID = {};   // 어른이 녹음한 목소리: 낱말 → 소리 주소
 const vkey = t => String(t).replace(/[!?.,~]/g, "").trim().toLowerCase();
 let sayTok = 0, sayAu = null;
-function say(parts) {   // [["곰","ko-KR"], ["bear","en-US"]] 녹음한 목소리가 있으면 그것을, 없으면 기기 말소리를 쓴다
-  const tok = ++sayTok; let i = 0;
-  if (window.__col) { parts.forEach(([t, l]) => window.__col[l + "|" + t] = 1); try { sessionStorage.setItem("__col", JSON.stringify(window.__col)); } catch (e) {} }
-  try { speechSynthesis.cancel(); } catch (e) {}
-  if (sayAu) { try { sayAu.pause(); } catch (e) {} sayAu = null; }
-  // 긴 우리말은 한 문장씩 끊어 읽는다 (문장마다 목소리 파일이 있을 때만)
-  parts = parts.flatMap(([t, l]) => { const m = l === K && !VOICE[vkey(t)] && String(t).match(/[^.!?]+[.!?]+/g);
-    return m && m.length > 1 && m.join("").length === String(t).length && m.every(x => AV[l + "|" + x.trim()]) ? m.map(x => [x.trim(), l, 1]) : [[t, l]]; });
-  const next = () => {
-    if (tok !== sayTok || i >= parts.length) return; const [t, l, gap] = parts[i++], f = AV[l + "|" + t], u = VOICE[vkey(t)] || (f && "../voice/" + f);
-    if (u) { const au = sayAu = new Audio(u), go = () => gap && i < parts.length ? setTimeout(next, 250) : next(); au.onended = au.onerror = go; au.play().catch(next); }
-    else try { const s = new SpeechSynthesisUtterance(t); s.lang = l; s.rate = .8; s.pitch = 1.15; s.onend = s.onerror = next; speechSynthesis.speak(s); } catch (e) {}
-  };
-  next();
+function stopSpeech(){sayTok++;try{speechSynthesis.cancel();}catch(e){}if(sayAu){try{sayAu.pause();sayAu.onended=sayAu.onerror=null;}catch(e){}sayAu=null;}}
+function voiceQuality(v){return (/natural|neural|premium|enhanced|siri|google/i.test(v.name)?10:0)+(v.localService?2:0)+(v.default?1:0);}
+function deviceVoices(lang){try{return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase())).sort((a,b)=>voiceQuality(b)-voiceQuality(a));}catch(e){return[];}}
+function chosenVoice(lang){const list=deviceVoices(lang),saved=lang===K?S.voiceKo:S.voiceEn;return list.find(v=>v.voiceURI===saved)||list[0];}
+function say(parts){
+ stopSpeech();const tok=sayTok;let i=0;
+ const next=()=>{if(tok!==sayTok||i>=parts.length)return;
+ const [t,l]=parts[i++],own=VOICE[vkey(t)],f=AV[l+"|"+t],device=chosenVoice(l),u=own||(!(S.voiceMode==="device"&&device)&&f?"../voice/"+f:null);
+ const speed=Math.min(1.3,Math.max(.85,Number(S.voiceRate)||1.12));let ended=false,fallback=false;
+ const done=()=>{if(ended||tok!==sayTok)return;ended=true;setTimeout(next,65);};
+ const speakDevice=()=>{if(tok!==sayTok||fallback)return;fallback=true;try{const x=new SpeechSynthesisUtterance(t);x.lang=l;if(device)x.voice=device;x.rate=speed;x.pitch=1;x.onend=x.onerror=done;speechSynthesis.speak(x);}catch(e){done();}};
+ if(u){const au=sayAu=new Audio(u);au.playbackRate=own?1:speed;au.preservesPitch=true;au.webkitPreservesPitch=true;au.onended=done;au.onerror=speakDevice;au.play().catch(speakDevice);}else speakDevice();
+ };next();
 }
+try{speechSynthesis.getVoices();}catch(e){}
 const loadVoice = () => DB.all().then(all => all.filter(w => w.kind === "voice").forEach(w => { try { VOICE[w.key] = URL.createObjectURL(w.audio); VID[w.key] = w.id; } catch (e) {} }), () => {});
 function weakUp(sub, key, missed) {   // 자주 틀리는 것을 적어 둔다 (한 번에 맞히면 줄어든다)
   if (key == null || !sub) return; const w = S.weak[sub] = S.weak[sub] || {};
@@ -124,7 +124,7 @@ let playing = false, cleanup = [];
 const $ = s => app.querySelector(s);
 function show(html, isGame) {
   cleanup.forEach(f => { try { f(); } catch (e) {} }); cleanup = [];
-  try { speechSynthesis.cancel(); } catch (e) {}
+  stopSpeech();
   playing = !!isGame; app.innerHTML = html;
   const labels={home:"뒤로 가기",hear:"다시 듣기",next:"다음",new:"다시 시작",done:"완료",go:"시작",tomap:"놀이 목록",byehome:"첫 화면",cont:"추천 놀이 시작",close:"닫기",del:"삭제"};
   for (const [id,label] of Object.entries(labels)) { const el=app.querySelector("button#"+id); if (el && !el.getAttribute("aria-label")) el.setAttribute("aria-label",label); }
@@ -639,16 +639,18 @@ const storyOf = (sub, L, fr) => { if (L.story) return L.story; const f = W(fr).k
 function scene(sub, fr, text, aboard, cb) {   // 이야기 장면: 그림 + 읽어 주는 글
   const ctx = {sub, total: 0}, art = storyArt(sub, fr, text, aboard);
   show(`<div class="game story-stage story-${sub}">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
-    <div class="story-label"><span>${aboard ? "오늘의 모험 완료" : "이야기 시작"}</span><span>${esc(SUBJ[sub].name)} · ${aboard ? "친구를 도와줬어요" : "친구를 만나 볼까요?"}</span></div><div class="wrap pic16">${svg("0 0 320 180", `<clipPath id="sc"><rect width="320" height="180" rx="10"/></clipPath><g clip-path="url(#sc)">${art}</g>`)}</div><p class="cap">${esc(text)}</p></div>`, true);
+    <div class="story-label"><div class="story-mascot">${MASCOTS[fr]?mascotHtml(fr):pic(fr)}</div><span>${aboard ? "오늘의 모험 완료" : "이야기 시작"}</span><span>${esc(SUBJ[sub].name)} · ${aboard ? "친구를 도와줬어요" : "친구를 만나 볼까요?"}</span></div><div class="wrap pic16">${svg("0 0 320 180", `<clipPath id="sc"><rect width="320" height="180" rx="10"/></clipPath><g clip-path="url(#sc)">${art}</g>`)}</div><p class="cap">${esc(text)}</p></div>`, true);
   const hear = () => ko(text.replace(/[“”]/g, "")); hear(); $("#hear").onclick = hear; leave(ctx);
   $("#next").onclick = () => { pop(); cb(); };
 }
 function runLesson(sub, idx, review) {
   if (S.strict && overTime()) { bye(); return; }
   const L = SUBJ[sub].lessons[idx], steps = review ? L.steps.slice(-1) : L.steps, scores = [], fr = L.fr || FRIENDS[idx % 8], st = review ? null : storyOf(sub, L, fr); let i = 0;
+  let extended=false;
   const next = res => {
     if (res != null) scores.push(res);
     if (i < steps.length) { const s = steps[i]; s({sub, idx, fr, step: i++, total: steps.length, done: next}); }
+    else if (!review && sub!=="make" && !extended) {extended=true;creativeBridge(sub,idx,fr,next);}
     else if (st) scene(sub, fr, st.outro, true, () => finishLesson(sub, idx, scores, review));
     else finishLesson(sub, idx, scores, review);
   };
@@ -672,11 +674,11 @@ function finishLesson(sub, idx, scores, review) {
 
 /* ================= 첫 화면: 과목 고르기 ================= */
 const ROOM = {
-  ko:{label:"말놀이 마을",short:"한글",sub:"듣고 말하며 낱말과 글자 만나기",tag:"말 · 글자",emoji:"가",accent:"#E8A453"},
-  en:{label:"Hello 정원",short:"영어",sub:"영어 소리와 낱말 발견하기",tag:"듣기 · 표현",emoji:"A",accent:"#CD7D9F"},
-  num:{label:"숫자 숲",short:"수",sub:"세고 비교하며 규칙 찾기",tag:"수 · 규칙",emoji:"123",accent:"#429C82"},
+  ko:{label:"이야기 마을",short:"창의 한글",sub:"낱말을 엮어 새 이야기 만들기",tag:"말 · 글자",emoji:"가",accent:"#E8A453"},
+  en:{label:"Hello 정원",short:"창의 영어",sub:"낱말을 조합해 나만의 표현 만들기",tag:"듣기 · 표현",emoji:"A",accent:"#CD7D9F"},
+  num:{label:"숫자 숲",short:"창의 수학",sub:"여러 방법으로 수와 규칙 발견하기",tag:"수 · 규칙",emoji:"123",accent:"#429C82"},
   make:{label:"상상 공방",short:"만들기",sub:"정답 없이 그리고 이야기하기",tag:"창의 · 표현",emoji:"✦",accent:"#8E83BF"},
-  seq:{label:"모험 길",short:"순서 놀이",sub:"버스의 길을 생각하고 고치기",tag:"순서 · 논리",emoji:"➜",accent:"#D68A61"},
+  seq:{label:"코딩 탐험",short:"창의 코딩",sub:"길과 규칙을 만들고 고치기",tag:"순서 · 논리",emoji:"➜",accent:"#D68A61"},
 };
 function roomIcon(sub) {
   if (sub === 'ko') return svg('0 0 120 96', re(7,14,76,68,'#FCE3AE',19)+pa('M17 24Q38 13 57 25V75Q37 65 17 75Z','#fff9ec', '#DDAF6E',1.7)+pa('M57 25Q77 13 96 24V75Q77 65 57 75Z','#fff9ec','#DDAF6E',1.7)+pa('M56 25V75','none','#DDAF6E',1.7)+`<text x="36" y="49" font-family="Big" font-size="23" text-anchor="middle" fill="#A75A35">가</text>`+`<text x="76" y="49" font-family="Big" font-size="21" text-anchor="middle" fill="#A75A35">나</text>`+g(rabbit(),99,62,.48)+ci(104,19,5,'#F6C25D'));
@@ -689,7 +691,7 @@ function getRecommendation(){
   // 복습을 먼저 만나고, 다른 놀이방도 고루 경험하게 합니다. 연령 선택은 추천에만 적용됩니다.
   for (const sub of SUBS) { const d = due(sub); if (d.length) return {sub,idx:d[0],review:true}; }
   const order=["make","num","ko","seq","en"];
-  const candidates=order.map(sub=>{ const sb=SUBJ[sub], older=sb.lessons.findIndex(l=>l.stage===sb.older), max=S.age<4 && older>=0?older:sb.lessons.length; let idx=-1;
+  const candidates=order.map(sub=>{ const sb=SUBJ[sub], older=sb.lessons.findIndex(l=>l.stage===sb.older), max=S.age===3&&older>=0?older:S.age===4?Math.max(older+1,Math.ceil(sb.lessons.length*.80)):sb.lessons.length; let idx=-1;
     for(let i=0;i<max;i++) if(!completed(sub,i)){idx=i;break;}
     return {sub,idx,review:false,count:doneCount(sub),max}; }).filter(x=>x.idx>=0);
   candidates.sort((a,b)=>a.count-b.count || order.indexOf(a.sub)-order.indexOf(b.sub));
@@ -699,12 +701,13 @@ function home() {
   const rec=getRecommendation(), total=SUBS.reduce((n,s)=>n+SUBJ[s].lessons.length,0), count=SUBS.reduce((n,s)=>n+doneCount(s),0), label=ROOM[rec.sub].label;
   const art=svg('0 0 100 100', re(9,18,82,64,'#FFFCF3',13)+re(16,25,68,50,'#F5DCE2',9)+ci(70,36,7,'#F8C36D')+pa('M16 65L39 43L56 56L67 50L84 65V75H16Z','#89BFAE')+g(pa(STAR,'#EFB66C'),84,20,.46));
   show(`<main class="home home-pro"><div class="home-inner">
-    <header class="brandbar"><div class="brand"><div class="brand-mark">${svg('0 0 80 58',g(bus([rabbit(),duck()],true),3,3,.45))}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>작은 발견이 큰 모험이 되는 곳</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
-    <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" role="img" aria-label="동물 친구들과 떠나는 이야기 버스"></div><div class="hero-copy"><div class="eyebrow"><i></i> 오늘의 모험</div><h2>오늘은 무엇을<br>발견할까?</h2><p>${S.name ? `${esc(N())}, ` : ''}친구들과 하나씩 놀아 봐요.</p><div class="rec-card"><div class="rec-icon">${roomIcon(rec.sub)}</div><div><span>${rec.review?'다시 만나는 놀이':label}</span><strong>${esc(SUBJ[rec.sub].lessons[rec.idx].t)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 놀이 시작 <span class="start-arrow">${ic(I.next)}</span></button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
-    <section class="room-section"><div class="section-head"><div><span class="section-kicker">나만의 놀이방</span><h2>어디로 놀러 갈까?</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill">${roomIcon(sub)}<small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
+    <header class="brandbar"><div class="brand"><div class="brand-mark">${svg('0 0 80 58',g(bus([rabbit(),duck()],true),3,3,.45))}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
+    <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" role="img" aria-label="동물 친구들과 떠나는 이야기 버스"></div><div class="hero-copy"><div class="eyebrow"><i></i> 오늘의 모험</div><h2>오늘은 어떤<br>생각을 만들까?</h2><p>${S.name ? `${esc(N())}, ` : ''}정답 하나보다 새로운 생각을 만나 봐요.</p><div class="rec-card"><div class="rec-icon">${roomIcon(rec.sub)}</div><div><span>${rec.review?'다시 만나는 놀이':label}</span><strong>${esc(SUBJ[rec.sub].lessons[rec.idx].t)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 놀이 시작 <span class="start-arrow">${ic(I.next)}</span></button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
+    <section class="mission-banner"><div class="mission-mini">${mascotHtml('rabbit')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">나만의 놀이방</span><h2>어디로 놀러 갈까?</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill">${mascotHtml(({ko:"rabbit",en:"duck",num:"bear",make:"pig",seq:"snail"})[sub])}<small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>
     </div></main>`);
+  $("#missionMap").onclick=()=>missionMap();
   $("#startToday").onclick=()=>{pop();runLesson(rec.sub,rec.idx,rec.review);};
   app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{pop();b.dataset.sub==='album' ? album():map(b.dataset.sub);});
   hold($("#lock"),1500,adult);
@@ -719,8 +722,9 @@ function map(sub) {
     html += `<button class="lz ${st}" data-i="${i}"><i>${st === "did" ? ic(I.check) : i + 1}</i><span>${esc(L.t)}</span>${dd.includes(i) ? `<u class="due">다시</u>` : ""}</button>`;
   });
   show(`<div class="page c-${sub}"><div class="bar"><button class="rb" id="home">${ic(I.home, 1)}</button><h2>${Sb.name}</h2><button class="rb ok" id="cont">${ic(I.play, 1)}</button></div>
-    <p class="note">${esc(Sb.note)}${allDone ? " 끝까지 다 했어요. 아무 놀이나 다시 할 수 있어요." : ""}</p>${wk.length ? `<button class="revbtn weak" id="weak">${ic(I.play, 1)} 헷갈려 한 것 연습 ${wk.length}개</button>` : ""}${dd.length ? `<button class="revbtn" id="rev">${ic(I.redo)} 전에 배운 것 다시 보기 ${dd.length}개</button>` : ""}${html}</div></div>`);
+    <p class="note">${esc(Sb.note)}${allDone ? " 끝까지 다 했어요. 아무 놀이나 다시 할 수 있어요." : ""}</p>${sub==="seq"?'<button class="revbtn" id="buildPath">미미의 길 만들기 · 자유 코딩</button>':""}${wk.length ? `<button class="revbtn weak" id="weak">${ic(I.play, 1)} 헷갈려 한 것 연습 ${wk.length}개</button>` : ""}${dd.length ? `<button class="revbtn" id="rev">${ic(I.redo)} 전에 배운 것 다시 보기 ${dd.length}개</button>` : ""}${html}</div></div>`);
   $("#home").onclick = home; $("#cont").onclick = () => { pop(); dd.length ? runLesson(sub, dd[0], true) : runLesson(sub, cur); };
+  if($("#buildPath")) $("#buildPath").onclick=()=>codingStudio(()=>map("seq"));
   if ($("#weak")) $("#weak").onclick = () => { if (S.strict && overTime()) { bye(); return; } pop(); quiz({sub, step: 0, total: 1, done: r => { log(sub, `${Sb.name}: 헷갈려 한 것 ${wk.length}개를 따로 연습했어요.`); map(sub); }}, Sb.practice(shuffle(wk).slice(0, 6))); };
   if ($("#rev")) $("#rev").onclick = () => { pop(); runLesson(sub, dd[0], true); };
   app.querySelectorAll(".lz:not(.locked)").forEach(b => b.onclick = () => { pop(); runLesson(sub, +b.dataset.i); });
@@ -760,18 +764,25 @@ function adult() {
     <div class="field"><label>아이 이름</label><input type="text" id="name" maxlength="10" value="${esc(S.name)}"></div>
     <div class="field"><label>추천 놀이 연령</label>${opt("age", [[3,"만 3세"],[4,"만 4세"],[5,"만 5세 이상"]])}<p class="note">연령은 추천의 시작점이에요. 아이가 원하는 활동은 자유롭게 선택할 수 있어요.</p></div>
     <div class="field"><label>아이 그림</label>${opt("girl", [[false, "짧은 머리"], [true, "긴 머리"]])}</div>
+    <div class="field"><label>창의력 성장 기록</label><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><p class="note">실제 놀이에서 보인 여러 생각과 설명을 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
     <div class="field"><label>어디까지 했나</label>${SUBS.map(s => `<div class="stepper"><b>${SUBJ[s].name}</b><button data-p="${s}" data-d="-1">−</button><span>${Math.min((S.prog[s] || 0) + 1, SUBJ[s].lessons.length)}번 / ${SUBJ[s].lessons.length}</span><button data-p="${s}" data-d="1">+</button></div>`).join("")}
       <p class="note">끝낸 놀이는 하루, 사흘, 이레 뒤에 "다시 보기"로 짧게 한 번씩 다시 나와요. 모든 놀이는 처음부터 열려 있어서 아무거나 눌러서 할 수 있어요. 노란 칸은 "다음에 할 차례"를 알려 주는 표시일 뿐이에요. 그 표시를 여기서 옮길 수 있어요.</p></div>
-    <div class="field"><label>말소리</label><button class="linkbtn" id="tovoice">엄마 아빠 목소리 녹음하기 (${Object.keys(VOICE).length}개 녹음됨)</button><p class="note">기기 말소리는 딱딱하고 낱자 소리가 어색할 수 있어요. 낱말을 직접 녹음해 두면 그 낱말은 녹음한 목소리로 나와요.</p></div>
+    <div class="field"><label>목소리와 속도</label>${opt("voiceMode",[["recorded","기존 음원"],["device","기기 목소리"]])}${opt("voiceRate",[[.95,"차분하게"],[1.12,"자연스럽게"],[1.25,"경쾌하게"]])}
+      ${["ko-KR","en-US"].map(l=>'<label class="voice-label">'+(l===K?'한국어':'영어')+' 기기 목소리</label><select class="voice-select" data-voice="'+(l===K?'voiceKo':'voiceEn')+'"><option value="">추천 목소리</option>'+deviceVoices(l).map(v=>'<option value="'+esc(v.voiceURI)+'" '+((l===K?S.voiceKo:S.voiceEn)===v.voiceURI?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>').join('')}
+      <div class="voice-test"><button class="linkbtn" id="testKo">한국어 미리 듣기</button><button class="linkbtn" id="testEn">영어 미리 듣기</button></div><p class="note">기존 음원을 빠르게 읽거나 기기에 설치된 목소리를 선택해요. 기기별 지원 음성이 다르고 직접 녹음한 낱말은 원래 속도로 재생돼요.</p><button class="linkbtn" id="tovoice">엄마 아빠 목소리 녹음하기 (${Object.keys(VOICE).length}개 녹음됨)</button></div>
     <div class="field"><label>하루 놀이 시간</label>${opt("limit", [[10, "10분"], [15, "15분"], [20, "20분"], [0, "끄기"]])}<p class="note">오늘 논 시간: ${Math.round((S.used[today()] || 0)/60)}분. 놀이 도중에는 끊지 않고, 하던 놀이를 끝낸 뒤 다음 놀이로 넘어가려 할 때만 “오늘은 여기까지”가 나와요. ${S.strict ? "하루 제한을 넘으면 다음 활동은 어른의 5분 연장으로 시작할 수 있어요." : "부드러운 안내 모드에서는 과목에서 직접 놀이를 선택할 수 있어요."}</p><div class="field"><label>놀이 시간 안내 방식</label>${opt("strict", [[true,"다음 놀이 제한"],[false,"부드러운 안내만"]])}</div><button class="linkbtn" id="zero">오늘 논 시간 0으로 돌리기</button></div>
     <p class="note">그림, 목소리, 기록은 이 기기 안에만 저장되고 밖으로 보내지 않아요. 브라우저 기록을 지우거나 기기를 바꾸면 사라져요.</p>
     <button class="danger" id="wipe">꾹 눌러서 작품, 기록, 진도, 스티커 모두 지우기 (녹음한 목소리는 남아요)</button></div>`);
   $("#home").onclick = home; $("#tovoice").onclick = voices;
+  $("#creativityReport").onclick=missionReport;
+  $("#testKo").onclick=()=>ko("같이 만들어 줄래?");
+  $("#testEn").onclick=()=>say([["A big ball.",E]]);
+  app.querySelectorAll("[data-voice]").forEach(el=>el.onchange=()=>{S[el.dataset.voice]=el.value;save();});
   $("#name").oninput = e => { S.name = e.target.value.trim(); save(); };
-  app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = ["limit","age"].includes(b.dataset.k) ? +b.dataset.v : b.dataset.v === "true"; save(); adult(); });
+  app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = ["limit","age","voiceRate"].includes(b.dataset.k) ? +b.dataset.v : b.dataset.k==="voiceMode"?b.dataset.v:b.dataset.v === "true"; save(); adult(); });
   $("#zero").onclick = () => { S.used = {}; S.allow = null; save(); adult(); };
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const s = b.dataset.p; S.prog[s] = Math.max(0, Math.min(SUBJ[s].lessons.length - 1, (S.prog[s] || 0) + (+b.dataset.d))); save(); adult(); });
-  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
+  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
 }
 function voices() {
   const groups = [["한글 낱말", WORDS.map(w => w.ko)], ["수", NAT.slice(1)], ["모음 소리", "아 야 어 여 오 요 우 유 으 이".split(" ")], ["자음 이름", "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".split(" ")],

@@ -17,3 +17,7 @@
 ## 검증
 
 기존 수업 수 144개, 미리보기 독립 저장소, 5개 과목 화면/이야기 렌더링, 건너뛴 활동 미완료 유지, 제한 시간 로직을 JavaScript 스모크 테스트로 확인했습니다. 유아 교육 효과, 실제 iOS/Android 하드웨어의 오디오·마이크 호환성 및 장기 사용성 검증은 별도 베타 테스트가 필요합니다. 학습기 본체/앱스토어 제품으로서의 적합성 인증이나 유료 결제를 추가하지 않았습니다.
+
+### v3
+Original six-character plush-style illustration set, generated for this project; grid cells extracted and compressed to WebP. Home discovery approach adds 12 themes with 3 distinct age tracks (36 activities, each story/action/reflection) on top of 144 existing interactive activities. Based on the play-centered five domains of the Korean 2019 revised Nuri framework: https://www.moe.go.kr/boardCnts/view.do?boardID=294&boardSeq=78061&lev=0&m=020402&opType=N&page=16&s=moe&searchType=null. These activities are original suggestions, not official certification or a developmental test.
+Existing voice audio is reused at adjustable speed with pitch preservation; recorded family words stay at original speed. Device TTS options are available by language; results depend on the installed voice. No new synthesized audio assets added. 
