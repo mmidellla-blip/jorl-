@@ -24,3 +24,6 @@ Tests: `node preview/tests/journey.test.cjs`; `node preview/tests/legacy.test.cj
 
 ## Explicit remaining validation
 Actual iPhone Safari/in-app browser audio and touch; child-directed navigation without caregiver support; delayed retention; repeat play over several days; willingness to pay, consented parent interviews and privacy review prior to paid commercial launch. Existing recordings are used for relevant short English/Korean cues; unrecorded full sentences may depend on the browser's existing speech facility. No unrelated ad trackers, billing or collection of children’s information has been added.
+
+### Live release verification (follow-up)
+Opened the deployed chapter map, made and predicted a flower/shape pattern, connected a custom constellation, built/tested a shelter, and confirmed the gallery renders their recorded outputs. Identified overlarge navigation SVG and excessively tall banner on the actual page, then constrained them in V7.1 and repeated the automated tests. Physical iPhone testing and independent child/parent product validation remain unverified.

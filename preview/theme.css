@@ -144,3 +144,14 @@ button:focus-visible{outline:3px solid #3c8e77;outline-offset:3px}button:disable
 .parent-project>.gallery-thumbnail{width:28%;max-width:145px;flex:none;aspect-ratio:1}
 .project-play button[data-star],.project-play button[data-pick],.project-play button[data-plus],.project-play button[data-minus],.project-play button[data-con],.project-play button[data-vowel],.project-play button[data-feeling],.project-play button[data-act],.project-play button[data-sail],.project-play button[data-wind],.project-play button[data-weight]{min-height:44px;min-width:44px}
 @media(max-width:480px){.project-play button[data-star]{width:44px;height:44px}.project-play .letter-choices button{width:44px;height:44px}}
+/* Release verification corrections: constrain inline icons and keep key actions visible. */
+.lab-primary,.lab-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;width:auto}
+.lab-primary svg,.lab-secondary svg{width:20px;height:20px;max-width:20px;max-height:20px;flex:0 0 20px}
+.project-lead{min-height:clamp(172px,30vw,255px);align-items:center}
+.project-lead>.seed-pose{top:50%;transform:translateY(-50%);width:min(27%,190px);height:auto;aspect-ratio:1;right:5%;clip-path:none;border-radius:30px;mix-blend-mode:normal;box-shadow:0 4px 14px #384f4833}
+.project-play .project-scene,.lab-page>.project-scene{height:clamp(78px,12vh,115px)}
+.project-play .lab-prompt{padding:5px 10px;margin:4px 0 8px}.project-play .lab-prompt .seed-pose{width:48px;height:48px}
+.project-play .lab-playcard{padding:clamp(9px,2vw,17px)}
+.project-play .project-subhead{margin:7px 0}.pattern-unit,.flower-ribbon{min-height:55px;padding:6px}.pattern-unit button{max-width:75px}.project-palette-row{margin:8px 0}
+.star-stage{width:min(84vw,36vh,375px)}.shelter-sim{height:clamp(185px,calc(100px + var(--max)*43px),325px)}
+@media(max-width:640px){.project-lead{min-height:175px}.project-lead>div{max-width:76%}.project-lead>.seed-pose{width:28%;right:3%}.project-play .project-scene,.lab-page>.project-scene{height:83px}.star-stage{width:min(82vw,40vh,330px)}.shelter-sim{height:clamp(190px,calc(90px + var(--max)*37px),300px)}.project-play .lab-feedback{margin:8px 0}.project-intro .seed-pose{max-height:100px}}

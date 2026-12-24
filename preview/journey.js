@@ -48,18 +48,18 @@ function actionRow(main,second="다른 방법",finish=false){return '<div class=
 function feedbackLine(msg){return '<p class="lab-feedback" role="status">'+esc(msg)+'</p>';}
 function setProjectBack(back){$('#home').onclick=back;}
 function paletteButton(color,shape,label,i,selected=false){return '<button class="project-palette '+(selected?'chosen':'')+'" data-pick="'+i+'" aria-label="'+esc(label)+'"><i class="j-shape '+shape+'" style="--tone:'+color+'"></i><b>'+esc(label)+'</b></button>';}
-const FLOWERS=[["#c8634b","flower","빨간 꽃"],["#e5b343","circle","노란 꽃"],["#377f78","diamond","초록 꽃"],["#8699bd","triangle","파란 꽃"]];
+const FLOWERS=[["#c8634b","flower","빨간 꽃"],["#e5b343","circle","노란 동그라미"],["#377f78","diamond","초록 마름모"],["#8699bd","triangle","파란 세모"]];
 function patternExpected(unit,n){return unit[n%unit.length];}
 function patternProject(back){
- const age=S.age,n=age===3?2:age===4?3:4;let unit=Array(n).fill(null),selected=0,choice=null,views=new Set(),msg="꽃을 골라 반복 규칙을 만들어 줘!",solved=false,testing=false;
- const prompt="먼저 나만의 꽃 규칙을 만들고 다음에 오는 꽃을 찾아봐요.";
+ const age=S.age,n=age===3?2:age===4?3:4;let unit=Array(n).fill(null),selected=0,choice=null,views=new Set(),msg="꽃과 모양을 골라 반복 규칙을 만들어 줘!",solved=false,testing=false;
+ const prompt="먼저 장식의 규칙을 만들고 다음에 오는 모양을 찾아봐요.";
  const token=i=>i==null?'<span class="empty-flower">?</span>':'<i class="j-shape '+FLOWERS[i][1]+'" style="--tone:'+FLOWERS[i][0]+'"></i>';
  const render=()=>{const filled=unit.every(x=>x!==null);
  projectFrame("pattern",'<section class="lab-playcard"><h3 class="project-subhead">1. 내 규칙 만들기</h3><div class="pattern-unit">'+unit.map((v,i)=>'<button data-slot="'+i+'" class="'+(i===selected&&!testing?'chosen':'')+'" aria-label="'+(i+1)+'번째 꽃">'+token(v)+'</button>').join('')+'</div><div class="project-palette-row">'+FLOWERS.slice(0,age===3?3:4).map((v,i)=>paletteButton(...v,i,false)).join('')+'</div>'+(filled?'<h3 class="project-subhead">2. 규칙이 자라는 길</h3><div class="flower-ribbon">'+Array.from({length:n*2-1},(_,i)=>'<div>'+token(patternExpected(unit,i))+'</div>').join('')+'<div class="guess-flower">'+token(choice)+'</div></div>':'')+feedbackLine(msg)+actionRow(testing?"예측 확인":"규칙 펼치기","새 규칙",solved)+'</section>',back,prompt);
  app.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{selected=+b.dataset.slot;testing=false;solved=false;choice=null;render();});
  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pick;if(!testing){unit[selected]=i;selected=(selected+1)%n;}else choice=i;solved=false;render();});
- $('#try').onclick=()=>{if(!filled){msg="빈 칸에도 꽃을 골라 주세요.";render();return;}if(!testing){testing=true;msg="마지막 빈 칸에 어떤 꽃이 올까?";render();return;}if(choice===null){msg="다음 꽃을 골라 주세요.";render();return;}if(choice!==patternExpected(unit,n*2-1)){msg="앞의 규칙을 다시 살펴볼까?";render();labSpeak(msg,"retry");return;}solved=true;views.add(unit.join(","));labRecord("pattern",{unit:[...unit],next:choice,variants:views.size});msg="규칙이 완성됐어! 다른 꽃으로 새 규칙을 만들어 볼까?";render();labSpeak(msg,"success");};
- $('#reset').onclick=()=>{unit=Array(n).fill(null);selected=0;choice=null;testing=false;solved=false;msg="다른 꽃을 골라 새 규칙을 만들어 봐요.";render();};if($('#finish'))$('#finish').onclick=()=>projectReflect("pattern",back);
+ $('#try').onclick=()=>{if(!filled){msg="빈 칸에도 모양을 골라 주세요.";render();return;}if(!testing){testing=true;msg="마지막 빈 칸에 어떤 모양이 올까?";render();return;}if(choice===null){msg="다음 모양을 골라 주세요.";render();return;}if(choice!==patternExpected(unit,n*2-1)){msg="앞의 규칙을 다시 살펴볼까?";render();labSpeak(msg,"retry");return;}solved=true;views.add(unit.join(","));labRecord("pattern",{unit:[...unit],next:choice,variants:views.size});msg="규칙이 완성됐어! 다른 모양으로 새 규칙을 만들어 볼까?";render();labSpeak(msg,"success");};
+ $('#reset').onclick=()=>{unit=Array(n).fill(null);selected=0;choice=null;testing=false;solved=false;msg="다른 모양을 골라 새 규칙을 만들어 봐요.";render();};if($('#finish'))$('#finish').onclick=()=>projectReflect("pattern",back);
  };render();labSpeak(prompt,"pattern");
 }
 const PARTS=[["body","몸체","#d66c43"],["wheel","바퀴","#3b6d67"],["wing","날개","#dfb04b"],["light","빛","#f2bc5c"],["handle","손잡이","#8aa0c2"],["box","상자","#b48254"]];
