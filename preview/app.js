@@ -55,7 +55,7 @@ const ic = (d, fill) => svg("0 0 24 24", `<path d="${d}" fill="${fill ? "current
 
 /* ================= 저장 ================= */
 const KEY = "hakseupgi-preview-v1";
-const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
+const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
 const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} const s = {}; for (const k in DEF) s[k] = o[k] != null ? o[k] : DEF[k]; s.prog = Object.assign({}, o.prog); s.rev = Object.assign({}, o.rev); if (s.v < 2) { s.v = 2; s.used = {}; s.allow = null; } return s; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const N = () => { const name = S.name || "친구", c = name.charCodeAt(name.length - 1); return name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? "이" : ""); };
@@ -316,10 +316,14 @@ const WORDS = [["bus","버스"],["car","자동차"],["boat","배"],["wheel","바
 const W = id => WORDS.find(w => w.id === id);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random()*(i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickN = (arr, n, not=[]) => shuffle(arr.filter(x => !not.includes(x))).slice(0, n);
-const pic = id => svg(VB, PIC[id]());
+const PREMIUM_WORDS="bus car boat wheel rabbit bear duck snail apple banana grape carrot cat dog bird fish house door cup book sun moon star tree hat shoe umbrella ball flower bee milk egg train plane bike rocket pig cow lion frog bread cake corn cheese sock shirt pants bag bed chair clock spoon cloud rain leaf rainbow balloon drum kite robot butterfly ant mouse turtle".split(" ");
+function premiumPiece(id){const i=PREMIUM_WORDS.indexOf(id);if(i<0)return PIC[id]();const k=i%16,x=k%4,y=Math.floor(k/4),sheet=Math.floor(i/16)+1;
+ return '<g class="original-word">'+PIC[id]()+'</g><svg class="premium-word" x="-33" y="-43" width="66" height="66" style="width:66px;height:66px;overflow:hidden" viewBox="'+x+' '+y+' 1 1"><image href="assets/word-sheet-'+sheet+'.webp" x="0" y="0" width="4" height="4"/></svg>';
+}
+const pic = id => svg(VB, premiumPiece(id));
 function group(id, n) {   // 같은 그림 n개
   const cols = n <= 3 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5, rows = Math.ceil(n/cols); let s = "";
-  for (let i = 0; i < n; i++) s += g(PIC[id](), 33 + (i % cols)*66, 43 + Math.floor(i/cols)*66);
+  for (let i = 0; i < n; i++) s += g(premiumPiece(id), 33 + (i % cols)*66, 43 + Math.floor(i/cols)*66);
   return svg(`0 0 ${cols*66} ${rows*66}`, s);
 }
 const NAT = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열"], GAE = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
@@ -338,8 +342,8 @@ function teach(ctx, cards) {
   let i = 0;
   const one = () => {
     const c = cards[i];
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
-      <div class="teach">${c.pic ? `<div class="tpic">${c.pic}</div>` : ""}${c.big ? `<div class="tbig${c.big.length > 2 ? " long" : ""}">${esc(c.big)}</div>` : ""}${c.small ? `<div class="tsmall">${esc(c.small)}</div>` : ""}</div>${prog(cards.length, i)}</div>`, true);
+    show(`<div class="game teach-v5">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
+      <div class="lesson-guide">${seedPose("curious")}<span>보고 들어 봐요</span></div><div class="teach">${c.pic ? `<div class="tpic">${c.pic}</div>` : ""}${c.big ? `<div class="tbig${c.big.length > 2 ? " long" : ""}">${esc(c.big)}</div>` : ""}${c.small ? `<div class="tsmall">${esc(c.small)}</div>` : ""}</div>${prog(cards.length, i)}</div>`, true);
     const hear = () => say(c.say); hear(); $("#hear").onclick = hear; leave(ctx);
     $("#next").onclick = () => { pop(); if (++i < cards.length) one(); else ctx.done(null); };
   };
@@ -350,8 +354,8 @@ const SLOT = {2: [[30, 30], [70, 46]], 3: [[24, 26], [68, 22], [62, 62]], 4: [[2
 function quiz(ctx, rounds) {
   let r = 0, first = 0;
   const one = () => {
-    const q = rounds[r], field = !!ctx.fr && !q.prompt && q.choices.length <= 4 && q.choices.every(c => !c.text); let tried = false, lock = false; 
-    show(`<div class="game">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`)}${q.prompt ? `<div class="prompt">${q.prompt}</div>` : ""}
+    const q = rounds[r], field = false; // fixed, predictable tile positions for touch accessibility let tried = false, lock = false; 
+    show(`<div class="game quiz-v5">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`)}<div class="lesson-guide">${seedPose("think")}<span>어떤 그림일까?</span></div>${q.prompt ? `<div class="prompt">${q.prompt}</div>` : ""}
       ${field ? `<div class="choices field">${q.choices.map((c, k) => { const p = SLOT[q.choices.length][k]; return `<div class="slot" style="left:${p[0] + Math.random()*6 - 3}%;top:${p[1] + Math.random()*6 - 3}%"><button class="pick" data-id="${esc(c.id)}">${c.html}<span></span></button></div>`; }).join("")}<button class="asker" id="asker">${pic(ctx.fr)}<i>?</i></button></div>`
         : `<div class="choices${q.prompt ? " small" : ""}">${q.choices.map(c => `<button class="pick${c.text ? " txt" : ""}" data-id="${esc(c.id)}">${c.html}<span></span></button>`).join("")}</div>`}${prog(rounds.length, r)}</div>`, true);
     if (field) $("#asker").onclick = () => hear();
@@ -679,7 +683,7 @@ const storyOf = (sub, L, fr) => { if (L.story) return L.story; const f = W(fr).k
 function scene(sub, fr, text, aboard, cb) {   // 이야기 장면: 그림 + 읽어 주는 글
   const ctx = {sub, total: 0}, art = storyArt(sub, fr, text, aboard);
   show(`<div class="game story-stage story-${sub}">${bar(ctx, `<button class="peek" id="hear">${ic(I.spk)}</button>`, `<button class="rb ok" id="next">${ic(I.next)}</button>`)}
-    <div class="story-label"><div class="story-mascot">${MASCOTS[fr]?mascotHtml(fr):pic(fr)}</div><span>${aboard ? "오늘의 모험 완료" : "이야기 시작"}</span><span>${esc(SUBJ[sub].name)} · ${aboard ? "친구를 도와줬어요" : "친구를 만나 볼까요?"}</span></div><div class="wrap pic16">${svg("0 0 320 180", `<clipPath id="sc"><rect width="320" height="180" rx="10"/></clipPath><g clip-path="url(#sc)">${art}</g>`)}</div><p class="cap">${esc(text)}</p></div>`, true);
+    <div class="story-label"><div class="story-mascot">${seedPose("point")}</div><span>${aboard ? "오늘의 모험 완료" : "이야기 시작"}</span><span>${esc(SUBJ[sub].name)} · ${aboard ? "친구를 도와줬어요" : "친구를 만나 볼까요?"}</span></div><div class="wrap pic16">${svg("0 0 320 180", `<clipPath id="sc"><rect width="320" height="180" rx="10"/></clipPath><g clip-path="url(#sc)">${art}</g>`)}</div><p class="cap">${esc(text)}</p></div>`, true);
   const hear = () => ko(text.replace(/[“”]/g, "")); hear(); $("#hear").onclick = hear; leave(ctx);
   $("#next").onclick = () => { pop(); cb(); };
 }
@@ -741,16 +745,17 @@ function home() {
   const rec=getRecommendation(), total=SUBS.reduce((n,s)=>n+SUBJ[s].lessons.length,0), count=SUBS.reduce((n,s)=>n+doneCount(s),0), label=ROOM[rec.sub].label;
   const art=svg('0 0 100 100', re(9,18,82,64,'#FFFCF3',13)+re(16,25,68,50,'#F5DCE2',9)+ci(70,36,7,'#F8C36D')+pa('M16 65L39 43L56 56L67 50L84 65V75H16Z','#89BFAE')+g(pa(STAR,'#EFB66C'),84,20,.46));
   show(`<main class="home home-pro"><div class="home-inner">
-    <header class="brandbar"><div class="brand"><div class="brand-mark">${svg('0 0 80 58',g(bus([rabbit(),duck()],true),3,3,.45))}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
-    <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" role="img" aria-label="동물 친구들과 떠나는 이야기 버스"></div><div class="hero-copy"><div class="eyebrow"><i></i> 오늘의 모험</div><h2>오늘은 어떤<br>생각을 만들까?</h2><p>${S.name ? `${esc(N())}, ` : ''}정답 하나보다 새로운 생각을 만나 봐요.</p><div class="rec-card"><div class="rec-icon">${roomIcon(rec.sub)}</div><div><span>${rec.review?'다시 만나는 놀이':label}</span><strong>${esc(SUBJ[rec.sub].lessons[rec.idx].t)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 놀이 시작 <span class="start-arrow">${ic(I.next)}</span></button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
+    <header class="brandbar"><div class="brand"><div class="brand-mark">${seedPose("curious")}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
+    <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" role="img" aria-label="틈이의 종이 조각 마을"></div><div class="hero-seed">${seedPose("idea")}</div><div class="hero-copy"><div class="eyebrow"><i></i> 틈이의 생각 실험실</div><h2>정답은 하나가<br>아니야!</h2><p>${S.name ? `${esc(N())}, ` : ''}놓아 보고, 바꿔 보고, 다른 방법을 발견해요.</p><div class="rec-card"><div class="rec-icon">${roomIcon(rec.sub)}</div><div><span>${rec.review?'다시 만나는 놀이':label}</span><strong>${esc(SUBJ[rec.sub].lessons[rec.idx].t)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 생각 실험 시작 <span class="start-arrow">${ic(I.next)}</span></button><button class="hero-basic" id="basicToday">기초 놀이 이어서 하기</button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
     <div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
-    <section class="mission-banner"><div class="mission-mini">${mascotHtml('rabbit')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">나만의 놀이방</span><h2>어디로 놀러 갈까?</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill">${mascotHtml(({ko:"rabbit",en:"duck",num:"bear",make:"pig",seq:"snail"})[sub])}<small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
+    <section class="mission-banner"><div class="mission-mini">${seedPose('point')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">나만의 놀이방</span><h2>어디로 놀러 갈까?</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill">${seedPose(({ko:"idea",en:"happy",num:"think",make:"proud",seq:"point"})[sub])}<small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>
     </div></main>`);
   $("#missionMap").onclick=()=>missionMap();
   $("#testSound").onclick=testSound;
-  $("#startToday").onclick=()=>{pop();runLesson(rec.sub,rec.idx,rec.review);};
+  $("#startToday").onclick=()=>labIndex();
+  $("#basicToday").onclick=()=>{pop();runLesson(rec.sub,rec.idx,rec.review);};
   app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{pop();b.dataset.sub==='album' ? album():map(b.dataset.sub);});
   hold($("#lock"),1500,adult);
 }
@@ -764,8 +769,9 @@ function map(sub) {
     html += `<button class="lz ${st}" data-i="${i}"><i>${st === "did" ? ic(I.check) : i + 1}</i><span>${esc(L.t)}</span>${dd.includes(i) ? `<u class="due">다시</u>` : ""}</button>`;
   });
   show(`<div class="page c-${sub}"><div class="bar"><button class="rb" id="home">${ic(I.home, 1)}</button><h2>${Sb.name}</h2><button class="rb ok" id="cont">${ic(I.play, 1)}</button></div>
-    <p class="note">${esc(Sb.note)}${allDone ? " 끝까지 다 했어요. 아무 놀이나 다시 할 수 있어요." : ""}</p>${sub==="seq"?'<button class="revbtn" id="buildPath">미미의 길 만들기 · 자유 코딩</button>':""}${wk.length ? `<button class="revbtn weak" id="weak">${ic(I.play, 1)} 헷갈려 한 것 연습 ${wk.length}개</button>` : ""}${dd.length ? `<button class="revbtn" id="rev">${ic(I.redo)} 전에 배운 것 다시 보기 ${dd.length}개</button>` : ""}${html}</div></div>`);
+    <p class="note">${esc(Sb.note)}${allDone ? " 끝까지 다 했어요. 아무 놀이나 다시 할 수 있어요." : ""}</p>${["ko","en","num","seq"].includes(sub)?'<button class="revbtn lab-course" id="openSubjectLab">틈이와 창의력 실험하기</button>':""}${sub==="seq"?'<button class="revbtn" id="buildPath">미미의 길 만들기 · 자유 코딩</button>':""}${wk.length ? `<button class="revbtn weak" id="weak">${ic(I.play, 1)} 헷갈려 한 것 연습 ${wk.length}개</button>` : ""}${dd.length ? `<button class="revbtn" id="rev">${ic(I.redo)} 전에 배운 것 다시 보기 ${dd.length}개</button>` : ""}${html}</div></div>`);
   $("#home").onclick = home; $("#cont").onclick = () => { pop(); dd.length ? runLesson(sub, dd[0], true) : runLesson(sub, cur); };
+  if($("#openSubjectLab")) $("#openSubjectLab").onclick=()=>openLab({ko:"story",en:"english",num:"share",seq:"bridge"}[sub],()=>map(sub));
   if($("#buildPath")) $("#buildPath").onclick=()=>codingStudio(()=>map("seq"));
   if ($("#weak")) $("#weak").onclick = () => { if (S.strict && overTime()) { bye(); return; } pop(); quiz({sub, step: 0, total: 1, done: r => { log(sub, `${Sb.name}: 헷갈려 한 것 ${wk.length}개를 따로 연습했어요.`); map(sub); }}, Sb.practice(shuffle(wk).slice(0, 6))); };
   if ($("#rev")) $("#rev").onclick = () => { pop(); runLesson(sub, dd[0], true); };
@@ -824,7 +830,7 @@ function adult() {
   app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = ["limit","age","voiceRate"].includes(b.dataset.k) ? +b.dataset.v : b.dataset.k==="voiceMode"?b.dataset.v:b.dataset.v === "true"; save(); adult(); });
   $("#zero").onclick = () => { S.used = {}; S.allow = null; save(); adult(); };
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const s = b.dataset.p; S.prog[s] = Math.max(0, Math.min(SUBJ[s].lessons.length - 1, (S.prog[s] || 0) + (+b.dataset.d))); save(); adult(); });
-  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
+  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[]}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
 }
 function voices() {
   const groups = [["한글 낱말", WORDS.map(w => w.ko)], ["수", NAT.slice(1)], ["모음 소리", "아 야 어 여 오 요 우 유 으 이".split(" ")], ["자음 이름", "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".split(" ")],
