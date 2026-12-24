@@ -55,7 +55,7 @@ const ic = (d, fill) => svg("0 0 24 24", `<path d="${d}" fill="${fill ? "current
 
 /* ================= 저장 ================= */
 const KEY = "hakseupgi-preview-v1";
-const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
+const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
 const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} const s = {}; for (const k in DEF) s[k] = o[k] != null ? o[k] : DEF[k]; s.prog = Object.assign({}, o.prog); s.rev = Object.assign({}, o.rev); if (s.v < 2) { s.v = 2; s.used = {}; s.allow = null; } return s; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const N = () => { const name = S.name || "친구", c = name.charCodeAt(name.length - 1); return name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? "이" : ""); };
@@ -742,15 +742,16 @@ function home() {
   const art=svg('0 0 100 100', re(9,18,82,64,'#FFFCF3',13)+re(16,25,68,50,'#F5DCE2',9)+ci(70,36,7,'#F8C36D')+pa('M16 65L39 43L56 56L67 50L84 65V75H16Z','#89BFAE')+g(pa(STAR,'#EFB66C'),84,20,.46));
   show(`<main class="home home-pro"><div class="home-inner">
     <header class="brandbar"><div class="brand"><div class="brand-mark">${seedPose("curious")}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
-    <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" role="img" aria-label="틈이의 종이 조각 마을"></div><div class="hero-seed">${seedPose("idea")}</div><div class="hero-copy"><div class="eyebrow"><i></i> 틈이의 생각 실험실</div><h2>정답은 하나가<br>아니야!</h2><p>${S.name ? `${esc(N())}, ` : ''}놓아 보고, 바꿔 보고, 다른 방법을 발견해요.</p><div class="rec-card"><div class="rec-icon">${roomIcon(rec.sub)}</div><div><span>${rec.review?'다시 만나는 놀이':label}</span><strong>${esc(SUBJ[rec.sub].lessons[rec.idx].t)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 생각 실험 시작 <span class="start-arrow">${ic(I.next)}</span></button><button class="hero-basic" id="basicToday">기초 놀이 이어서 하기</button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
-    <div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
-    <section class="mission-banner"><div class="mission-mini">${seedPose('point')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">나만의 놀이방</span><h2>어디로 놀러 갈까?</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill">${seedPose(({ko:"idea",en:"happy",num:"think",make:"proud",seq:"point"})[sub])}<small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
+    <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" style="--hero-art:url(${projectArt(nextProject())})" role="img" aria-label="오늘 추천 모험의 장면"></div><div class="hero-seed">${seedPose("idea")}</div><div class="hero-copy"><div class="eyebrow"><i></i> 틈이의 12가지 생각 모험</div><h2>정답은 하나가<br>아니야!</h2><p>${S.name ? `${esc(N())}, ` : ''}매번 새로운 장소에서 다른 방식으로 생각하고 만들어요.</p><div class="rec-card"><div class="rec-icon">${seedPose("point")}</div><div><span>추천 모험 · ${esc(getProject(nextProject()).domain)}</span><strong>${esc(getProject(nextProject()).name)}</strong></div></div><button class="hero-start" id="startToday"><span class="play-dot">${ic(I.play,1)}</span> 12가지 모험 시작 <span class="start-arrow">${ic(I.next)}</span></button><button class="hero-basic" id="basicToday">기초 연습 이어서 하기</button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
+    <section class="mission-banner project-gallery-banner"><div class="mission-mini">${seedPose("proud")}</div><div><small>작품·시도·발견</small><strong>나의 발견 전시회</strong><span>모험에서 만든 생각과 결과를 다시 만나요.</span></div><button id="projectGallery" class="mission-open">전시회 열기 ${ic(I.next)}</button></section><div class="sound-home"><button id="testSound" class="linkbtn" aria-label="소리 확인">${ic(I.spk)} 소리 확인</button><span>처음에는 눌러서 목소리를 확인해 주세요.</span></div>
+    <section class="mission-banner"><div class="mission-mini">${seedPose('point')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">기초 연습 도서관</span><h2>배운 것을 다시 만나 봐요</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill"><img class="practice-cover" src="${projectArt(({ko:"story",en:"english",num:"share",make:"invent",seq:"bridge"})[sub])}" alt=""><small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>
     </div></main>`);
   $("#missionMap").onclick=()=>missionMap();
+  $("#projectGallery").onclick=()=>projectGallery(home);
   $("#testSound").onclick=testSound;
-  $("#startToday").onclick=()=>labIndex();
+  $("#startToday").onclick=()=>projectIndex();
   $("#basicToday").onclick=()=>{pop();runLesson(rec.sub,rec.idx,rec.review);};
   app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{pop();b.dataset.sub==='album' ? album():map(b.dataset.sub);});
   hold($("#lock"),1500,adult);
@@ -808,7 +809,7 @@ function adult() {
     <div class="field"><label>아이 이름</label><input type="text" id="name" maxlength="10" value="${esc(S.name)}"></div>
     <div class="field"><label>추천 놀이 연령</label>${opt("age", [[3,"만 3세"],[4,"만 4세"],[5,"만 5세 이상"]])}<p class="note">연령은 추천의 시작점이에요. 아이가 원하는 활동은 자유롭게 선택할 수 있어요.</p></div>
     <div class="field"><label>아이 그림</label>${opt("girl", [[false, "짧은 머리"], [true, "긴 머리"]])}</div>
-    <div class="field"><label>창의력 성장 기록</label><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><p class="note">실제 놀이에서 보인 여러 생각과 설명을 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
+    <div class="field"><label>창의력 성장 기록</label><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><button class="linkbtn" id="projectReport">12가지 프로젝트 성장 보고서</button><p class="note">실제 놀이에서 보인 여러 생각과 설명을 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
     <div class="field"><label>어디까지 했나</label>${SUBS.map(s => `<div class="stepper"><b>${SUBJ[s].name}</b><button data-p="${s}" data-d="-1">−</button><span>${Math.min((S.prog[s] || 0) + 1, SUBJ[s].lessons.length)}번 / ${SUBJ[s].lessons.length}</span><button data-p="${s}" data-d="1">+</button></div>`).join("")}
       <p class="note">끝낸 놀이는 하루, 사흘, 이레 뒤에 "다시 보기"로 짧게 한 번씩 다시 나와요. 모든 놀이는 처음부터 열려 있어서 아무거나 눌러서 할 수 있어요. 노란 칸은 "다음에 할 차례"를 알려 주는 표시일 뿐이에요. 그 표시를 여기서 옮길 수 있어요.</p></div>
     <div class="field"><label>목소리와 속도</label>${opt("voiceMode",[["recorded","기존 음원"],["device","기기 목소리"]])}${opt("voiceRate",[[.95,"차분하게"],[1.12,"자연스럽게"],[1.25,"경쾌하게"]])}
@@ -819,6 +820,7 @@ function adult() {
     <button class="danger" id="wipe">꾹 눌러서 작품, 기록, 진도, 스티커 모두 지우기 (녹음한 목소리는 남아요)</button></div>`);
   $("#home").onclick = home; $("#tovoice").onclick = voices;
   $("#creativityReport").onclick=missionReport;
+  $("#projectReport").onclick=projectParentReport;
   $("#testKo").onclick=()=>say([["같이 만들어 줄래?",K]],{test:true});
   $("#testEn").onclick=()=>say([["A big ball.",E]]);
   app.querySelectorAll("[data-voice]").forEach(el=>el.onchange=()=>{S[el.dataset.voice]=el.value;save();});
@@ -826,7 +828,7 @@ function adult() {
   app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = ["limit","age","voiceRate"].includes(b.dataset.k) ? +b.dataset.v : b.dataset.k==="voiceMode"?b.dataset.v:b.dataset.v === "true"; save(); adult(); });
   $("#zero").onclick = () => { S.used = {}; S.allow = null; save(); adult(); };
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const s = b.dataset.p; S.prog[s] = Math.max(0, Math.min(SUBJ[s].lessons.length - 1, (S.prog[s] || 0) + (+b.dataset.d))); save(); adult(); });
-  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[]}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
+  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
 }
 function voices() {
   const groups = [["한글 낱말", WORDS.map(w => w.ko)], ["수", NAT.slice(1)], ["모음 소리", "아 야 어 여 오 요 우 유 으 이".split(" ")], ["자음 이름", "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".split(" ")],
