@@ -24,3 +24,12 @@
 .book-motion{display:flex;gap:6px}.book-motion button{flex:1;min-height:44px;background:#f1e5d3;border:2px solid #e4d5b8;border-radius:11px;color:#77668d;font-weight:800;font-size:13px}.book-motion button.active{background:#e4d9ef;border-color:#9c84bc}.book-motion button:disabled{opacity:.5}
 .book-playing .book-object.motion-slide{animation:story-slide 1.65s ease-in-out infinite alternate;animation-delay:var(--s)}.book-playing .book-object.motion-spin{animation:story-spin 1.8s ease-in-out infinite alternate;animation-delay:var(--s)}@keyframes story-slide{0%{transform:translate(-65%,-65%) rotate(-4deg)}100%{transform:translate(-23%,-65%) rotate(4deg)}}@keyframes story-spin{0%{transform:translate(-50%,-65%) rotate(-12deg)}100%{transform:translate(-50%,-65%) rotate(20deg)}}
 .world-page{width:100%;box-sizing:border-box;overflow-x:hidden}.world-button svg{width:20px;height:20px;flex:0 0 20px}.garden-cell:disabled{opacity:1}.world-hero h2,.world-card-copy h3{word-break:keep-all}
+/* Felt artwork is composited as real alpha sprites rather than square thumbnails. */
+.book-stage>.book-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}
+.world-sprite,.world-prop{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.book-object>.world-sprite,.book-object>.world-prop{filter:drop-shadow(0 5px 3px #2b423a5c);border-radius:0}
+.book-palette button>.world-sprite,.book-palette button>.world-prop{width:min(100%,47px);height:43px;object-fit:contain;filter:drop-shadow(0 2px 1px #77704f33)}
+.garden-flower>.world-prop{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #655f3455)}
+.robot-token>.world-sprite{width:100%;height:100%;filter:drop-shadow(0 4px 3px #394a3a66)}
+.robot-commands button small,.robot-directions button small{font-family:Body,system-ui,sans-serif;font-size:12px;font-weight:700;color:#64785d}
+.world-guide p,.world-ribbon b,.world-feedback{word-break:keep-all}.book-back-list{flex-wrap:wrap}.book-back-list button{min-width:64px}

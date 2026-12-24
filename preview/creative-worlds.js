@@ -3,11 +3,13 @@
    and every effect is derived from the child's actions, not a reward score. */
 const WORLDS = [
  {id:'garden',name:'물길 정원',host:'moroo',domain:'수학 · 탐구',tag:'물길을 그리면 꽃이 피어요',color:'#437A77',skill:'연결과 원인·결과',prompt:'물을 꽃들에게 보내 줄래?',offline:'종이에 물길을 그리고 여러 꽃에 이어 보세요.'},
- {id:'book',name:'움직이는 그림책',host:'puru',domain:'한글 · 표현',tag:'내가 만든 장면이 동화가 돼요',color:'#81699F',skill:'순서와 이야기 구성',prompt:'친구들의 이야기를 만들어 볼까?',offline:'아이의 세 장면을 인형으로 차례대로 연기해 보세요.'},
+ {id:'book',name:'움직이는 그림책',host:'puru',domain:'한글 · 표현',tag:'내가 만든 장면이 동화가 돼요',color:'#81699F',skill:'순서와 이야기 구성',prompt:'친구들의 이야기를 만들어 볼까?',offline:'아이의 동화 장면을 인형으로 차례대로 연기해 보세요.'},
  {id:'market',name:'영어 장난감 가게',host:'bandi',domain:'영어 · 역할 놀이',tag:'손님도 되고 가게 주인도 돼요',color:'#BA8738',skill:'듣고 선택하기 · 표현',prompt:'어떤 장난감을 찾을까?',offline:'집에서 색이나 물건을 고른 뒤 영어로 소개해 보세요.'},
  {id:'robot',name:'꼬마 배송 로봇',host:'iti',domain:'코딩 · 문제 해결',tag:'내 명령으로 친구를 움직여요',color:'#65845B',skill:'순서 · 예측 · 수정',prompt:'친구가 선물을 배달하도록 도와줘!',offline:'종이 화살표로 가족에게 길 안내를 해 보세요.'}
 ];
 const worldById=id=>WORLDS.find(w=>w.id===id);
+const worldSprite=id=>'<img class="world-sprite" src="assets/world/friend-'+id+'.webp" alt="'+esc(FRIEND_CAST[id]?.name||'친구')+'">';
+const worldProp=id=>'<img class="world-prop" src="assets/world/prop-'+id+'.webp" alt="">';
 const worldWorks=()=>Array.isArray(S.studioWorks)?S.studioWorks:[];
 function worldSave(id,data){
  const record={id,time:Date.now(),age:S.age,data:JSON.parse(JSON.stringify(data))};
@@ -89,7 +91,7 @@ function gardenArt(d,mini=false,newly=[]){
  const links=aroundCell(i,n).filter(j=>tiles.has(i)&&tiles.has(j));
  const paths=links.map(j=>{const x=j===i-1?0:j===i+1?100:50,y=j===i-n?0:j===i+n?100:50;return '<path d="M50 50L'+x+' '+y+'" stroke-linecap="round" stroke-width="23" stroke="currentColor"/>';}).join('');
  const pipe=tiles.has(i)?svg('0 0 100 100',paths+'<circle cx="50" cy="50" r="12" fill="currentColor"/>'):'';
- const flower=flowers.has(i)?'<span class="garden-flower">'+svg('0 0 100 100',pa('M50 92V46','none','#567A4B',8)+el(36,71,18,8,'#74A56B',35)+[0,60,120,180,240,300].map(a=>el(50+16*Math.cos(a*Math.PI/180),36+16*Math.sin(a*Math.PI/180),14,14,'#F4BD55')).join('')+ci(50,36,12,'#C57451'))+'</span>':'';
+ const flower=flowers.has(i)?'<span class="garden-flower">'+worldProp('flower')+'</span>':'';
  const item=i===d.source?'<span class="water-source">'+svg('0 0 100 100',pa('M50 8C40 30 20 49 20 67A30 30 0 0 0 80 67C80 49 60 30 50 8Z','#79CBDF','#317D98',3)+el(40,54,7,15,'#E6FCF9',28))+'</span>':rocks.has(i)?'<span class="garden-rock"></span>':flower;
  const klass=['garden-cell',tiles.has(i)?'has-pipe':'',wet.has(i)?'watered':'',newly.includes(i)?'newly-watered':'',flowers.has(i)?'flower-cell':'',rocks.has(i)?'rock-cell':'',i===d.source?'source-cell':''].join(' ');
  return mini?'<div class="'+klass+'">'+pipe+item+'</div>':'<button class="'+klass+'" data-garden-cell="'+i+'" '+(i===d.source||rocks.has(i)?'disabled':'')+' aria-label="'+(i===d.source?'물 나오는 곳':rocks.has(i)?'돌':flowers.has(i)?'꽃 '+(wet.has(i)?'물 도착':'물길 놓기'):tiles.has(i)?'물길 빼기':'물길 놓기')+'">'+pipe+item+'</button>';
@@ -132,20 +134,16 @@ function gardenWorld(back,data){
 
 /* A real three-panel stage editor: place, move, resize the characters in
    each scene and play the child's own arrangement in sequence. */
-const BOOK_BACKS=[['meadow','꽃동산'],['moon','달님 숲'],['sea','바닷가']];
+const BOOK_BACKS=[['meadow','꽃동산'],['moon','달님 숲'],['sea','바닷가'],['autumn','가을 숲']];
 const BOOK_FRIENDS=['tteum','moroo','bandi','dungi','iti','puru','pogae'];
 const BOOK_PROPS=[['flower','꽃'],['star','별'],['boat','배'],['key','열쇠'],['apple','사과'],['umbrella','우산']];
 function bookBackground(id){
- if(id==='moon')return svg('0 0 600 360',re(0,0,600,360,'#293F65')+ci(485,62,42,'#FFE6AE')+ci(502,49,39,'#293F65')+[45,112,173,260,350,415,550].map((x,i)=>ci(x,25+(i*37)%100,2.6,'#FFF0C6')).join('')+pa('M0 223Q130 157 260 225Q402 135 600 219V360H0Z','#405B69')+pa('M0 260Q145 206 280 268Q460 202 600 260V360H0Z','#536F70'));
- if(id==='sea')return svg('0 0 600 360',re(0,0,600,360,'#B9DFE1')+ci(455,59,34,'#FFD57D')+pa('M0 150Q130 140 270 160T600 150V360H0Z','#72B5BD')+pa('M0 240Q220 205 385 249Q510 270 600 230V360H0Z','#E9CD94')+pa('M0 215Q110 200 225 213T470 212T600 204','none','#E5F4E8',8));
- return svg('0 0 600 360',re(0,0,600,360,'#D9E9DC')+ci(468,60,39,'#F7CE77')+pa('M0 190Q100 90 240 203Q420 78 600 190V360H0Z','#A3C49A')+pa('M0 250Q170 182 300 251Q420 197 600 260V360H0Z','#70996D')+Array.from({length:10},(_,i)=>ci(15+i*60,268+(i*13)%60,4,'#F0C472')).join(''));
+ const key=BOOK_BACKS.some(x=>x[0]===id)?id:'meadow';
+ return '<img class="book-backdrop" src="assets/world/stage-'+key+'.webp" alt="">';
 }
-function bookProp(id){
- if(id==='flower'||id==='star'||id==='key')return treasureIcon(id,{flower:'#DB8668',star:'#F6CD68',key:'#DAB155'}[id]);
- const item=W(id);return item?pic(id):svg('0 0 100 100',pa('M8 47Q50 -8 92 47Z','#EB9D90')+pa('M50 21V78Q48 96 35 83','none','#8A6865',6));
-}
+function bookProp(id){return worldProp(BOOK_PROPS.some(x=>x[0]===id)?id:'star');}
 function bookStage(scene,selected=null,mini=false,playing=false){
- return '<div class="book-stage '+(playing?'book-playing':'')+'" data-book-stage="1">'+bookBackground(scene.back)+scene.items.map((o,i)=>'<'+(mini?'div':'button')+' class="book-object motion-'+(o.action||'hop')+' '+(i===selected?'selected':'')+'" '+(mini?'':'data-book-object="'+i+'" aria-label="'+esc(o.kind==='friend'?FRIEND_CAST[o.id].name:BOOK_PROPS.find(x=>x[0]===o.id)?.[1])+'"')+' style="--x:'+o.x+'%;--y:'+o.y+'%;--scale:'+(o.size||1)+';--s:'+(i%3*0.12)+'s">'+(o.kind==='friend'?castPortrait(o.id):bookProp(o.id))+'</'+(mini?'div':'button')+'>').join('')+'</div>';
+ return '<div class="book-stage '+(playing?'book-playing':'')+'" data-book-stage="1">'+bookBackground(scene.back)+scene.items.map((o,i)=>'<'+(mini?'div':'button')+' class="book-object motion-'+(o.action||'hop')+' '+(i===selected?'selected':'')+'" '+(mini?'':'data-book-object="'+i+'" aria-label="'+esc(o.kind==='friend'?FRIEND_CAST[o.id].name:BOOK_PROPS.find(x=>x[0]===o.id)?.[1])+'"')+' style="--x:'+o.x+'%;--y:'+o.y+'%;--scale:'+(o.size||1)+';--s:'+(i%3*0.12)+'s">'+(o.kind==='friend'?worldSprite(o.id):bookProp(o.id))+'</'+(mini?'div':'button')+'>').join('')+'</div>';
 }
 function bookWorld(back,data){
  const w=worldById('book'),count=S.age===3?2:3;
@@ -156,7 +154,7 @@ function bookWorld(back,data){
  function add(kind,id){if(playing)return;if(scene().items.length>=max){$('#worldFeedback').textContent='장면에 '+max+'개를 넣었어요. 하나를 빼고 또 넣어 봐요.';return;}const i=scene().items.length;scene().items.push({kind,id,x:18+(i%3)*30,y:55+Math.floor(i/3)*22,size:1,action:'hop'});selected=i;render();}
  function render(){
  const s=scene();worldShell(w,'<div class="world-stage book-room"><div class="scene-top"><small>나의 동화</small><strong>'+ (index+1)+' / '+scenes.length+' 장면</strong></div>'+bookStage(s,selected,false,playing)+'<div class="book-pages">'+scenes.map((v,i)=>'<button data-book-page="'+i+'" '+(playing?'disabled':'')+' class="'+(i===index?'active':'')+'">'+(i+1)+'<span>'+esc(BOOK_BACKS.find(x=>x[0]===v.back)[1])+'</span></button>').join('')+'</div></div>',
- '<div class="world-section-label">장소를 골라요</div><div class="book-back-list">'+BOOK_BACKS.map(([id,label])=>'<button data-book-back="'+id+'" class="'+(s.back===id?'active':'')+'" '+(playing?'disabled':'')+'>'+esc(label)+'</button>').join('')+'</div><div class="world-section-label">친구와 물건을 넣어요</div><div class="book-palette">'+BOOK_FRIENDS.slice(0,S.age===3?4:7).map(id=>'<button data-book-friend="'+id+'" '+(playing?'disabled':'')+'>'+castPortrait(id)+'<span>'+FRIEND_CAST[id].name+'</span></button>').join('')+BOOK_PROPS.slice(0,S.age===3?3:6).map(([id,label])=>'<button data-book-prop="'+id+'" '+(playing?'disabled':'')+'>'+bookProp(id)+'<span>'+label+'</span></button>').join('')+'</div><div class="book-edit">'+worldButton('bookSmall','작게','world-button secondary',selected===null||playing?'disabled':'')+worldButton('bookBig','크게','world-button secondary',selected===null||playing?'disabled':'')+worldButton('bookRemove','빼기','world-button secondary',selected===null||playing?'disabled':'')+'</div><div class="world-section-label">움직임 고르기</div><div class="book-motion">'+[['hop','통통'],['slide','걸어요'],['spin','빙글']].map(([id,label])=>'<button data-book-motion="'+id+'" class="'+(selected!==null&&(s.items[selected].action||'hop')===id?'active':'')+'" '+(selected===null||playing?'disabled':'')+'>'+label+'</button>').join('')+'</div><div class="world-action-grid">'+worldButton('bookPlay',playing?'재생 멈추기':'내 동화 재생','world-button secondary')+worldButton('bookSave','그림책 보관하기','world-button',playing?'disabled':'')+'</div>',
+ '<div class="world-section-label">장소를 골라요</div><div class="book-back-list">'+BOOK_BACKS.slice(0,S.age===3?3:4).map(([id,label])=>'<button data-book-back="'+id+'" class="'+(s.back===id?'active':'')+'" '+(playing?'disabled':'')+'>'+esc(label)+'</button>').join('')+'</div><div class="world-section-label">친구와 물건을 넣어요</div><div class="book-palette">'+(S.age===3?['tteum','puru','bandi','dungi']:BOOK_FRIENDS).map(id=>'<button data-book-friend="'+id+'" '+(playing?'disabled':'')+'>'+worldSprite(id)+'<span>'+FRIEND_CAST[id].name+'</span></button>').join('')+BOOK_PROPS.slice(0,S.age===3?3:6).map(([id,label])=>'<button data-book-prop="'+id+'" '+(playing?'disabled':'')+'>'+bookProp(id)+'<span>'+label+'</span></button>').join('')+'</div><div class="book-edit">'+worldButton('bookSmall','작게','world-button secondary',selected===null||playing?'disabled':'')+worldButton('bookBig','크게','world-button secondary',selected===null||playing?'disabled':'')+worldButton('bookRemove','빼기','world-button secondary',selected===null||playing?'disabled':'')+'</div><div class="world-section-label">움직임 고르기</div><div class="book-motion">'+[['hop','통통'],['slide','걸어요'],['spin','빙글']].map(([id,label])=>'<button data-book-motion="'+id+'" class="'+(selected!==null&&(s.items[selected].action||'hop')===id?'active':'')+'" '+(selected===null||playing?'disabled':'')+'>'+label+'</button>').join('')+'</div><div class="world-action-grid">'+worldButton('bookPlay',playing?'재생 멈추기':'내 동화 재생','world-button secondary')+worldButton('bookSave','그림책 보관하기','world-button',playing?'disabled':'')+'</div>',
  playing?'장면이 순서대로 움직여요. 아이가 직접 이야기를 들려주세요.':'친구를 넣고 손가락으로 원하는 곳에 옮겨 봐요.',()=>{token++;back();});
  app.querySelectorAll('[data-book-page]').forEach(b=>b.onclick=()=>{if(!playing){index=+b.dataset.bookPage;selected=null;render();}});
  app.querySelectorAll('[data-book-back]').forEach(b=>b.onclick=()=>{if(!playing){s.back=b.dataset.bookBack;render();}});
@@ -213,7 +211,7 @@ function robotSim(n,board,commands){
  return {route,end:at,collected,failure,success:at===board.goal&&collected.length===board.packages.length&&failure<0};
 }
 function robotArt(n,board,route,at,collected,mini=false){
- return '<div class="robot-board '+(mini?'robot-mini':'')+'" style="--n:'+n+'" role="group" aria-label="배송 로봇의 길">'+Array.from({length:n*n},(_,i)=>'<div data-robot-cell="'+i+'" class="robot-cell '+(board.blocks.includes(i)?'block ':'')+(route.includes(i)?'visited ':'')+(i===board.goal?'goal ':'')+(i===board.start?'start ':'')+'">'+(board.blocks.includes(i)?'<span class="robot-wall"></span>':i===board.goal?'<span class="robot-house">'+svg('0 0 100 100',pa('M9 42L50 8L91 42Z','#BF7650')+re(19,41,62,49,'#F6D69D',6)+re(43,61,15,29,'#A8764E',3)+re(24,49,16,16,'#84B8B3',3))+'</span>':board.packages.includes(i)&&!collected.includes(i)?'<span class="robot-gift">'+svg('0 0 100 100',re(14,27,72,58,'#E8BE6C',8)+re(10,20,80,18,'#D68865',5)+re(45,20,10,65,'#F8E1A2')+pa('M50 21Q14 0 24 18M50 21Q86 0 76 18','none','#C67557',6))+'</span>':'')+'</div>').join('')+'<span class="robot-token" style="--x:'+((at%n+.5)/n*100)+'%;--y:'+((Math.floor(at/n)+.5)/n*100)+'%;--sz:'+(100/n)+'%">'+castPortrait('iti')+'</span></div>';
+ return '<div class="robot-board '+(mini?'robot-mini':'')+'" style="--n:'+n+'" role="group" aria-label="배송 로봇의 길">'+Array.from({length:n*n},(_,i)=>'<div data-robot-cell="'+i+'" class="robot-cell '+(board.blocks.includes(i)?'block ':'')+(route.includes(i)?'visited ':'')+(i===board.goal?'goal ':'')+(i===board.start?'start ':'')+'">'+(board.blocks.includes(i)?'<span class="robot-wall"></span>':i===board.goal?'<span class="robot-house">'+svg('0 0 100 100',pa('M9 42L50 8L91 42Z','#BF7650')+re(19,41,62,49,'#F6D69D',6)+re(43,61,15,29,'#A8764E',3)+re(24,49,16,16,'#84B8B3',3))+'</span>':board.packages.includes(i)&&!collected.includes(i)?'<span class="robot-gift">'+svg('0 0 100 100',re(14,27,72,58,'#E8BE6C',8)+re(10,20,80,18,'#D68865',5)+re(45,20,10,65,'#F8E1A2')+pa('M50 21Q14 0 24 18M50 21Q86 0 76 18','none','#C67557',6))+'</span>':'')+'</div>').join('')+'<span class="robot-token" style="--x:'+((at%n+.5)/n*100)+'%;--y:'+((Math.floor(at/n)+.5)/n*100)+'%;--sz:'+(100/n)+'%">'+worldSprite('iti')+'</span></div>';
 }
 function robotWorld(back,data){
  const w=worldById('robot');let variant=0,setup=data&&data.board?{n:data.n,board:JSON.parse(JSON.stringify(data.board))}:robotSetup(S.age),commands=data?.commands?[...data.commands]:[],route=[setup.board.start],collected=[],at=setup.board.start,running=false,stepIndex=-1,token=0,msg='화살표를 골라 친구가 갈 길을 만들어 보세요.',last=null;
