@@ -22,8 +22,8 @@ function worldShell(w,stage,tools,feedback,back){
 }
 function worldFinish(w,data,back,replay){
  const record=worldSave(w.id,data);
- show('<main class="page world-page" style="--world:'+w.color+'">'+labHeader('내 작품이 완성됐어요',w.host)+'<section class="world-result">'+castPortrait(w.host,'proud')+'<div><small>나만의 발견</small><h2>'+esc(w.name)+'</h2><p>'+esc(worldSummary(record))+'</p></div></section><div class="world-result-art">'+worldThumbnail(record)+'</div><p class="world-result-question">'+esc(w.offline)+'</p><div class="world-actions">'+worldButton('worldAgain','다른 작품 만들기','world-button secondary')+worldButton('worldExhibit','내 작품 보러 가기','world-button')+'</div></main>');
- $('#home').onclick=back;$('#hear').onclick=()=>tteumCelebrate();$('#worldAgain').onclick=replay;$('#worldExhibit').onclick=()=>worldGallery(back);tteumCelebrate();
+ show('<main class="page world-page" style="--world:'+w.color+'">'+labHeader('내 작품이 완성됐어요',w.host)+'<section class="world-result">'+castPortrait(w.host,'proud')+'<div><small>나만의 발견</small><h2>'+esc(w.name)+'</h2><p>'+esc(worldSummary(record))+'</p></div></section><div class="world-result-art">'+worldThumbnail(record)+'</div><p class="world-result-question">'+esc(w.offline)+'</p><div class="world-actions">'+worldButton('worldAgain','다른 작품 만들기','world-button secondary')+worldButton('worldExhibit','내 작품 보러 가기','world-button')+comparisonButton('world',w.id)+'</div></main>');
+ $('#home').onclick=back;$('#hear').onclick=()=>tteumCelebrate();$('#worldAgain').onclick=replay;$('#worldExhibit').onclick=()=>worldGallery(back);if(comparisonAvailable('world',w.id))$('#compareWays').onclick=()=>compareWays('world',w.id,back);tteumCelebrate();
 }
 function studioHub(back=home){
  if(S.strict&&overTime()){bye();return;}

@@ -59,13 +59,13 @@ function missionMap(){
  $('#home').onclick=home;app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>missionPlay(ms[+b.dataset.m]));
 }
 function missionSpeak(m,step){if(m.i===5&&step===0)say([['A big ball.',E],['A small ball.',E],[m.steps[step],K]]);else ko(m.steps[step]);}
-function missionPlay(m){
+function missionPlay(m,back=missionMap){
  if(S.strict&&overTime()){bye();return;}
  let step=0;const titles=['이야기를 만나자','화면 밖으로 출발!','내 생각을 말해 볼까?'];
  const page=()=>{
   show('<main class="page mission-play"><div class="bar"><button class="rb" id="home">'+ic(I.back)+'</button><h2>'+esc(m.title)+'</h2><button class="rb" id="hear">'+ic(I.spk)+'</button></div><div class="mission-step"><div class="step-dots">'+[0,1,2].map(i=>'<i class="'+(step===i?'current':i<step?'done':'')+'"></i>').join('')+'</div>'+castPortrait(m.host)+'<small>'+titles[step]+'</small><h2>'+esc(m.steps[step])+'</h2>'+(step===1?'<div class="mission-supply"><strong>어른과 함께 준비해요</strong><p>'+esc(m.stuff)+'</p><span>화면은 잠시 내려놓고 직접 놀아요.</span></div>':step===2?'<p class="note">말, 몸짓, 그림 모두 좋아요. 아이가 말할 시간을 충분히 기다려 주세요.</p>':'')+'<button class="hero-start" id="next">'+(step===0?'함께 해 보기':step===1?'놀이하고 돌아왔어요':'이야기 나눴어요')+' '+ic(I.next)+'</button><button class="linkbtn" id="later">오늘은 여기까지</button></div></main>',step!==1);
- $('#home').onclick=missionMap;$('#later').onclick=missionMap;$('#hear').onclick=()=>missionSpeak(m,step);
- $('#next').onclick=()=>{if(step<2){step++;page();}else{S.missionDone[m.id]=Date.now();log('mission','우리 집 탐험대 · '+m.title+' 놀이 경험을 기록했어요 (자가 선택).');missionMap();}};
+ $('#home').onclick=back;$('#later').onclick=back;$('#hear').onclick=()=>missionSpeak(m,step);
+ $('#next').onclick=()=>{if(step<2){step++;page();}else{const stamp=Date.now();S.missionDone[m.id]=stamp;S.missionEvents=[{age:m.age,index:m.i,time:stamp},...(S.missionEvents||[])].slice(0,150);log('mission','우리 집 탐험대 · '+m.title+' 놀이 경험을 기록했어요 (자가 선택).');back();}};
  missionSpeak(m,step);
  };page();
 }
