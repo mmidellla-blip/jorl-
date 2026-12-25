@@ -391,16 +391,16 @@ function trace(ctx, items) {
     const hear = () => say(it.say);
     const paint = () => {
       if (!bc.canvas.isConnected) return;
-      bc.clearRect(0,0,1000,1000); bc.font = "600px Big, Body, sans-serif"; bc.textAlign = "center";
+      bc.clearRect(0,0,1000,1000); bc.font = "700 600px RoundLearning, ClearLearning, sans-serif"; bc.textAlign = "center";
       const m0 = bc.measureText(text), k = Math.min(800/Math.max(1, m0.actualBoundingBoxLeft + m0.actualBoundingBoxRight), 640/Math.max(1, m0.actualBoundingBoxAscent + m0.actualBoundingBoxDescent));
-      bc.font = 600*k + "px Big, Body, sans-serif";
+      bc.font = "700 "+(600*k) + "px RoundLearning, ClearLearning, sans-serif";
       const m = bc.measureText(text), y = 500 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)/2, x = 500 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight)/2;
       bc.fillStyle = "#DCE7FD"; bc.fillText(text, x, y);
       const d = bc.getImageData(0,0,1000,1000).data; pts = [];
       for (let yy = 10; yy < 1000; yy += 20) for (let xx = 10; xx < 1000; xx += 20) if (d[(yy*1000 + xx)*4 + 3] > 128) pts.push((yy*1000 + xx)*4 + 3);
       bc.setLineDash([20, 18]); bc.lineWidth = 7; bc.strokeStyle = C.INK; bc.lineJoin = "round"; bc.strokeText(text, x, y);
     };
-    (document.fonts && document.fonts.load ? document.fonts.load("600px Big", text) : Promise.resolve()).then(paint, paint);
+    (document.fonts && document.fonts.load ? document.fonts.load("700 600px RoundLearning, ClearLearning", text) : Promise.resolve()).then(paint, paint);
     c.lineCap = c.lineJoin = "round"; c.lineWidth = S.age===3?95:text.length>1?58:78;
     const reveal = () => {
       if (shown) return; shown = true; yay();
