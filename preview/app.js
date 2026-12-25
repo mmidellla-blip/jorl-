@@ -55,7 +55,7 @@ const ic = (d, fill) => svg("0 0 24 24", `<path d="${d}" fill="${fill ? "current
 
 /* ================= 저장 ================= */
 const KEY = "hakseupgi-preview-v1";
-const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
+const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[], strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
 const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} const s = {}; for (const k in DEF) s[k] = o[k] != null ? o[k] : DEF[k]; s.prog = Object.assign({}, o.prog); s.rev = Object.assign({}, o.rev); if (s.v < 2) { s.v = 2; s.used = {}; s.allow = null; } return s; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const N = () => { const name = S.name || "친구", c = name.charCodeAt(name.length - 1); return name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? "이" : ""); };
@@ -97,13 +97,14 @@ const audioKey = t => String(t).replace(/[“”‘’"'!?.,~]/g,"").replace(/\s
 const indexAudio = j => { AV = j || {}; AVP={}; for(const [k,f] of Object.entries(AV)){const i=k.indexOf("|");if(i>0)AVP[k.slice(0,i)+"|"+audioKey(k.slice(i+1))] ||= f;} };
 const loadAV = () => window.__AV ? Promise.resolve(indexAudio(window.__AV)) : fetch("../voice/index.json").then(r => r.ok?r.json():{}).then(indexAudio,()=>{});
 const VOICE = {}, VID = {};
-let sayTok=0, sayAu=null, utter=null, speechTimer=0, lastSpeech=[], lastOptions={}, audioStatus="";
+let sayTok=0, sayAu=null, utter=null, speechTimer=0, noticeTimer=0, lastSpeech=[], lastOptions={}, audioStatus="";
 function player(){if(!sayAu){sayAu=document.getElementById("voicePlayer")||new Audio();sayAu.preload="metadata";}return sayAu;}
 function soundStatus(message="", retry=false){
- audioStatus=message;
+ audioStatus=message;clearTimeout(noticeTimer);
  const box=document.getElementById("soundNotice");if(!box)return;
  box.hidden=!message; const text=box.querySelector("span");if(text)text.textContent=message;
  const btn=box.querySelector("button");if(btn)btn.hidden=!retry;
+ if(message)noticeTimer=setTimeout(()=>{box.hidden=true;},6500);
 }
 function stopSpeech(){sayTok++;clearTimeout(speechTimer);if(utter){try{speechSynthesis.cancel();}catch(e){}utter=null;}if(sayAu){try{sayAu.onended=sayAu.onerror=sayAu.onplaying=null;sayAu.pause();}catch(e){}}}
 function voiceQuality(v){return (/natural|neural|premium|enhanced|siri|google/i.test(v.name)?10:0)+(v.localService?2:0)+(v.default?1:0);}
@@ -125,9 +126,9 @@ function audioParts(parts,forceRecorded=false){
  });
 }
 function say(parts,options={}){
- stopSpeech(); soundStatus();lastSpeech=parts.slice();lastOptions=options;
+ stopSpeech(); soundStatus();const retryButton=document.querySelector("#app #hear");if(retryButton?.removeAttribute)retryButton.removeAttribute("data-audio-unavailable");lastSpeech=parts.slice();lastOptions=options;
  const queue=audioParts(parts,options.forceRecorded), tok=sayTok;let i=0, failed=false;
- const next=()=>{if(tok!==sayTok)return;if(i>=queue.length){if(failed)soundStatus("음성을 재생하지 못한 부분이 있어요. 다시 듣기를 눌러 주세요.",true);else if(options.test)soundStatus("재생이 완료됐어요. 소리가 안 들렸다면 음량과 무음 모드를 확인해 주세요.",true);return;}
+ const next=()=>{if(tok!==sayTok)return;if(i>=queue.length){if(failed){if(options.test)soundStatus("음성 테스트 중 일부 재생에 실패했어요.",true);else {const b=document.querySelector("#app #hear");if(b){b.setAttribute("data-audio-unavailable","true");b.setAttribute("title","다시 듣기 버튼으로 음성을 재시도할 수 있어요.");}}}else if(options.test)soundStatus("재생이 완료됐어요. 소리가 안 들렸다면 음량과 무음 모드를 확인해 주세요.",true);return;}
    const [t,l]=queue[i++],own=VOICE[vkey(t)],cast=characterAudio(t,l),f=audioFile(t,l),u=own||cast||(f?"../voice/"+f:null),device=chosenVoice(l),prefDevice=!options.forceRecorded&&S.voiceMode==="device"&&!own&&!cast;
    const speed=Math.min(1.3,Math.max(.85,Number(S.voiceRate)||1.12));let finished=false,triedAudio=false,triedDevice=false;
    const done=()=>{if(finished||tok!==sayTok)return;finished=true;clearTimeout(speechTimer);utter=null;next();};
@@ -135,7 +136,7 @@ function say(parts,options={}){
    const speakDevice=()=>{if(finished||tok!==sayTok)return;if(triedDevice){fail();return;}triedDevice=true;
      try{if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")throw Error("No voice");
        const x=utter=new SpeechSynthesisUtterance(t);x.lang=l;if(device)x.voice=device;x.rate=speed;x.pitch=1;
-       x.onstart=()=>{if(tok===sayTok)clearTimeout(speechTimer);};
+       x.onstart=()=>{if(tok===sayTok){clearTimeout(speechTimer);speechTimer=setTimeout(()=>{if(tok===sayTok&&!finished){x.onend=x.onerror=x.onstart=null;try{speechSynthesis.cancel();}catch(e){}if(u&&!triedAudio)playAudio();else fail();}},Math.max(6000,t.length*220+4000));}};
        x.onend=done;x.onerror=()=>{if(tok!==sayTok||finished)return;clearTimeout(speechTimer);utter=null;if(u&&!triedAudio)playAudio();else fail();};
        speechTimer=setTimeout(()=>{if(tok!==sayTok||finished)return;utter=null;x.onend=x.onerror=x.onstart=null;try{speechSynthesis.cancel();}catch(e){}if(u&&!triedAudio)playAudio();else fail();},3500);
        speechSynthesis.speak(x);
@@ -145,7 +146,7 @@ function say(parts,options={}){
      const au=player();let handled=false;
      const bad=()=>{if(handled||finished||tok!==sayTok)return;handled=true;clearTimeout(speechTimer);au.onended=au.onerror=au.onplaying=null;try{au.pause();}catch(e){}if(!triedDevice)speakDevice();else fail();};
      try{au.onended=()=>{if(!handled){handled=true;done();}};au.onerror=bad;
-       au.onplaying=()=>{if(tok!==sayTok)return;clearTimeout(speechTimer);if(!failed&&options.test)soundStatus("재생 중 · 들리는지 확인해 주세요.");};
+       au.onplaying=()=>{if(tok!==sayTok)return;clearTimeout(speechTimer);speechTimer=setTimeout(bad,Math.max(10000,((Number.isFinite(au.duration)?au.duration:0)+5)*1000,t.length*220+4000));if(!failed&&options.test)soundStatus("재생 중 · 들리는지 확인해 주세요.");};
        au.src=u;au.volume=1;au.muted=false;try{au.playbackRate=(own||cast)?1:speed;if("preservesPitch" in au)au.preservesPitch=true;}catch(e){}
        speechTimer=setTimeout(bad,8000);const play=au.play();if(play&&play.catch)play.catch(bad);
      }catch(e){bad();}
@@ -165,12 +166,13 @@ function weakUp(sub, key, missed) {   // 자주 틀리는 것을 적어 둔다 (
 /* ================= 화면 틀 ================= */
 const app = document.getElementById("app");
 const soundRetry=document.querySelector("#soundNotice button");if(soundRetry)soundRetry.onclick=()=>lastSpeech.length?say(lastSpeech,lastOptions):testSound();
+const soundDismiss=document.querySelector("#soundNotice .sound-dismiss");if(soundDismiss)soundDismiss.onclick=()=>soundStatus();
 let playing = false, cleanup = [];
 const $ = s => app.querySelector(s);
 function show(html, isGame) {
   cleanup.forEach(f => { try { f(); } catch (e) {} }); cleanup = [];
   stopSpeech();soundStatus();lastSpeech=[];
-  playing = !!isGame; app.innerHTML = html;
+  playing = !!isGame; const oldScroll=app.querySelector("[data-stable-scroll]"),oldKey=oldScroll?.dataset.stableScroll,oldTop=oldScroll?.scrollTop; app.innerHTML = html; const newScroll=app.querySelector("[data-stable-scroll]");if(oldKey&&newScroll?.dataset.stableScroll===oldKey)newScroll.scrollTop=oldTop;
   const labels={home:"뒤로 가기",hear:"다시 듣기",next:"다음",new:"다시 시작",done:"완료",go:"시작",tomap:"놀이 목록",byehome:"첫 화면",cont:"추천 놀이 시작",close:"닫기",del:"삭제"};
   for (const [id,label] of Object.entries(labels)) { const el=app.querySelector("button#"+id); if (el && !el.getAttribute("aria-label")) el.setAttribute("aria-label",label); }
 }
@@ -618,18 +620,18 @@ function seq(ctx, sp) {
     }
     const face = d => d === "2" ? `<svg viewBox="0 0 24 24"><text x="12" y="18" font-family="Big" font-size="19" fill="${C.RED}" text-anchor="middle">×2</text></svg>` : svg("0 0 24 24", `<g transform="rotate(${DIR[d][2]} 12 12)"><path d="${I.arrow}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`);
     show(`<div class="game seq-v6">${bar(ctx, `<button class="peek" id="hear">${who.map(pic).join("")}${ic(I.spk)}</button>`, `<button class="rb" id="new">${ic(I.redo)}</button>`)}
-      ${lessonGuide("화살표를 놓고 실행해 봐요.","point")}<div class="wrap"><div class="grid" style="--n:${P.n}">${cells}<div class="pbus">${pic("bus")}</div></div></div>
-      ${lessonFeedback("어떤 순서로 가면 될까요?")}<div class="seq"></div><div class="pad">${["L","U","D","R"].concat(sp.rep ? ["2"] : []).map(d => `<button class="rb" data-d="${d}">${face(d)}</button>`).join("")}<button class="rb ok go" id="go">${ic(I.play, 1)}</button></div>${prog(count, solved)}</div>`, true);
+      ${lessonGuide("화살표를 고르면 갈 길이 보여요.","point")}<button class="seq-demo" id="seqDemo">화살표 움직임 보기</button><div class="wrap"><div class="grid" style="--n:${P.n}">${cells}<div class="pbus">${pic("bus")}</div></div></div>
+      ${lessonFeedback("어떤 순서로 가면 될까요?")}<div class="seq"></div><div class="pad">${["L","U","D","R"].concat(sp.rep ? ["2"] : []).map(d => `<button class="rb" data-d="${d}" aria-label="${({L:"왼쪽",U:"위",D:"아래",R:"오른쪽",2:"두 번"})[d]}">${d==="2"?face(d):focusGlyph(({L:"left",U:"up",D:"down",R:"right"})[d])}</button>`).join("")}<button class="rb ok go" id="go">${ic(I.play, 1)}</button></div>${prog(count, solved)}</div>`, true);
     fit($(".wrap"), $(".grid"));
     const pb = $(".pbus"); let tries = 0, busy = false;
     const put = p => { pb.style.transform = `translate(${p[1]*100}%, ${p[0]*100}%)`; };
     const names = who.map(w => FR[w][0]).join("하고 ");
     const hear = () => say([[names + "에게 가자!", K], [sp.debug ? "그런데 화살표 한 장이 이상해. 그 한 장을 눌러서 빼고 다시 골라 봐." : sp.rep ? "칸이 모자라. 곱하기 이 카드는 다음 화살표를 두 번 가게 해." : "화살표를 놓고 초록 단추를 눌러.", K]]);
-    const drawSeq = now => { $(".seq").innerHTML = cards.map((d, i) => d ? `<button class="card${i === now ? " now" : ""}" data-i="${i}">${face(d)}</button>` : `<div class="card empty"></div>`).join("");
+    const drawSeq = now => { const expanded=[];for(let j=0;j<cards.length;j++){const d=cards[j];if(d==="2"){if(DIR[cards[j+1]]){expanded.push(cards[j+1],cards[j+1]);j++;}}else if(DIR[d])expanded.push(d);}let pos=P.start.slice(),route=[P.key(pos)],failure=-1;for(let j=0;j<expanded.length;j++){const delta=DIR[expanded[j]],t=[pos[0]+delta[0],pos[1]+delta[1]];if(t[0]<0||t[0]>=P.n||t[1]<0||t[1]>=P.n||P.pud.has(P.key(t))){failure=j;break;}pos=t;route.push(P.key(pos));}if(now===undefined)markDirectionPreview($(".grid"),route,failure,".cell"); $(".seq").innerHTML = cards.map((d, i) => d ? `<button class="card${i === now ? " now" : ""}" data-i="${i}">${face(d)}</button>` : `<div class="card empty"></div>`).join("");
       app.querySelectorAll(".seq .card[data-i]").forEach(b => b.onclick = () => { if (!busy) { cards[+b.dataset.i] = null; pop(); drawSeq(); } }); };
     put(P.start); drawSeq(); hear();
     app.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const i = cards.indexOf(null); if (busy || i < 0) return; cards[i] = b.dataset.d; pop(); drawSeq(); });
-    leave(ctx); $("#hear").onclick = hear; $("#new").onclick = () => one();
+    leave(ctx); $("#hear").onclick = hear; $("#new").onclick = () => one();$("#seqDemo").onclick=()=>{if(!busy)focusDemo(focusById("seq"),one,one);};
     const wait = ms => new Promise(res => after(ms, res));
     $("#go").onclick = async () => {
       if (busy || !cards.some(Boolean)) return; busy = true; tries++; $(".pad").classList.add("off");
@@ -744,17 +746,19 @@ function getRecommendation(){
   candidates.sort((a,b)=>a.count-b.count || order.indexOf(a.sub)-order.indexOf(b.sub));
   return candidates[0] || {sub:"make",idx:0,review:false};
 }
-function home() {
+function home(){return focusHome();}
+function exploreHome() {
   const plan=currentDailyPlan(),day=dailyStatus(plan),route=DAY_ROUTES[plan.theme],rec=getRecommendation(), total=SUBS.reduce((n,s)=>n+SUBJ[s].lessons.length,0), count=SUBS.reduce((n,s)=>n+doneCount(s),0), label=ROOM[rec.sub].label;
   const art=svg('0 0 100 100', re(9,18,82,64,'#FFFCF3',13)+re(16,25,68,50,'#F5DCE2',9)+ci(70,36,7,'#F8C36D')+pa('M16 65L39 43L56 56L67 50L84 65V75H16Z','#89BFAE')+g(pa(STAR,'#EFB66C'),84,20,.46));
   show(`<main class="home home-pro"><div class="home-inner">
-    <header class="brandbar"><div class="brand"><div class="brand-mark">${seedPose("curious")}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
+    <header class="brandbar"><button class="parent-pill" id="focusReturn" aria-label="집중 놀이로 돌아가기">${ic(I.back)} 집중 놀이</button><div class="brand"><div class="brand-mark">${seedPose("curious")}</div><div><h1>${S.name ? `${esc(N())}네 놀이터` : '우리 집 놀이터'}</h1><span>생각이 자라는 창의력 놀이터</span></div></div><button class="parent-pill" id="lock" aria-label="어른 코너, 길게 누르기">${ic(I.lock)}<span>어른 코너<small>꾹 눌러요</small></span></button></header>
     <section class="hero-card" aria-label="오늘의 추천 놀이"><div class="hero-art" style="--hero-art:url(${projectArt(plan.project)})" role="img" aria-label="오늘 추천 모험의 장면"></div><div class="hero-seed">${seedPose("idea")}</div><div class="hero-copy"><div class="eyebrow"><i></i> 틈이의 12가지 생각 모험</div><h2>정답은 하나가<br>아니야!</h2><p>${S.name ? `${esc(N())}, ` : ''}매번 새로운 장소에서 다른 방식으로 생각하고 만들어요.</p><div class="rec-card"><div class="rec-icon">${seedPose("point")}</div><div><span>오늘의 주제 · ${esc(getProject(plan.project).domain)}</span><strong>${esc(route.name)}</strong></div></div><div class="hero-daily-steps"><span class="${day.project?"done":""}">생각 실험</span><span class="${day.world?"done":""}">직접 만들기</span><span class="${day.offline?"done":""}">생활 놀이</span></div><button class="hero-start" id="dailyJourney"><span class="play-dot">${ic(I.play,1)}</span> 오늘의 생각 모험 <span class="start-arrow">${ic(I.next)}</span></button><button class="hero-daily-link" id="startToday">12가지 모험 시작 ${ic(I.next)}</button><button class="hero-basic" id="basicToday">기초 연습 이어서 하기</button></div><div class="hero-badge">10분의 작은 발견<br><strong>오늘도 한 걸음</strong></div></section>
     <section class="world-home-banner"><div><small>새 자유 창작 놀이</small><h2>틈이의 상상 공방</h2><p>내가 만든 물길, 그림책, 영어 가게, 코드가 실제로 움직여요.</p><button class="world-button" id="studioHome">상상 공방 시작 ${ic(I.next)}</button></div>${castPortrait("moroo")}</section><section class="mission-banner project-gallery-banner"><div class="mission-mini">${seedPose("proud")}</div><div><small>작품·시도·발견</small><strong>나의 발견 전시회</strong><span>모험에서 만든 생각과 결과를 다시 만나요.</span></div><button id="projectGallery" class="mission-open">전시회 열기 ${ic(I.next)}</button></section><section class="cast-home"><div><small>틈이의 세계관</small><h2>생각 친구들과 놀아요</h2></div><button id="castHome" class="cast-home-btn" aria-label="생각 친구들 만나기">${Object.keys(FRIEND_CAST).map(id=>'<span>'+castPortrait(id)+'</span>').join('')}<b>친구 만나기</b></button></section><div class="sound-home"><button id="testSound" class="linkbtn" aria-label="틈이 목소리 듣기">${ic(I.spk)} 틈이 목소리 듣기</button><span>새 음성 · 12가지 모험 시작과 생각 나누기</span></div>
     <section class="mission-banner"><div class="mission-mini">${seedPose('point')}</div><div><small>만 ${S.age}세 추천 · 12주 탐험</small><strong>우리 집 창의력 탐험대</strong><span>생활 속 발견, 생각 나누기, 몸으로 놀이</span></div><button id="missionMap" class="mission-open">탐험 시작 ${ic(I.next)}</button></section><section class="room-section"><div class="section-head"><div><span class="section-kicker">기초 연습 도서관</span><h2>배운 것을 다시 만나 봐요</h2></div><span class="total-progress">${count} / ${total} 놀이</span></div><div class="subs pro-subs">${SUBS.map(sub=>{const rm=ROOM[sub],p=doneCount(sub),n=SUBJ[sub].lessons.length,d=due(sub).length;return `<button data-sub="${sub}" class="c-${sub} room-card" style="--accent:${rm.accent}"><div class="room-ill"><img class="practice-cover" src="${projectArt(({ko:"story",en:"english",num:"share",make:"invent",seq:"bridge"})[sub])}" alt=""><small>${rm.tag}</small></div><div class="room-info"><strong>${rm.label}</strong><span>${rm.short} · ${n}개 놀이</span></div><div class="room-foot"><div class="meter" aria-hidden="true"><i style="width:${Math.round(p/n*100)}%"></i></div><span>${p}/${n}</span>${d?`<u class="due">다시 ${d}</u>`:''}</div></button>`}).join('')}
     <button data-sub="album" class="c-album room-card" style="--accent:#D5AD71"><div class="room-ill">${art}<small>기억 · 성장</small></div><div class="room-info"><strong>나의 보물 상자</strong><span>작품·목소리·스티커</span></div><div class="room-foot"><span>스티커 ${S.stk.length}/${WORDS.length}</span><span class="album-arrow">${ic(I.next)}</span></div></button></div></section>
     <footer class="home-footer"><span>오늘 논 시간 ${Math.round((S.used[today()]||0)/60)}분${S.limit ? ` / ${S.limit}분` : ''}</span><span>아이의 작품과 목소리는 기기 안에만 보관해요.</span></footer>
     </div></main>`);
+  $("#focusReturn").onclick=focusHome;
   $("#missionMap").onclick=()=>missionMap();
   $("#studioHome").onclick=()=>studioHub(home);
   $("#projectGallery").onclick=()=>projectGallery(home);
@@ -840,7 +844,7 @@ function adult() {
   app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = ["limit","age","voiceRate"].includes(b.dataset.k) ? +b.dataset.v : b.dataset.k==="voiceMode"?b.dataset.v:b.dataset.v === "true"; save(); adult(); });
   $("#zero").onclick = () => { S.used = {}; S.allow = null; save(); adult(); };
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const s = b.dataset.p; S.prog[s] = Math.max(0, Math.min(SUBJ[s].lessons.length - 1, (S.prog[s] || 0) + (+b.dataset.d))); save(); adult(); });
-  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[]}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
+  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[]}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
 }
 function voices() {
   const groups = [["한글 낱말", WORDS.map(w => w.ko)], ["수", NAT.slice(1)], ["모음 소리", "아 야 어 여 오 요 우 유 으 이".split(" ")], ["자음 이름", "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".split(" ")],

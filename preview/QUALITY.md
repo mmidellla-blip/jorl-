@@ -38,3 +38,6 @@ Opened the deployed chapter map, made and predicted a flower/shape pattern, conn
 - Interactive logic: original 36 project age paths, 12 alternate-outcome tests, six invalid cases; additional 36 new-condition UI callback runs; four creative worlds × three ages; 144 original practice activity factories. Daily status requires same date, same age and matching real work. Side-by-side comparison rejects duplicate artifacts. Seven-day report shows actual logged counts, not a developmental score.
 - Art direction: 20 original color-specific toy sprites, six distinct Dungi emotion sprites, composited animated story scene. No change to root application.
 - Product-market superiority is not established by automated tests. Validate on real iPhone/Android/tablet and with preschoolers using independent sessions, observe self-start and replay, measure errors and actual retention, and compare parent willingness to pay against a paid competitor. No 100-point market claim without that evidence.
+
+### v13 실제 사용자 피드백
+조엘의 태블릿 사용 중 화면 이동, 방향 카드 혼란, 글꼴 가독성, 메뉴 탐색으로 인한 집중 저하, 음성 오류 안내가 그림 도구를 가리는 문제가 관찰되었습니다. 이 관찰을 기준으로 집중 모드 및 시범 애니메이션, 경로 미리 보기, 글꼴 변경, 고정 학습 화면, 음성 실패 시 비차단 처리로 개선했습니다. 해당 태블릿에서 재사용 후 확인하기 전에는 완전 해결이나 학습 효과를 주장하지 않습니다.

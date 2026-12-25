@@ -13,7 +13,7 @@ function labPrompt(text,pose='curious',host='tteum'){return '<section class="lab
 function labSpeak(text,kind=""){if(characterAudio(text,K)||audioFile(text,K)){ko(text);return;}const cues={bridge:"도와줄래?",share:"같이 세어 줄래?",story:"그림에서 찾아 눌러 봐요.",english:"그림에서 찾아 눌러 봐요.",success:"좋아!",retry:"한 번 더 해 볼까?",reflect:"다른 방법도 있을까?",pattern:"다음에는 뭐가 올까?",invent:"이 모양으로 뭘 만들 수 있을까?",shelter:"같이 만들어 줄래?",feelings:"어떻게 도와주면 좋을까?",stars:"무엇이 될까?",letters:"두 조각을 눌러서 합쳐 봐.",treasure:"그림에서 찾아 눌러 봐요.",wind:"다른 방법도 있을까?"};const cue=cues[kind]||"같이 만들어 줄래?";if(audioFile(cue,K))ko(cue);else ko(text);}
 function labShell(title,content,back,prompt){const m=typeof JOURNEY!=="undefined"?JOURNEY.find(x=>x.name===title||({bridge:"강 건너 꽃밭",share:"간식 나누기",story:"꼬마 이야기 작가",english:"영어 장난감 공방"})[x.id]===title):null;
  if(m&&m.id!=="bridge")content='<div class="project-scene" style="--cover:url('+projectArt(m.id)+')"><span>'+esc(m.domain)+'</span></div>'+content;
- show('<main class="page lab-page">'+labHeader(title,m?hostId(m.id):'tteum')+content+'</main>',true);$('#home').onclick=back;$('#hear').onclick=()=>labSpeak(prompt,({'강 건너 꽃밭':'bridge','간식 나누기':'share','꼬마 이야기 작가':'story','영어 장난감 공방':'english','나의 생각을 말해요':'reflect'})[title]);}
+ show('<main class="page lab-page" data-stable-scroll="lab-'+esc(title)+'">'+labHeader(title,m?hostId(m.id):'tteum')+content+'</main>',true);$('#home').onclick=back;$('#hear').onclick=()=>labSpeak(prompt,({'강 건너 꽃밭':'bridge','간식 나누기':'share','꼬마 이야기 작가':'story','영어 장난감 공방':'english','나의 생각을 말해요':'reflect'})[title]);}
 function labRecord(id,data){
  S.labRecords=S.labRecords||[];S.labRecords.unshift({id,age:S.age,time:Date.now(),...data});S.labRecords=S.labRecords.slice(0,80);save();
 }

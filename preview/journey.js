@@ -39,7 +39,7 @@ function startProject(id,back=projectIndex,mode=0){
  if(first[id])first[id](back,mode);else ({pattern:patternProject,invent:inventProject,shelter:shelterProject,feelings:feelingsProject,stars:starsProject,letters:lettersProject,treasure:treasureProject,wind:windProject}[id]||patternProject)(back,mode);
 }
 function projectFrame(id,body,back,prompt){
- const m=getProject(id);show('<main class="page lab-page project-play">'+labHeader(m.name,hostId(id))+'<div class="project-scene" style="--cover:url('+projectArt(id)+')"><span>'+esc(m.domain)+'</span></div>'+labPrompt(prompt,"point",hostId(id))+body+'</main>',true);
+ const m=getProject(id);show('<main class="page lab-page project-play" data-stable-scroll="project-'+id+'">'+labHeader(m.name,hostId(id))+'<div class="project-scene" style="--cover:url('+projectArt(id)+')"><span>'+esc(m.domain)+'</span></div>'+labPrompt(prompt,"point",hostId(id))+body+'</main>',true);
  $('#home').onclick=back;$('#hear').onclick=()=>labSpeak(prompt,id);
 }
 function projectReflect(id,back){
