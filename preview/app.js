@@ -748,7 +748,7 @@ function getRecommendation(){
 }
 let privateFilmEntry=false;
 function home(){
- if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}if(params.get("film3d")==="1"){privateFilmEntry=true;return startFocus('seq',focusHome);}}
+ if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}const film=params.get("film3d");if(film==="1"||["seq","num","ko","en","make"].includes(film)){privateFilmEntry=true;return startFocus(film==="1"?"seq":film,focusHome);}}
  return focusHome();
 }
 function exploreHome() {
