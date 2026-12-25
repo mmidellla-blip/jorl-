@@ -149,3 +149,11 @@ button{font-family:Body,"Noto Sans KR","Apple SD Gothic Neo",sans-serif}
 #app h1,#app h2,#app h3,#app h4,#app .focus-top strong,#app .focus-task-prompt,#app .movie-caption,#app .focus-letter,#app .demo-letter,#app .focus-count-target strong{font-weight:700}
 
 #app .focus-home-copy h2,#app .focus-task-stage h2,#app .focus-task-prompt,#app .movie-caption{letter-spacing:0;line-height:1.32}
+
+/* Cinematic focus film: no native browser controls or full-screen jumps. */
+.cinematic-movie{background:#e6dbba}
+.cinematic-movie .film-scene{background:#263e35;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.focus-film{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;background:#263e35}
+.film-progress{position:absolute;left:0;right:0;bottom:0;height:5px;background:#fff5df55;pointer-events:none}
+.film-progress i{display:block;background:#f3db97;width:0;height:100%;transition:width .18s linear}
+@media (orientation:portrait){.cinematic-movie .film-scene{background:#263e35}}

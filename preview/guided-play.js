@@ -58,10 +58,31 @@ const DEMO_CAPTIONS={
  en:['반디가 색깔 가게를 열었어요.','Red, 빨간색 자동차예요.','다른 물건의 색깔도 찾아요.'],
  make:['모루와 둥이가 우산을 발견했어요.','비를 막을 수도 있고 햇빛을 가릴 수도 있어요.','같은 물건으로 새 방법을 생각해요.']
 };
+/* Original silent teaching films, 720p, with the exact action/caption timestamps.
+   The prior interactive explanation remains as a no-network fallback. */
+const FOCUS_FILMS={
+ seq:{duration:12.5,cues:[[0,'잇이가 별을 만나고 싶어요.'],[1.7,'오른쪽 화살표 하나!'],[3.15,'한 칸 앞으로 움직여요.'],[6.3,'화살표를 하나 더 놓아요.'],[7.1,'두 번째 칸으로!'],[9.0,'별에 도착했어요. 두 번이면 두 칸!']]},
+ num:{duration:12.5,cues:[[0,'포개가 사과 두 개를 담으려고 해요.'],[2.25,'하나!'],[5.3,'둘!'],[8.85,'사과 두 개를 담았어요.']]},
+ ko:{duration:12,cues:[[0,'푸루가 사과 그림을 발견했어요.'],[3.1,'사과 그림의 이름은 ‘사과’예요.'],[6.6,'그림과 글자를 연결해요.'],[8.8,'이번에는 내가 찾아 볼래요.']]},
+ en:{duration:12.5,cues:[[0,'반디의 색깔 가게에 왔어요.'],[2.2,'Red, 빨간색!'],[3.8,'어느 자동차가 Red일까요?'],[6.5,'빨간 자동차가 움직여요.'],[8.2,'Red! 같은 색을 찾아요.']]},
+ make:{duration:14,cues:[[0,'비가 와서 둥이가 걱정해요.'],[2.4,'모루가 우산을 가져왔어요.'],[4.8,'우산으로 비를 피할 수 있어요.'],[9,'해가 나면 우산은 무엇이 될까요?'],[11.2,'햇빛도 가릴 수 있어요!']]}
+};
 function focusDemo(t,next,back){
- const captions=DEMO_CAPTIONS[t.id];
- focusShell(t,1,'<div class="focus-movie" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="movie-scene">'+worldSprite('tteum')+focusDemoArt(t)+'</div><div class="movie-caption" aria-live="polite">'+esc(captions[0])+'</div></div><div class="focus-bottom"><button class="focus-small" id="demoReplay">다시 보기</button><button class="focus-main" id="demoNext">내가 해 볼래 '+ic(I.next)+'</button></div>',back,'focus-demo');
- let timers=[];function play(){timers.forEach(clearTimeout);timers=[];const scene=$('.movie-scene');scene.classList.remove('animate');void scene.offsetWidth;scene.classList.add('animate');$('.movie-caption').textContent=captions[0];[1,2].forEach((i)=>timers.push(setTimeout(()=>{const c=$('.movie-caption');if(c)c.textContent=captions[i];},i*2000)));}play();cleanup.push(()=>timers.forEach(clearTimeout));$('#demoReplay').onclick=play;$('#demoNext').onclick=next;
+ const captions=DEMO_CAPTIONS[t.id],film=FOCUS_FILMS[t.id],url='assets/films/'+t.id;
+ focusShell(t,1,'<div class="focus-movie cinematic-movie" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="movie-scene film-scene"><video id="focusFilm" class="focus-film" src="'+url+'.mp4" poster="'+url+'.webp" muted playsinline webkit-playsinline preload="metadata" disablepictureinpicture aria-label="'+esc(t.name)+' 학습 애니메이션"></video><div class="film-progress" aria-hidden="true"><i id="filmProgress"></i></div></div><div class="movie-caption" aria-live="polite">'+esc(film.cues[0][1])+'</div></div><div class="focus-bottom"><button class="focus-small" id="demoReplay">다시 보기</button><button class="focus-main" id="demoNext">내가 해 볼래 '+ic(I.next)+'</button></div>',back,'focus-demo');
+ const video=$('#focusFilm'),scene=$('.movie-scene'),replay=$('#demoReplay');
+ let timers=[],fallback=false,closed=false;
+ const clear=()=>{timers.forEach(clearTimeout);timers=[];};
+ function cap(text){const c=$('.movie-caption');if(!closed&&c&&c.textContent!==text)c.textContent=text;}
+ function fallbackPlay(){clear();scene.classList.remove('film-scene');scene.innerHTML=worldSprite('tteum')+focusDemoArt(t);scene.classList.remove('animate');void scene.offsetWidth;scene.classList.add('animate');cap(captions[0]);[1,2].forEach(i=>timers.push(setTimeout(()=>cap(captions[i]),i*2000)));}
+ function switchFallback(){if(closed||fallback)return;fallback=true;try{video.pause?.()}catch(e){}fallbackPlay();}
+ function update(){if(closed||fallback||!video)return;const time=Number(video.currentTime)||0,last=film.cues.filter(c=>c[0]<=time).at(-1);if(last)cap(last[1]);const bar=$('#filmProgress');if(bar&&bar.style)bar.style.width=Math.min(100,time/film.duration*100)+'%';}
+ function play(){
+  if(closed)return;clear();if(fallback||!video||typeof video.play!=='function'){if(!fallback)fallback=true;fallbackPlay();return;}
+  cap(film.cues[0][1]);replay.textContent='다시 보기';try{video.currentTime=0;video.muted=true;const p=video.play();if(p?.catch)p.catch(()=>{if(!closed&&!fallback)replay.textContent='영상 보기';});}catch(e){replay.textContent='영상 보기';}
+ }
+ if(video&&typeof video.play==='function'){video.ontimeupdate=update;video.onended=()=>{update();replay.textContent='다시 보기';};video.onerror=switchFallback;video.onplaying=()=>{clear();update();replay.textContent='다시 보기';};}
+ replay.onclick=play;$('#demoNext').onclick=next;cleanup.push(()=>{closed=true;clear();if(video){video.ontimeupdate=video.onended=video.onerror=video.onplaying=null;try{video.pause?.();}catch(e){}}});play();
 }
 function startFocus(id,back=focusHome){
  if(S.strict&&overTime()){bye();return;}
