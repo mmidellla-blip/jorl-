@@ -1,0 +1,145 @@
+{
+  "model": "Wan2.2 image-to-video",
+  "model_license": "Apache-2.0",
+  "source": "V18 public original film stills only",
+  "intro_seconds": 2.0,
+  "negative_prompt": "deformed character, extra arms, extra legs, distorted hands, face changes, wrong colors, extra objects, text, subtitles, watermark, logo, cuts, camera shake, flickering, distorted tiles, distorted props, motion blur, melting, low quality, duplicates",
+  "subjects": {
+    "seq": {
+      "reference": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/seq.webp",
+      "base": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/seq.mp4",
+      "duration": 12.5,
+      "prompt": "A premium preschool stop motion 3D animated film. The exact small sage-green arch-shaped felt mascot with coral arch cap stands on the left green stepping tile in the warm miniature flower garden. The mascot notices the glowing gold star ahead, eyes brighten, it blinks naturally, lifts its small right hand to point toward the star, and makes one very small excited bounce in place, landing on the SAME green tile. Subtle warm light and gentle wind in pink flowers. Expressive but restrained natural acting, tactile plush surface, soft shadows, locked-off wide shot. Exactly three original tiles, star stays in its position. Preserve character shape, colors, background, framing and layout. No cuts, no text, no additional creatures, no sound.",
+      "cues": [
+        [
+          0,
+          "잇이가 별을 만나고 싶어요."
+        ],
+        [
+          1.7,
+          "오른쪽 화살표 하나!"
+        ],
+        [
+          3.15,
+          "한 칸 앞으로 움직여요."
+        ],
+        [
+          6.3,
+          "화살표를 하나 더 놓아요."
+        ],
+        [
+          7.1,
+          "두 번째 칸으로!"
+        ],
+        [
+          9.0,
+          "별에 도착했어요. 두 번이면 두 칸!"
+        ]
+      ]
+    },
+    "num": {
+      "reference": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/num.webp",
+      "base": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/num.mp4",
+      "duration": 12.5,
+      "prompt": "Premium miniature animated felt movie. The exact coral and butter-yellow two-piece puzzle mascot stands on the left, notices the two red apples in front of the empty two-compartment basket, looks at them with curiosity, blinks, then smiles and gestures invitingly with its small hand. Keep both apples motionless on the table and both basket compartments empty, exactly two apples, preserve original character design and proportions. Subtle autumn breeze, warm cinematic lighting, gentle believable acting. Locked camera. No additional objects, text, or sound.",
+      "cues": [
+        [
+          0,
+          "포개가 사과 두 개를 담으려고 해요."
+        ],
+        [
+          2.25,
+          "하나!"
+        ],
+        [
+          5.3,
+          "둘!"
+        ],
+        [
+          8.85,
+          "사과 두 개를 담았어요."
+        ]
+      ]
+    },
+    "ko": {
+      "reference": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/ko.webp",
+      "base": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/ko.mp4",
+      "duration": 12,
+      "prompt": "Premium miniature animated felt picturebook film. The exact navy crescent-shaped mascot with cream crescent belly and gold charm is standing on a rug in its warm night-time library. Its eyes blink, gently tilts the head to look at the place where a picture card will appear, then gestures invitingly. Maintain the same silhouette, gold charm, tiny arms and feet, room and camera. Do not invent any letters, cards, text or objects. No sound. Charming subtle character acting, warm miniature soft lighting, no new characters or cuts.",
+      "cues": [
+        [
+          0,
+          "푸루가 사과 그림을 발견했어요."
+        ],
+        [
+          3.1,
+          "사과 그림의 이름은 ‘사과’예요."
+        ],
+        [
+          6.6,
+          "그림과 글자를 연결해요."
+        ],
+        [
+          8.8,
+          "이번에는 내가 찾아 볼래요."
+        ]
+      ]
+    },
+    "en": {
+      "reference": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/en.webp",
+      "base": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/en.mp4",
+      "duration": 12.5,
+      "prompt": "Premium miniature animated felt film. Exact golden four-point star mascot with navy antenna bead in its turquoise toy shop, glances at the existing red toy car and blue toy car, smiles and gently waves without moving the cars. Exactly one red toy car and one blue toy car, no additional toys. Preserve character silhouette and layout. Natural lively blink and small arm movement, soft cinematic lighting, no cuts or text or sound.",
+      "cues": [
+        [
+          0,
+          "반디가 색깔 가게에 왔어요."
+        ],
+        [
+          2.2,
+          "Red, 빨간색!"
+        ],
+        [
+          3.8,
+          "어느 자동차가 Red일까요?"
+        ],
+        [
+          6.5,
+          "빨간 자동차가 움직여요."
+        ],
+        [
+          8.2,
+          "Red! 같은 색을 찾아요."
+        ]
+      ]
+    },
+    "make": {
+      "reference": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/make.webp",
+      "base": "https://mmidellla-blip.github.io/jorl-/preview/assets/films-3d/make.mp4",
+      "duration": 14,
+      "prompt": "Premium miniature animated felt film. The exact teal rounded-square mascot with hollow square head and a pink umbrella on the left, and exact little lavender ringed mascot on the right, in their cloudy rainy garden. Natural subtle blinking, the lavender friend looks a little worried about rain and the teal friend glances toward it sympathetically, gently holding the existing umbrella. Both stay in their starting positions. Light raindrops, calm camera, preserve the characters and umbrella design, no extra objects or characters, no text, no sound.",
+      "cues": [
+        [
+          0,
+          "비가 와서 둥이가 걱정해요."
+        ],
+        [
+          2.4,
+          "모루가 우산을 가져왔어요."
+        ],
+        [
+          4.8,
+          "우산으로 비를 피할 수 있어요."
+        ],
+        [
+          9,
+          "해가 나면 우산은 무엇이 될까요?"
+        ],
+        [
+          11.2,
+          "햇빛도 가릴 수 있어요!"
+        ]
+      ]
+    }
+  }
+}
