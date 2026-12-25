@@ -746,7 +746,11 @@ function getRecommendation(){
   candidates.sort((a,b)=>a.count-b.count || order.indexOf(a.sub)-order.indexOf(b.sub));
   return candidates[0] || {sub:"make",idx:0,review:false};
 }
-function home(){return focusHome();}
+let privateFilmEntry=false;
+function home(){
+ if(!privateFilmEntry&&typeof location!=="undefined"&&new URLSearchParams(location.search).get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}
+ return focusHome();
+}
 function exploreHome() {
   const plan=currentDailyPlan(),day=dailyStatus(plan),route=DAY_ROUTES[plan.theme],rec=getRecommendation(), total=SUBS.reduce((n,s)=>n+SUBJ[s].lessons.length,0), count=SUBS.reduce((n,s)=>n+doneCount(s),0), label=ROOM[rec.sub].label;
   const art=svg('0 0 100 100', re(9,18,82,64,'#FFFCF3',13)+re(16,25,68,50,'#F5DCE2',9)+ci(70,36,7,'#F8C36D')+pa('M16 65L39 43L56 56L67 50L84 65V75H16Z','#89BFAE')+g(pa(STAR,'#EFB66C'),84,20,.46));
@@ -823,7 +827,7 @@ function adult() {
     <div class="field"><label>아이 이름</label><input type="text" id="name" maxlength="10" value="${esc(S.name)}"></div>
     <div class="field"><label>추천 놀이 연령</label>${opt("age", [[3,"만 3세"],[4,"만 4세"],[5,"만 5세 이상"]])}<p class="note">연령은 추천의 시작점이에요. 아이가 원하는 활동은 자유롭게 선택할 수 있어요.</p></div>
     <div class="field"><label>아이 그림</label>${opt("girl", [[false, "짧은 머리"], [true, "긴 머리"]])}</div>
-    <div class="field"><label>창의력 성장 기록</label><button class="linkbtn" id="growthDashboard">최근 7일 생각 기록 · 종이 놀이 카드</button><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><button class="linkbtn" id="projectReport">12가지 프로젝트 성장 보고서</button><button class="linkbtn" id="studioReport">상상 공방 성장 기록</button><p class="note">실제 놀이에서 보인 여러 생각과 설명을 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
+    <div class="field"><label>나만의 학습 영상 테스트</label><button class="linkbtn" id="privateFilmLab">이 기기에서 영상 비교하기</button><p class="note">내가 가진 영상 파일을 서버로 전송하지 않고 재생해요. 공개 학습 영상은 변경되지 않아요.</p></div><div class="field"><label>창의력 성장 기록</label><button class="linkbtn" id="growthDashboard">최근 7일 생각 기록 · 종이 놀이 카드</button><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><button class="linkbtn" id="projectReport">12가지 프로젝트 성장 보고서</button><button class="linkbtn" id="studioReport">상상 공방 성장 기록</button><p class="note">실제 놀이에서 보인 여러 생각과 설명을 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
     <div class="field"><label>어디까지 했나</label>${SUBS.map(s => `<div class="stepper"><b>${SUBJ[s].name}</b><button data-p="${s}" data-d="-1">−</button><span>${Math.min((S.prog[s] || 0) + 1, SUBJ[s].lessons.length)}번 / ${SUBJ[s].lessons.length}</span><button data-p="${s}" data-d="1">+</button></div>`).join("")}
       <p class="note">끝낸 놀이는 하루, 사흘, 이레 뒤에 "다시 보기"로 짧게 한 번씩 다시 나와요. 모든 놀이는 처음부터 열려 있어서 아무거나 눌러서 할 수 있어요. 노란 칸은 "다음에 할 차례"를 알려 주는 표시일 뿐이에요. 그 표시를 여기서 옮길 수 있어요.</p></div>
     <div class="field"><label>목소리와 속도</label>${opt("voiceMode",[["recorded","기존 음원"],["device","기기 목소리"]])}${opt("voiceRate",[[.95,"차분하게"],[1.12,"자연스럽게"],[1.25,"경쾌하게"]])}
@@ -836,7 +840,7 @@ function adult() {
   $("#creativityReport").onclick=missionReport;
   $("#projectReport").onclick=projectParentReport;
   $("#studioReport").onclick=studioParentReport;
-  $("#growthDashboard").onclick=growthDashboard;
+  $("#growthDashboard").onclick=growthDashboard;$("#privateFilmLab").onclick=()=>privateFilmLab(adult);
   $("#testKo").onclick=()=>say([["같이 만들어 줄래?",K]],{test:true});
   $("#testEn").onclick=()=>say([["A big ball.",E]]);
   app.querySelectorAll("[data-voice]").forEach(el=>el.onchange=()=>{S[el.dataset.voice]=el.value;save();});

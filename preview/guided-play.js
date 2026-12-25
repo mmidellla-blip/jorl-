@@ -87,7 +87,7 @@ function focusDemo(t,next,back){
  if(video&&typeof video.play==='function'){video.ontimeupdate=update;video.onended=()=>{update();replay.textContent='다시 보기';};video.onerror=switchFallback;video.onplaying=()=>{clear();update();replay.textContent='다시 보기';};}
  replay.onclick=play;$('#demoNext').onclick=next;cleanup.push(()=>{closed=true;clear();if(video){video.ontimeupdate=video.onended=video.onerror=video.onplaying=null;try{video.pause?.();}catch(e){}}});play();
 }
-function startFocus(id,back=focusHome){
+function startFocus(id,back=focusHome,options={}){
  if(S.strict&&overTime()){bye();return;}
  const t=focusById(id),attempts=[0,0],answers=[];let round=0,viewStart=Date.now();
  function complete(answer,tries=0){answers.push(answer);attempts[round]=tries;if(round===0){round=1;task();}else finish();}
@@ -98,7 +98,7 @@ function startFocus(id,back=focusHome){
   $('#focusFinish').onclick=back;$('#focusAgain').onclick=()=>startFocus(id,back);
  }
  function task(){if(t.id==='seq')focusCodeTask(t,round,(answer,tries)=>complete(answer,tries),back);else focusOtherTask(t,round,(answer,tries)=>complete(answer,tries),back);}
- focusDemo(t,task,back);
+ if(options.skipDemo)task();else focusDemo(t,task,back);
 }
 function focusCodeTask(t,round,done,back){
  const setup=focusBoard(S.age,round),n=setup.n,b=setup.board;let cmds=[],tries=0,running=false,finished=false,token=0;
@@ -146,4 +146,38 @@ function focusRecordView(e,back){
  const t=focusById(e.id),r=e.data;
  show('<main class="page day-page">'+labHeader(t.name,t.host)+'<section class="growth-panel"><h2>'+esc(t.goal)+'</h2><p>'+esc(e.summary)+'</p>'+r.answers.map((a,i)=>'<p><strong>단계 '+(i+1)+'</strong> · '+esc(a.commands?a.commands.map(d=>ROBOT_DIR[d][3]).join(' → '):a.count!==undefined?'사과 '+a.count+'개':a.choice?(W(a.choice)?.ko||FOCUS_COLORS.find(x=>x[0]===a.choice)?.[2]||a.choice):'시도')+' · '+r.attempts[i]+'회</p>').join('')+'<p>'+esc(t.transfer)+'</p><p>기록은 조작 결과를 나타내며 아이의 이해나 발달을 판정하지 않아요.</p><button id="focusRecordRetry" class="day-primary">다시 놀이하기</button></section></main>');
  $('#home').onclick=back;$('#hear').onclick=()=>tteumGreeting();$('#focusRecordRetry').onclick=()=>startFocus(t.id,back);
+}
+
+/* Private evaluation of files the guardian selects from their own device.
+   Never upload, embed or store them on a server or public repository.
+   All imported trial media is held in this page session, not in child records. */
+const TRIAL_FILMS=new Map();
+const TRIAL_IDS=['seq','num','make'];
+function discardTrial(id){
+ const rec=TRIAL_FILMS.get(id);if(rec){URL.revokeObjectURL(rec.url);TRIAL_FILMS.delete(id);}
+}
+function trialFileAllowed(file){
+ return !!file&&Number.isFinite(file.size)&&file.size>0&&file.size<=100*1024*1024&&(/^(video\/mp4|video\/quicktime)$/i.test(file.type||'')||/\.(mp4|mov|m4v)$/i.test(file.name||''));
+}
+function privateFilmLab(back=adult){
+ const title='개인 영상 비교 실험실';
+ show('<main class="page private-film-lab">'+labHeader(title)+'<section class="trial-hero"><div><small>보호자 전용 · 이 기기에만</small><h2>내가 가진 영상으로 확인해요.</h2><p>기기에서 선택한 파일은 이 화면 안에서만 재생됩니다. 업로드, 공개 배포, 아이 기록에 저장하지 않아요. 새로고침하면 선택한 파일도 사라집니다.</p></div>'+seedPose('think')+'</section><div class="trial-grid">'+TRIAL_IDS.map((id,i)=>{const t=focusById(id),rec=TRIAL_FILMS.get(id);return '<article class="trial-card"><div class="trial-card-top">'+worldSprite(t.host)+'<div><small>'+t.domain+'</small><h3>'+esc(t.name)+'</h3></div></div><label class="trial-file"><span>'+(rec?'다른 파일 선택':'동영상 파일 선택')+'</span><input type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" data-trial-file="'+id+'"></label><p class="trial-filename" data-trial-name="'+id+'">'+(rec?esc(rec.name):'선택한 파일 없음')+'</p><div class="trial-actions"><button data-trial-compare="'+id+'" class="focus-small">기존 영상 보기</button><button data-trial-play="'+id+'" class="focus-main" '+(rec?'':'disabled')+'>개인 영상 재생</button>'+(rec?'<button data-trial-remove="'+id+'" class="linkbtn">선택 해제</button>':'')+'</div></article>';}).join('')+'</div><p class="trial-note">제작 서비스의 이용 허락이 있는 파일만 개인 평가에 사용하세요. 공개 학습기는 기존에 제작된 영상만 제공하며 선택 파일은 다른 기기에는 나타나지 않아요.</p><button id="trialDone" class="focus-small">보호자 화면으로</button></main>');
+ $('#home').onclick=back;$('#hear').onclick=()=>tteumGreeting();$('#trialDone').onclick=back;
+ app.querySelectorAll('[data-trial-file]').forEach(el=>el.onchange=()=>{const id=el.dataset.trialFile,file=el.files?.[0];if(!file)return;if(!trialFileAllowed(file)){const msg=app.querySelector('[data-trial-name="'+id+'"]');if(msg)msg.textContent='MP4 또는 MOV 영상, 100MB 이하를 선택해 주세요.';el.value='';return;}discardTrial(id);TRIAL_FILMS.set(id,{url:URL.createObjectURL(file),name:file.name,size:file.size});privateFilmLab(back);});
+ app.querySelectorAll('[data-trial-remove]').forEach(el=>el.onclick=()=>{discardTrial(el.dataset.trialRemove);privateFilmLab(back)});
+ app.querySelectorAll('[data-trial-compare]').forEach(el=>el.onclick=()=>{const t=focusById(el.dataset.trialCompare);focusDemo(t,()=>startFocus(t.id,()=>privateFilmLab(back),{skipDemo:true}),()=>privateFilmLab(back));});
+ app.querySelectorAll('[data-trial-play]').forEach(el=>el.onclick=()=>privateFilmPlayer(el.dataset.trialPlay,()=>privateFilmLab(back)));
+}
+function privateFilmPlayer(id,back){
+ const t=focusById(id),rec=TRIAL_FILMS.get(id);if(!rec)return back();
+ focusShell(t,1,'<div class="focus-movie cinematic-movie"><div class="movie-scene film-scene"><video id="trialVideo" class="focus-film" src="'+esc(rec.url)+'" muted playsinline webkit-playsinline preload="metadata" aria-label="개인 평가 영상"></video></div><div class="movie-caption">개인 평가용 영상 · 이 기기에서만 재생</div></div><div class="focus-bottom"><button id="trialReplay" class="focus-small">다시 보기</button><button id="trialPause" class="focus-small">일시정지</button><button id="trialTask" class="focus-main">실제 놀이 이어서 하기 '+ic(I.next)+'</button></div>',back,'focus-demo');
+ const v=$('#trialVideo');const status=$('.movie-caption');let closed=false;
+ function play(reset){if(closed)return;try{if(reset)v.currentTime=0;v.muted=true;const p=v.play();p?.catch?.(()=>{if(!closed)status.textContent='다시 보기를 눌러 재생해 주세요.';});}catch(e){status.textContent='이 영상은 현재 기기에서 재생되지 않아요.';}}
+ v.onerror=()=>{if(!closed)status.textContent='기기에서 지원하는 MP4 형식인지 확인해 주세요.';};
+ v.onplaying=()=>{if(!closed){status.textContent='개인 평가용 영상 · 이 기기에서만 재생';$('#trialPause').textContent='일시정지';}};
+ v.onpause=()=>{if(!closed)$('#trialPause').textContent='재생';};
+ $('#trialReplay').onclick=()=>play(true);
+ $('#trialPause').onclick=()=>{if(v.paused)play(false);else v.pause();};
+ $('#trialTask').onclick=()=>startFocus(t.id,back,{skipDemo:true});
+ cleanup.push(()=>{closed=true;v.onerror=v.onplaying=v.onpause=null;try{v.pause();}catch(e){}});play(false);
 }
