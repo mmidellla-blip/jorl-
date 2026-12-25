@@ -143,5 +143,9 @@ button{font-family:Body,"Noto Sans KR","Apple SD Gothic Neo",sans-serif}
 .project-play button,[data-stable-scroll^="lab-"] button,[data-stable-scroll^="world-"] .world-stage button,[data-stable-scroll^="world-"] .world-controls button{touch-action:none}
 @font-face{font-family:ClearLearning;src:url('assets/font/clear-regular.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
 @font-face{font-family:ClearLearning;src:url('assets/font/clear-bold.woff') format('woff');font-style:normal;font-weight:700;font-display:swap}
-#app,#app *{font-family:ClearLearning,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif!important}
+@font-face{font-family:RoundLearning;src:url("assets/font/round-bold.woff2") format("woff2");font-style:normal;font-weight:400 600;font-display:swap}
+@font-face{font-family:RoundLearning;src:url("assets/font/round-extra-bold.woff2") format("woff2");font-style:normal;font-weight:700 900;font-display:swap}
+#app,#app *{font-family:RoundLearning,ClearLearning,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif!important}
 #app h1,#app h2,#app h3,#app h4,#app .focus-top strong,#app .focus-task-prompt,#app .movie-caption,#app .focus-letter,#app .demo-letter,#app .focus-count-target strong{font-weight:700}
+
+#app .focus-home-copy h2,#app .focus-task-stage h2,#app .focus-task-prompt,#app .movie-caption{letter-spacing:0;line-height:1.32}

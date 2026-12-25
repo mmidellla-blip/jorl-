@@ -53,3 +53,15 @@ for(let age=3;age<=5;age++){
 assert.equal(run('growthEvents(3).filter(x=>x.kind==="focus").length'),5);
 assert.equal(run('focusToday(3,"2099-1-1",[]).id'),'seq');
 console.log(JSON.stringify({completed,eachAge:3,topics:5,wrongAnswersDoNotComplete:true,focusResults:true}));
+
+// A failed automatic narration never shows the blocking toast; an explicit test
+// still shows its diagnostic, then the short timeout dismisses it.
+run('window.speechSynthesis=null;');
+let hear=root.querySelector('#hear'),attrs={};
+hear.setAttribute=(k,v)=>{attrs[k]=v};hear.removeAttribute=(k)=>delete attrs[k];
+ctx.document.querySelector=(x)=>x==='#app #hear'?hear:null;
+run('say([["not a recorded utterance",K]]);');
+assert.equal(notice.hidden,true);assert.equal(attrs['data-audio-unavailable'],'true');
+run('say([["not a recorded utterance",K]],{test:true});');
+assert.equal(notice.hidden,false);drain();assert.equal(notice.hidden,true);
+console.log('Automatic voice failure stays non-blocking; explicit test notices auto-dismiss.');
