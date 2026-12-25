@@ -68,14 +68,17 @@ const FOCUS_FILMS={
  make:{duration:14,cues:[[0,'비가 와서 둥이가 걱정해요.'],[2.4,'모루가 우산을 가져왔어요.'],[4.8,'우산으로 비를 피할 수 있어요.'],[9,'해가 나면 우산은 무엇이 될까요?'],[11.2,'햇빛도 가릴 수 있어요!']]}
 };
 function focusDemo(t,next,back){
- const captions=DEMO_CAPTIONS[t.id],film=FOCUS_FILMS[t.id],url='assets/films/'+t.id;
+ const captions=DEMO_CAPTIONS[t.id],film=FOCUS_FILMS[t.id],url='assets/films-motion/'+t.id;
  focusShell(t,1,'<div class="focus-movie cinematic-movie" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="movie-scene film-scene"><video id="focusFilm" class="focus-film" src="'+url+'.mp4" poster="'+url+'.webp" muted playsinline webkit-playsinline preload="metadata" disablepictureinpicture aria-label="'+esc(t.name)+' 학습 애니메이션"></video><div class="film-progress" aria-hidden="true"><i id="filmProgress"></i></div></div><div class="movie-caption" aria-live="polite">'+esc(film.cues[0][1])+'</div></div><div class="focus-bottom"><button class="focus-small" id="demoReplay">다시 보기</button><button class="focus-main" id="demoNext">내가 해 볼래 '+ic(I.next)+'</button></div>',back,'focus-demo');
  const video=$('#focusFilm'),scene=$('.movie-scene'),replay=$('#demoReplay');
- let timers=[],fallback=false,closed=false;
+ let timers=[],fallback=false,closed=false,triedPrevious=false;
  const clear=()=>{timers.forEach(clearTimeout);timers=[];};
  function cap(text){const c=$('.movie-caption');if(!closed&&c&&c.textContent!==text)c.textContent=text;}
  function fallbackPlay(){clear();scene.classList.remove('film-scene');scene.innerHTML=worldSprite('tteum')+focusDemoArt(t);scene.classList.remove('animate');void scene.offsetWidth;scene.classList.add('animate');cap(captions[0]);[1,2].forEach(i=>timers.push(setTimeout(()=>cap(captions[i]),i*2000)));}
- function switchFallback(){if(closed||fallback)return;fallback=true;try{video.pause?.()}catch(e){}fallbackPlay();}
+ function switchFallback(){if(closed||fallback)return;
+  if(!triedPrevious&&video&&typeof video.play==='function'){triedPrevious=true;try{video.pause();video.src='assets/films/'+t.id+'.mp4';video.poster='assets/films/'+t.id+'.webp';video.load?.();const p=video.play();p?.catch?.(()=>{});return;}catch(e){}}
+  fallback=true;try{video.pause?.()}catch(e){}fallbackPlay();
+ }
  function update(){if(closed||fallback||!video)return;const time=Number(video.currentTime)||0,last=film.cues.filter(c=>c[0]<=time).at(-1);if(last)cap(last[1]);const bar=$('#filmProgress');if(bar&&bar.style)bar.style.width=Math.min(100,time/film.duration*100)+'%';}
  function play(){
   if(closed)return;clear();if(fallback||!video||typeof video.play!=='function'){if(!fallback)fallback=true;fallbackPlay();return;}
