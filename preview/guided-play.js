@@ -67,16 +67,21 @@ const FOCUS_FILMS={
  en:{duration:12.5,cues:[[0,'반디의 색깔 가게에 왔어요.'],[2.2,'Red, 빨간색!'],[3.8,'어느 자동차가 Red일까요?'],[6.5,'빨간 자동차가 움직여요.'],[8.2,'Red! 같은 색을 찾아요.']]},
  make:{duration:14,cues:[[0,'비가 와서 둥이가 걱정해요.'],[2.4,'모루가 우산을 가져왔어요.'],[4.8,'우산으로 비를 피할 수 있어요.'],[9,'해가 나면 우산은 무엇이 될까요?'],[11.2,'햇빛도 가릴 수 있어요!']]}
 };
+function focusFilmPaths(id,classic=false){
+ const base=['assets/films-motion/'+id,'assets/films/'+id];
+ return id==='seq'&&!classic?['assets/films-3d/seq',...base]:base;
+}
 function focusDemo(t,next,back){
- const captions=DEMO_CAPTIONS[t.id],film=FOCUS_FILMS[t.id],url='assets/films-motion/'+t.id;
+ const classic=!!arguments[3]?.classic,paths=focusFilmPaths(t.id,classic);
+ const captions=DEMO_CAPTIONS[t.id],film=FOCUS_FILMS[t.id],url=paths[0];
  focusShell(t,1,'<div class="focus-movie cinematic-movie" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="movie-scene film-scene"><video id="focusFilm" class="focus-film" src="'+url+'.mp4" poster="'+url+'.webp" muted playsinline webkit-playsinline preload="metadata" disablepictureinpicture aria-label="'+esc(t.name)+' 학습 애니메이션"></video><div class="film-progress" aria-hidden="true"><i id="filmProgress"></i></div></div><div class="movie-caption" aria-live="polite">'+esc(film.cues[0][1])+'</div></div><div class="focus-bottom"><button class="focus-small" id="demoReplay">다시 보기</button><button class="focus-main" id="demoNext">내가 해 볼래 '+ic(I.next)+'</button></div>',back,'focus-demo');
  const video=$('#focusFilm'),scene=$('.movie-scene'),replay=$('#demoReplay');
- let timers=[],fallback=false,closed=false,triedPrevious=false;
+ let timers=[],fallback=false,closed=false,pathIndex=0;
  const clear=()=>{timers.forEach(clearTimeout);timers=[];};
  function cap(text){const c=$('.movie-caption');if(!closed&&c&&c.textContent!==text)c.textContent=text;}
  function fallbackPlay(){clear();scene.classList.remove('film-scene');scene.innerHTML=worldSprite('tteum')+focusDemoArt(t);scene.classList.remove('animate');void scene.offsetWidth;scene.classList.add('animate');cap(captions[0]);[1,2].forEach(i=>timers.push(setTimeout(()=>cap(captions[i]),i*2000)));}
  function switchFallback(){if(closed||fallback)return;
-  if(!triedPrevious&&video&&typeof video.play==='function'){triedPrevious=true;try{video.pause();video.src='assets/films/'+t.id+'.mp4';video.poster='assets/films/'+t.id+'.webp';video.load?.();const p=video.play();p?.catch?.(()=>{});return;}catch(e){}}
+  if(pathIndex+1<paths.length&&video&&typeof video.play==='function'){const replacement=paths[++pathIndex];try{video.pause();video.src=replacement+'.mp4';video.poster=replacement+'.webp';video.load?.();const p=video.play();p?.catch?.(()=>{});return;}catch(e){}}
   fallback=true;try{video.pause?.()}catch(e){}fallbackPlay();
  }
  function update(){if(closed||fallback||!video)return;const time=Number(video.currentTime)||0,last=film.cues.filter(c=>c[0]<=time).at(-1);if(last)cap(last[1]);const bar=$('#filmProgress');if(bar&&bar.style)bar.style.width=Math.min(100,time/film.duration*100)+'%';}
@@ -161,11 +166,12 @@ function trialFileAllowed(file){
 }
 function privateFilmLab(back=adult){
  const title='개인 영상 비교 실험실';
- show('<main class="page private-film-lab">'+labHeader(title)+'<section class="trial-hero"><div><small>보호자 전용 · 이 기기에만</small><h2>내가 가진 영상으로 확인해요.</h2><p>기기에서 선택한 파일은 이 화면 안에서만 재생됩니다. 업로드, 공개 배포, 아이 기록에 저장하지 않아요. 새로고침하면 선택한 파일도 사라집니다.</p></div>'+seedPose('think')+'</section><div class="trial-grid">'+TRIAL_IDS.map((id,i)=>{const t=focusById(id),rec=TRIAL_FILMS.get(id);return '<article class="trial-card"><div class="trial-card-top">'+worldSprite(t.host)+'<div><small>'+t.domain+'</small><h3>'+esc(t.name)+'</h3></div></div><label class="trial-file"><span>'+(rec?'다른 파일 선택':'동영상 파일 선택')+'</span><input type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" data-trial-file="'+id+'"></label><p class="trial-filename" data-trial-name="'+id+'">'+(rec?esc(rec.name):'선택한 파일 없음')+'</p><div class="trial-actions"><button data-trial-compare="'+id+'" class="focus-small">기존 영상 보기</button><button data-trial-play="'+id+'" class="focus-main" '+(rec?'':'disabled')+'>개인 영상 재생</button>'+(rec?'<button data-trial-remove="'+id+'" class="linkbtn">선택 해제</button>':'')+'</div></article>';}).join('')+'</div><p class="trial-note">제작 서비스의 이용 허락이 있는 파일만 개인 평가에 사용하세요. 공개 학습기는 기존에 제작된 영상만 제공하며 선택 파일은 다른 기기에는 나타나지 않아요.</p><button id="trialDone" class="focus-small">보호자 화면으로</button></main>');
+ show('<main class="page private-film-lab">'+labHeader(title)+'<section class="trial-hero"><div><small>보호자 전용 · 이 기기에만</small><h2>내가 가진 영상으로 확인해요.</h2><p>기기에서 선택한 파일은 이 화면 안에서만 재생됩니다. 업로드, 공개 배포, 아이 기록에 저장하지 않아요. 새로고침하면 선택한 파일도 사라집니다.</p></div>'+seedPose('think')+'</section><div class="trial-grid">'+TRIAL_IDS.map((id,i)=>{const t=focusById(id),rec=TRIAL_FILMS.get(id);return '<article class="trial-card"><div class="trial-card-top">'+worldSprite(t.host)+'<div><small>'+t.domain+'</small><h3>'+esc(t.name)+'</h3></div></div><label class="trial-file"><span>'+(rec?'다른 파일 선택':'동영상 파일 선택')+'</span><input type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" data-trial-file="'+id+'"></label><p class="trial-filename" data-trial-name="'+id+'">'+(rec?esc(rec.name):'선택한 파일 없음')+'</p><div class="trial-actions"><button data-trial-compare="'+id+'" class="focus-small">기존 영상 보기</button>'+(id==='seq'?'<button data-trial-3d class="focus-small">새 3D 영상 보기</button>':'')+'<button data-trial-play="'+id+'" class="focus-main" '+(rec?'':'disabled')+'>개인 영상 재생</button>'+(rec?'<button data-trial-remove="'+id+'" class="linkbtn">선택 해제</button>':'')+'</div></article>';}).join('')+'</div><p class="trial-note">제작 서비스의 이용 허락이 있는 파일만 개인 평가에 사용하세요. 공개 학습기는 기존에 제작된 영상만 제공하며 선택 파일은 다른 기기에는 나타나지 않아요.</p><button id="trialDone" class="focus-small">보호자 화면으로</button></main>');
  $('#home').onclick=back;$('#hear').onclick=()=>tteumGreeting();$('#trialDone').onclick=back;
  app.querySelectorAll('[data-trial-file]').forEach(el=>el.onchange=()=>{const id=el.dataset.trialFile,file=el.files?.[0];if(!file)return;if(!trialFileAllowed(file)){const msg=app.querySelector('[data-trial-name="'+id+'"]');if(msg)msg.textContent='MP4 또는 MOV 영상, 100MB 이하를 선택해 주세요.';el.value='';return;}discardTrial(id);TRIAL_FILMS.set(id,{url:URL.createObjectURL(file),name:file.name,size:file.size});privateFilmLab(back);});
  app.querySelectorAll('[data-trial-remove]').forEach(el=>el.onclick=()=>{discardTrial(el.dataset.trialRemove);privateFilmLab(back)});
- app.querySelectorAll('[data-trial-compare]').forEach(el=>el.onclick=()=>{const t=focusById(el.dataset.trialCompare);focusDemo(t,()=>startFocus(t.id,()=>privateFilmLab(back),{skipDemo:true}),()=>privateFilmLab(back));});
+ app.querySelectorAll('[data-trial-compare]').forEach(el=>el.onclick=()=>{const t=focusById(el.dataset.trialCompare);focusDemo(t,()=>startFocus(t.id,()=>privateFilmLab(back),{skipDemo:true}),()=>privateFilmLab(back),{classic:true});});
+ app.querySelectorAll('[data-trial-3d]').forEach(el=>el.onclick=()=>{const t=focusById('seq');focusDemo(t,()=>startFocus(t.id,()=>privateFilmLab(back),{skipDemo:true}),()=>privateFilmLab(back));});
  app.querySelectorAll('[data-trial-play]').forEach(el=>el.onclick=()=>privateFilmPlayer(el.dataset.trialPlay,()=>privateFilmLab(back)));
 }
 function privateFilmPlayer(id,back){

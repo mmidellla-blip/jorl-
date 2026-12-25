@@ -748,7 +748,7 @@ function getRecommendation(){
 }
 let privateFilmEntry=false;
 function home(){
- if(!privateFilmEntry&&typeof location!=="undefined"&&new URLSearchParams(location.search).get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}
+ if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}if(params.get("film3d")==="1"){privateFilmEntry=true;return startFocus('seq',focusHome);}}
  return focusHome();
 }
 function exploreHome() {
