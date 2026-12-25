@@ -1,8 +1,5 @@
 /* A stable learning stage. Scroll only in browsing/report screens, not while
    drawing, coding or interacting with the focused lesson. No viewport zoom lock. */
-@font-face{font-family:Big;src:url('assets/font/clear-bold.woff') format('woff');font-style:normal;font-weight:400 900;font-display:swap}
-@font-face{font-family:Body;src:url('assets/font/clear-regular.woff') format('woff');font-style:normal;font-weight:100 500;font-display:swap}
-@font-face{font-family:Body;src:url('assets/font/clear-bold.woff') format('woff');font-style:normal;font-weight:600 900;font-display:swap}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 #app{height:100%;height:100svh;max-height:100%;overflow:hidden;isolation:isolate;}
 #app:has(.focus-page),#app:has(.focus-home),#app:has(.game){touch-action:none;overscroll-behavior:none}
@@ -144,3 +141,7 @@ button{font-family:Body,"Noto Sans KR","Apple SD Gothic Neo",sans-serif}
 .growth-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:560px){.growth-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .project-play button,[data-stable-scroll^="lab-"] button,[data-stable-scroll^="world-"] .world-stage button,[data-stable-scroll^="world-"] .world-controls button{touch-action:none}
+@font-face{font-family:ClearLearning;src:url('assets/font/clear-regular.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:ClearLearning;src:url('assets/font/clear-bold.woff') format('woff');font-style:normal;font-weight:700;font-display:swap}
+#app,#app *{font-family:ClearLearning,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif!important}
+#app h1,#app h2,#app h3,#app h4,#app .focus-top strong,#app .focus-task-prompt,#app .movie-caption,#app .focus-letter,#app .demo-letter,#app .focus-count-target strong{font-weight:700}
