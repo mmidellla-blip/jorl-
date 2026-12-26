@@ -105,9 +105,12 @@ function say(parts) {   // [["곰","ko-KR"], ["bear","en-US"]] 녹음한 목소�
   parts = parts.flatMap(([t, l]) => { const m = l === K && !VOICE[vkey(t)] && String(t).match(/[^.!?]+[.!?]+/g);
     return m && m.length > 1 && m.join("").length === String(t).length && m.every(x => AV[l + "|" + x.trim()]) ? m.map(x => [x.trim(), l, 1]) : [[t, l]]; });
   const next = () => {
-    if (tok !== sayTok || i >= parts.length) return; const [t, l, gap] = parts[i++], f = AV[l + "|" + t], u = VOICE[vkey(t)] || (f && "voice/" + f);
-    if (u) { const au = sayAu = new Audio(u), go = () => gap && i < parts.length ? setTimeout(next, 250) : next(); au.onended = au.onerror = go; au.play().catch(next); }
-    else try { const s = new SpeechSynthesisUtterance(t); s.lang = l; s.rate = .8; s.pitch = 1.15; s.onend = s.onerror = next; speechSynthesis.speak(s); } catch (e) {}
+    if (tok !== sayTok || i >= parts.length) return; const [t, l, gap] = parts[i++], f = AV[l + "|" + t], u = VOICE[vkey(t)] || (f && "voice/" + f + "?v=20261226");
+    let finished=false;
+    const go=()=>{if(finished||tok!==sayTok)return;finished=true;gap&&i<parts.length?setTimeout(next,250):next();};
+    const fallback=()=>{if(finished||tok!==sayTok)return;try{const s=new SpeechSynthesisUtterance(t);s.lang=l;s.rate=1;s.pitch=1;s.onend=s.onerror=go;speechSynthesis.speak(s);}catch(e){go();}};
+    if (u) { const au = sayAu = new Audio(u);let failed=false;const bad=()=>{if(failed||finished||tok!==sayTok)return;failed=true;au.onended=au.onerror=null;au.pause();fallback();};au.volume=1;au.muted=false;au.onended=go;au.onerror=bad;au.play().catch(bad); }
+    else fallback();
   };
   next();
 }

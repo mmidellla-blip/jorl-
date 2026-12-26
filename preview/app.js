@@ -58,6 +58,8 @@ const KEY = "hakseupgi-preview-v1";
 const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[], strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
 const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} const s = {}; for (const k in DEF) s[k] = o[k] != null ? o[k] : DEF[k]; s.prog = Object.assign({}, o.prog); s.rev = Object.assign({}, o.rev); if (s.v < 2) { s.v = 2; s.used = {}; s.allow = null; } return s; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// Select the applied character recordings once, including devices with an old TTS preference.
+try { if (localStorage.getItem(KEY+'-voice-release') !== '20261226') { S.voiceMode='recorded'; S.voiceRate=1; save(); localStorage.setItem(KEY+'-voice-release','20261226'); } } catch(e) {}
 const N = () => { const name = S.name || "친구", c = name.charCodeAt(name.length - 1); return name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? "이" : ""); };
 const log = (k, x) => { S.log.unshift({t: Date.now(), k, x}); S.log = S.log.slice(0, 200); save(); };
 const DB = {
@@ -113,7 +115,7 @@ function chosenVoice(lang){const list=deviceVoices(lang),saved=lang===K?S.voiceK
 function audioFile(t,l){return AV[l+"|"+t]||AVP[l+"|"+audioKey(t)]||null;}
 /* Approved sample recordings. Keep these at their original pace, separate from legacy TTS. */
 const CHARACTER_AUDIO={"안녕 나는 틈이야":"tteum-hello.mp3","우와 정말 잘했어":"tteum-praise.mp3","우리 다음 모험을 떠나볼까":"tteum-next.mp3","조각을 놓고 실제 경로를 시험해요":"project-bridge-intro.mp3","길을 바꿔서도 건널 수 있을까":"project-bridge-reflect.mp3","접시에 간식을 나누고 여러 묶음을 비교해요":"project-share-intro.mp3","같은 간식을 다른 방법으로 나눠 볼까":"project-share-reflect.mp3","주인공 장소 물건 결말을 조합해요":"project-story-intro.mp3","결말 하나를 바꾸면 어떻게 될까":"project-story-reflect.mp3","색과 사물의 조합을 설계하고 영어로 표현해요":"project-english-intro.mp3","다른 색 장난감을 소개해 볼까":"project-english-reflect.mp3","내 규칙을 정하고 다음 꽃을 예측해요":"project-pattern-intro.mp3","다른 규칙으로 새로운 정원을 꾸며 볼까":"project-pattern-reflect.mp3","부품을 배치하고 돌려서 상상 속 발명품을 설계해요":"project-invent-intro.mp3","새 부품을 붙이면 무엇이 달라질까":"project-invent-reflect.mp3","기둥 높이와 지붕을 맞춰 집을 시험해요":"project-shelter-intro.mp3","다른 높이의 집도 만들 수 있을까":"project-shelter-reflect.mp3","친구의 상황을 보고 마음과 도울 행동을 선택해요":"project-feelings-intro.mp3","친구가 어떤 마음인지 어떻게 알았을까":"project-feelings-reflect.mp3","별을 직접 이어서 한 가지 모양을 만들고 회전해요":"project-stars-intro.mp3","거꾸로 보면 다른 무엇처럼 보일까":"project-stars-reflect.mp3","자음과 모음 블록을 합쳐 소리와 글자를 발견해요":"project-letters-intro.mp3","같은 블록으로 또 어떤 소리를 만들까":"project-letters-reflect.mp3","영어 단서를 듣고 보물을 골라 원하는 장소에 놓아요":"project-treasure-intro.mp3","이번에는 내가 영어 단서를 만들어 볼까":"project-treasure-reflect.mp3","돛과 바람을 바꿔 모형 배의 결과를 비교해요":"project-wind-intro.mp3","어떤 것을 바꿨을 때 배가 더 멀리 갔을까":"project-wind-reflect.mp3"}
-function characterAudio(t,l){const file=l===K&&CHARACTER_AUDIO[audioKey(t)];return file?"assets/voice/"+file:null;}
+function characterAudio(t,l){const file=l===K&&CHARACTER_AUDIO[audioKey(t)];return file?"assets/voice/"+file+"?v=20261226":null;}
 function tteumGreeting(options={}){say([["안녕! 나는 틈이야!",K]],{...options,forceRecorded:true});}
 function tteumCelebrate(){say([["우와, 정말 잘했어!",K],["우리 다음 모험을 떠나볼까?",K]],{forceRecorded:true});}
 function audioParts(parts,forceRecorded=false){
@@ -129,7 +131,7 @@ function say(parts,options={}){
  stopSpeech(); soundStatus();const retryButton=document.querySelector("#app #hear");if(retryButton?.removeAttribute)retryButton.removeAttribute("data-audio-unavailable");lastSpeech=parts.slice();lastOptions=options;
  const queue=audioParts(parts,options.forceRecorded), tok=sayTok;let i=0, failed=false;
  const next=()=>{if(tok!==sayTok)return;if(i>=queue.length){if(failed){if(options.test)soundStatus("음성 테스트 중 일부 재생에 실패했어요.",true);else {const b=document.querySelector("#app #hear");if(b){b.setAttribute("data-audio-unavailable","true");b.setAttribute("title","다시 듣기 버튼으로 음성을 재시도할 수 있어요.");}}}else if(options.test)soundStatus("재생이 완료됐어요. 소리가 안 들렸다면 음량과 무음 모드를 확인해 주세요.",true);return;}
-   const [t,l]=queue[i++],own=VOICE[vkey(t)],cast=characterAudio(t,l),f=audioFile(t,l),u=own||cast||(f?"../voice/"+f:null),device=chosenVoice(l),prefDevice=!options.forceRecorded&&S.voiceMode==="device"&&!own&&!cast;
+   const [t,l]=queue[i++],own=VOICE[vkey(t)],cast=characterAudio(t,l),f=audioFile(t,l),u=own||cast||(f?"../voice/"+f+"?v=20261226":null),device=chosenVoice(l),prefDevice=!options.forceRecorded&&S.voiceMode==="device"&&!own&&!cast;
    const speed=Math.min(1.3,Math.max(.85,Number(S.voiceRate)||1.12));let finished=false,triedAudio=false,triedDevice=false;
    const done=()=>{if(finished||tok!==sayTok)return;finished=true;clearTimeout(speechTimer);utter=null;next();};
    const fail=()=>{if(finished||tok!==sayTok)return;failed=true;done();};

@@ -71,26 +71,35 @@ function focusFilmPaths(id,classic=false){
  const base=['assets/films-motion/'+id,'assets/films/'+id];
  return Object.prototype.hasOwnProperty.call(FOCUS_FILMS,id)&&!classic?['assets/films-3d/'+id,...base]:base;
 }
+// Recorded speech accompanies the silent films; all clips ship with the page.
+const FOCUS_FILM_SPEECH={
+ seq:[[0,'조각을 놓고 실제 경로를 시험해요.','ko-KR'],[6.3,'하나!','ko-KR'],[9,'둘!','ko-KR']],
+ num:[[0,'사과!','ko-KR'],[2.25,'하나!','ko-KR'],[5.3,'둘!','ko-KR'],[8.85,'우와, 정말 잘했어!','ko-KR']],
+ ko:[[0,'사과!','ko-KR'],[3.1,'이건 사과.','ko-KR'],[6.6,'사과 글자는 어디 있지?','ko-KR']],
+ en:[[0,'red','en-US'],[3.8,'Where is red?','en-US'],[8.2,"That's red.",'en-US']],
+ make:[[0,'비가 와요.','ko-KR'],[2.4,'우산!','ko-KR'],[4.8,'우산을 펴요.','ko-KR']]
+};
 function focusDemo(t,next,back){
  const classic=!!arguments[3]?.classic,paths=focusFilmPaths(t.id,classic);
  const captions=DEMO_CAPTIONS[t.id],film=FOCUS_FILMS[t.id],url=paths[0];
  focusShell(t,1,'<div class="focus-movie cinematic-movie" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="movie-scene film-scene"><video id="focusFilm" class="focus-film" src="'+url+'.mp4" poster="'+url+'.webp" muted playsinline webkit-playsinline preload="metadata" disablepictureinpicture aria-label="'+esc(t.name)+' 학습 애니메이션"></video><div class="film-progress" aria-hidden="true"><i id="filmProgress"></i></div></div><div class="movie-caption" aria-live="polite">'+esc(film.cues[0][1])+'</div></div><div class="focus-bottom"><button class="focus-small" id="demoReplay">다시 보기</button><button class="focus-main" id="demoNext">내가 해 볼래 '+ic(I.next)+'</button></div>',back,'focus-demo');
  const video=$('#focusFilm'),scene=$('.movie-scene'),replay=$('#demoReplay');
- let timers=[],fallback=false,closed=false,pathIndex=0;
+ let timers=[],fallback=false,closed=false,pathIndex=0,spoken=-1;
+ function narrate(time){const cues=FOCUS_FILM_SPEECH[t.id]||[];let index=-1;cues.forEach((c,i)=>{if(c[0]<=time)index=i;});if(index>spoken){spoken=index;const c=cues[index];if(c)say([[c[1],c[2]]],{forceRecorded:true});}}
  const clear=()=>{timers.forEach(clearTimeout);timers=[];};
  function cap(text){const c=$('.movie-caption');if(!closed&&c&&c.textContent!==text)c.textContent=text;}
- function fallbackPlay(){clear();scene.classList.remove('film-scene');scene.innerHTML=worldSprite('tteum')+focusDemoArt(t);scene.classList.remove('animate');void scene.offsetWidth;scene.classList.add('animate');cap(captions[0]);[1,2].forEach(i=>timers.push(setTimeout(()=>cap(captions[i]),i*2000)));}
+ function fallbackPlay(){clear();stopSpeech();spoken=-1;narrate(0);scene.classList.remove('film-scene');scene.innerHTML=worldSprite('tteum')+focusDemoArt(t);scene.classList.remove('animate');void scene.offsetWidth;scene.classList.add('animate');cap(captions[0]);[1,2].forEach(i=>timers.push(setTimeout(()=>cap(captions[i]),i*2000)));}
  function switchFallback(){if(closed||fallback)return;
   if(pathIndex+1<paths.length&&video&&typeof video.play==='function'){const replacement=paths[++pathIndex];try{video.pause();video.src=replacement+'.mp4';video.poster=replacement+'.webp';video.load?.();const p=video.play();p?.catch?.(()=>{});return;}catch(e){}}
   fallback=true;try{video.pause?.()}catch(e){}fallbackPlay();
  }
- function update(){if(closed||fallback||!video)return;const time=Number(video.currentTime)||0,last=film.cues.filter(c=>c[0]<=time).at(-1);if(last)cap(last[1]);const bar=$('#filmProgress');if(bar&&bar.style)bar.style.width=Math.min(100,time/film.duration*100)+'%';}
+ function update(){if(closed||fallback||!video)return;const time=Number(video.currentTime)||0,last=film.cues.filter(c=>c[0]<=time).at(-1);if(last)cap(last[1]);narrate(time);const bar=$('#filmProgress');if(bar&&bar.style)bar.style.width=Math.min(100,time/film.duration*100)+'%';}
  function play(){
-  if(closed)return;clear();if(fallback||!video||typeof video.play!=='function'){if(!fallback)fallback=true;fallbackPlay();return;}
+  if(closed)return;clear();stopSpeech();spoken=-1;if(fallback||!video||typeof video.play!=='function'){if(!fallback)fallback=true;fallbackPlay();return;}
   cap(film.cues[0][1]);replay.textContent='다시 보기';try{video.currentTime=0;video.muted=true;const p=video.play();if(p?.catch)p.catch(()=>{if(!closed&&!fallback)replay.textContent='영상 보기';});}catch(e){replay.textContent='영상 보기';}
  }
  if(video&&typeof video.play==='function'){video.ontimeupdate=update;video.onended=()=>{update();replay.textContent='다시 보기';};video.onerror=switchFallback;video.onplaying=()=>{clear();update();replay.textContent='다시 보기';};}
- replay.onclick=play;$('#demoNext').onclick=next;cleanup.push(()=>{closed=true;clear();if(video){video.ontimeupdate=video.onended=video.onerror=video.onplaying=null;try{video.pause?.();}catch(e){}}});play();
+ replay.onclick=play;$('#demoNext').onclick=next;cleanup.push(()=>{closed=true;clear();stopSpeech();if(video){video.ontimeupdate=video.onended=video.onerror=video.onplaying=null;try{video.pause?.();}catch(e){}}});play();
 }
 function startFocus(id,back=focusHome,options={}){
  if(S.strict&&overTime()){bye();return;}
