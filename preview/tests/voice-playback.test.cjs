@@ -13,16 +13,19 @@ assert(audio.src.includes('../voice/'));assert(audio.src.endsWith('?v=20261226')
 audio.onerror();assert.equal(spoken.length,1);assert.equal(spoken[0].text,'사과!');
 vm.runInContext('say([["우와, 정말 잘했어!",K]],{forceRecorded:true});',ctx);assert(audio.src.includes('assets/voice/tteum-praise.mp3'));
 vm.runInContext('stopSpeech();',ctx);assert.equal(audio.paused,true);assert.equal(audio.onended,null);
-// Each film has prerecorded narration and replay repeats it; time updates do not double-play a cue.
+// A voiced film uses one video/audio clock, never a second Audio or TTS player.
 const guided=fs.readFileSync(path.join(root,'preview/guided-play.js'),'utf8');
 vm.runInContext(guided.slice(guided.indexOf('const FOCUS_FILMS='),guided.indexOf('function startFocus(')),ctx);
-const schedules=vm.runInContext('FOCUS_FILM_SPEECH',ctx);
-for(const cues of Object.values(schedules))for(const [,text,lang]of cues){ctx.text=text;ctx.lang=lang;const url=vm.runInContext('characterAudio(text,lang)||audioFile(text,lang)',ctx);assert(url,'Unrecorded film narration: '+text);if(url.startsWith('assets/'))assert(fs.existsSync(path.join(root,'preview',url.split('?')[0])));}
+ctx.window.__FOCUS_VOICED={release:'test',films:{seq:{duration:15,cues:[{start:0,text:'星へ'},{start:4,text:'한 칸.'},{start:9,text:'두 칸.'}]}}};
 const video={currentTime:0,play(){return Promise.resolve();},pause(){}};const elements={'#focusFilm':video,'.movie-scene':{},'#demoReplay':{},'#demoNext':{},'.movie-caption':{textContent:''},'#filmProgress':{style:{}}};
 ctx.$=s=>elements[s];ctx.focusShell=()=>{};ctx.DEMO_CAPTIONS={seq:['a','b','c']};ctx.esc=x=>x;ctx.ic=()=>'';ctx.I={next:''};ctx.cleanup=[];ctx.calls=[];
 vm.runInContext('say=(parts)=>calls.push(parts); focusDemo({id:"seq",stage:"meadow",name:"코딩"},()=>{},()=>{});',ctx);
-video.onplaying();assert.equal(ctx.calls.length,1);video.ontimeupdate();assert.equal(ctx.calls.length,1);
-video.currentTime=6.4;video.ontimeupdate();assert.equal(ctx.calls.length,2);
-elements['#demoReplay'].onclick();video.onplaying();assert.equal(ctx.calls.length,3);
+assert.equal(video.muted,false);assert.equal(video.volume,1);assert.equal(video.playbackRate,1);
+video.onplaying();assert.equal(ctx.calls.length,0);video.ontimeupdate();assert.equal(ctx.calls.length,0);
+video.currentTime=6.4;video.ontimeupdate();assert.equal(elements['.movie-caption'].textContent,'한 칸.');
+video.currentTime=.5;video.onseeked();assert.equal(elements['.movie-caption'].textContent,'星へ');
+elements['#demoReplay'].onclick();video.onplaying();assert.equal(video.currentTime,0);assert.equal(ctx.calls.length,0);
+video.onerror();assert(video.src.startsWith('assets/films-3d/seq.mp4'));assert.equal(video.muted,true);assert.equal(ctx.calls.length,0);
 ctx.cleanup[0]();assert.equal(video.ontimeupdate,null);
-console.log('Audio files, recorded playback, device fallback, all five film narration tracks, replay and cleanup verified.');
+assert.equal(video.onseeked,null);
+console.log('Audio files, recorded playback, device fallback, embedded film sound, seeking, replay and cleanup verified.');

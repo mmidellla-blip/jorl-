@@ -1,0 +1,8 @@
+tools/hybrid-film/local/
+dxdiag-hybrid.txt
+
+# voice-lab (모델·가상환경·생성물은 용량이 커서 제외)
+tools/voice-lab/envs/
+tools/voice-lab/models/
+tools/voice-lab/out/
+__pycache__/

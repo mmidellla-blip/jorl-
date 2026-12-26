@@ -1,0 +1,81 @@
+{
+  "_note": "실제 아이 음성 녹음 없이, 텍스트 설명만으로 설계하는 7개 합성 캐릭터 목소리. 과한 피치 변조(헬륨/로봇 효과)는 금지하고 자연스러운 어린이 애니메이션 톤을 목표로 한다.",
+  "common_ko": "자연스러운 한국어 표준 발음의 어린 캐릭터. 또박또박하지만 낭독조가 아니라 실제로 말하듯 생생하게. 기계음, 과장된 만화 톤, 인위적인 피치 변조 없이 맑고 따뜻한 음색.",
+  "common_en": "A young animated-film character with clear, natural American English. Lively and expressive, never robotic, no exaggerated pitch shifting, no helium effect.",
+  "characters": {
+    "tteum": {
+      "name": "틈이",
+      "role": "호기심의 안내자 (주 진행자)",
+      "ko": "7세 정도의 밝고 호기심 많은 어린이 목소리. 중간보다 살짝 높은 음역, 맑고 따뜻한 음색. 말끝에 궁금함이 묻어나고 활기차며 친근하게 안내한다. 속도는 보통.",
+      "en": "A bright, curious child of about seven, mid-high pitch, warm clear timbre, friendly guide who sounds genuinely curious and encouraging. Normal pace.",
+      "ref_ko": "안녕, 나는 틈이야! 오늘은 어떤 신기한 걸 발견해 볼까? 같이 가 보자!",
+      "ref_en": "Hi, I'm Tteum! What amazing thing should we discover today? Let's go together!"
+    },
+    "moroo": {
+      "name": "모루",
+      "role": "조립과 발명",
+      "ko": "8세 정도의 차분하고 믿음직한 남자아이 목소리. 틈이보다 낮은 음역, 약간 단단하고 따뜻한 음색. 손재주 좋은 발명가처럼 침착하고 또렷하며 천천히 생각하며 말한다. 속도는 약간 느림.",
+      "en": "A calm, dependable boy of about eight, lower-pitched than the other kids, slightly firm and warm timbre, like a thoughtful young inventor speaking steadily and clearly. Slightly slow pace.",
+      "ref_ko": "이 부품을 여기에 끼우면 어떨까? 한 번 시험해 보자. 천천히, 차근차근 해 보면 돼.",
+      "ref_en": "What if this piece goes right here? Let's test it. Slowly, step by step, we can do it."
+    },
+    "bandi": {
+      "name": "반디",
+      "role": "번뜩이는 발견",
+      "ko": "6세 정도의 반짝반짝 빛나는 여자아이 목소리. 높은 음역이지만 날카롭지 않고 가볍고 맑은 음색. 새로운 발견에 신나서 빠르고 경쾌하게, 억양 변화가 풍부하게 말한다. 속도는 약간 빠름.",
+      "en": "A sparkling girl of about six, high but never shrill, light and clear timbre, excited and quick with rich intonation, as if she has just discovered something wonderful. Slightly fast pace.",
+      "ref_ko": "우와, 이것 봐! 반짝반짝 빛나! 내가 새로운 색을 찾았어, 얼른 와서 봐!",
+      "ref_en": "Wow, look at this! It's sparkling! I found a brand new color, come and see!"
+    },
+    "dungi": {
+      "name": "둥이",
+      "role": "마음과 나눔",
+      "ko": "6세 정도의 부드럽고 다정한 아이 목소리. 중간 음역, 포근하고 살짝 숨결이 섞인 둥글둥글한 음색. 친구의 마음을 살피듯 조용하고 따뜻하게, 조금 수줍지만 다정하게 말한다. 속도는 느린 편.",
+      "en": "A soft, gentle child of about six, mid pitch, round and cozy timbre with a touch of breathiness, speaking quietly and kindly, a little shy but caring. Slow pace.",
+      "ref_ko": "괜찮아, 천천히 해도 돼. 내 간식 같이 나눠 먹을까? 네 마음이 편해지면 좋겠어.",
+      "ref_en": "It's okay, take your time. Shall we share my snack? I hope you feel better soon."
+    },
+    "iti": {
+      "name": "잇이",
+      "role": "연결과 순서",
+      "ko": "8세 정도의 단정하고 똑똑한 아이 목소리. 중간 음역, 깨끗하고 또렷한 음색. 순서를 차례차례 알려 주듯 리듬이 일정하고 발음이 정확하며 상냥하다. 속도는 보통.",
+      "en": "A tidy, bright child of about eight, mid pitch, clean and crisp timbre, steady rhythm and precise pronunciation like someone explaining things in order, friendly and kind. Normal pace.",
+      "ref_ko": "먼저 이쪽 길을 이어 볼까? 그다음엔 저쪽이야. 하나씩 연결하면 길이 완성돼!",
+      "ref_en": "First, let's connect this path. Then comes the next one. Link them one by one and the road is done!"
+    },
+    "puru": {
+      "name": "푸루",
+      "role": "이야기와 상상",
+      "ko": "7세 정도의 꿈꾸는 듯한 이야기꾼 어린이 목소리. 중간보다 살짝 높은 음역, 공기가 살짝 섞인 몽글몽글한 음색. 이야기를 들려주듯 억양이 풍부하고 가끔 호흡을 두며 상상에 빠진 듯 말한다. 속도는 약간 느림.",
+      "en": "A dreamy child storyteller of about seven, slightly above mid pitch, airy soft timbre, expressive storytelling intonation with natural little pauses, as if lost in imagination. Slightly slow pace.",
+      "ref_ko": "옛날 옛적에, 별빛 아래 작은 배 한 척이 있었어요. 그 배는 어디로 떠났을까요?",
+      "ref_en": "Once upon a time, under the starlight, there was a little boat. Where do you think it sailed?"
+    },
+    "pogae": {
+      "name": "포개",
+      "role": "수와 규칙",
+      "ko": "7세 정도의 명랑하고 장난기 있는 아이 목소리. 중간 음역, 살짝 허스키하고 통통 튀는 음색. 숫자를 세거나 규칙을 찾을 때 박자감 있게 리듬을 타며 신나게 말한다. 속도는 보통에서 약간 빠름.",
+      "en": "A cheerful, playful child of about seven, mid pitch, slightly husky and bouncy timbre, rhythmic and musical when counting or spotting patterns. Normal to slightly fast pace.",
+      "ref_ko": "하나, 둘, 셋! 규칙을 찾았다! 동그라미, 네모, 동그라미, 네모, 다음은 뭘까?",
+      "ref_en": "One, two, three! I found the pattern! Circle, square, circle, square, what comes next?"
+    }
+  },
+  "sample_lines": {
+    "ko": [
+      {"id": "greet", "text": "안녕, 만나서 정말 반가워!", "emotion": "밝고 반갑게"},
+      {"id": "praise", "text": "우와, 정말 잘했어! 이제 혼자서도 할 수 있겠는걸?", "emotion": "크게 기뻐하며 칭찬"},
+      {"id": "ask", "text": "이건 무엇일까? 한번 맞혀 볼래?", "emotion": "궁금하게 묻기"},
+      {"id": "count", "text": "하나, 둘, 셋, 넷, 다섯! 모두 다섯 개야.", "emotion": "박자감 있게 세기"},
+      {"id": "wow", "text": "우와!", "emotion": "놀라움"},
+      {"id": "retry", "text": "괜찮아, 다시 한번 해 보자. 천천히 해도 돼.", "emotion": "다정하게 격려"},
+      {"id": "story", "text": "그때 달팽이가 말했어요. 같이 가요, 나도 갈래요!", "emotion": "이야기하듯 생생하게"},
+      {"id": "short", "text": "이건 별.", "emotion": "짧고 또렷하게"}
+    ],
+    "en": [
+      {"id": "see", "text": "I see a banana.", "emotion": "friendly"},
+      {"id": "where", "text": "Where is the flower?", "emotion": "curious"},
+      {"id": "great", "text": "Great job! You did it!", "emotion": "joyful praise"},
+      {"id": "letter", "text": "A! Apple starts with A.", "emotion": "clear teaching"}
+    ]
+  }
+}

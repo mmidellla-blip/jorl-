@@ -1,0 +1,11 @@
+{
+  "release": "20261226-sync2",
+  "narrator": {"engine":"qwen", "character":"tteum", "candidate":0},
+  "films": {
+    "seq": {"duration":12.5,"cues":[[0,"별을 만나러 가요.","ko-KR"],[1.7,"오른쪽 화살표!","ko-KR"],[4.15,"한 칸.","ko-KR"],[6.3,"한 번 더!","ko-KR"],[8.5,"두 칸! 별에 도착했어요.","ko-KR"]]},
+    "num": {"duration":12.5,"cues":[[0,"사과를 담아 볼까요?","ko-KR"],[4.05,"하나.","ko-KR"],[7.75,"둘.","ko-KR"],[9.25,"사과 두 개예요.","ko-KR"]]},
+    "ko": {"duration":12,"cues":[[0,"사과 그림이에요.","ko-KR"],[3.6,"사과.","ko-KR"],[6.6,"그림과 글자를 연결해요.","ko-KR"],[9,"이제 내가 해 볼까요?","ko-KR"]]},
+    "en": {"duration":12.5,"cues":[[0,"Let's find red.","en-US"],[3.8,"Where is red?","en-US"],[6.5,"Red!","en-US"],[8.2,"That's red.","en-US"]]},
+    "make": {"duration":14,"cues":[[0,"비가 와요.","ko-KR"],[2.4,"우산을 가져왔어요.","ko-KR"],[4.8,"우산으로 비를 피해요.","ko-KR"],[9,"해가 났어요.","ko-KR"],[11.2,"햇빛도 가려 줘요.","ko-KR"]]}
+  }
+}
