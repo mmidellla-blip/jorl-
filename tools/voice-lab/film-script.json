@@ -1,5 +1,5 @@
 {
-  "release": "20261226-sync2",
+  "release": "20261226-felt3d",
   "narrator": {"engine":"qwen", "character":"tteum", "candidate":0},
   "films": {
     "seq": {"duration":12.5,"cues":[[0,"별을 만나러 가요.","ko-KR"],[1.7,"오른쪽 화살표!","ko-KR"],[4.15,"한 칸.","ko-KR"],[6.3,"한 번 더!","ko-KR"],[8.5,"두 칸! 별에 도착했어요.","ko-KR"]]},

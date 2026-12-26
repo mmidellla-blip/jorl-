@@ -13,8 +13,8 @@ for(const [id,film] of Object.entries(manifest.films)){
  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),film.sha256);
  const info=JSON.parse(cp.execFileSync(bin('ffprobe'),['-v','error','-show_streams','-show_format','-of','json',file],{encoding:'utf8'}));
  const v=info.streams.find(s=>s.codec_type==='video'),a=info.streams.find(s=>s.codec_type==='audio');
- assert.equal(v.codec_name,'h264');assert.equal(v.width,1280);assert.equal(v.height,720);assert.equal(v.avg_frame_rate,'24/1');
- assert.equal(a.codec_name,'aac');assert.equal(+a.sample_rate,48000);assert.equal(a.channels,1);
+ assert.equal(v.codec_name,'h264');assert.equal(v.width,1920);assert.equal(v.height,1080);assert.equal(v.avg_frame_rate,'24/1');
+ assert.equal(a.codec_name,'aac');assert.equal(+a.sample_rate,48000);assert.equal(a.channels,2);
  assert(Math.abs(+v.duration-film.duration)<1/24);assert(Math.abs(+a.duration-film.duration)<.06);
  assert.equal(film.cues.length,script.films[id].cues.length);
  film.cues.forEach((cue,k)=>{

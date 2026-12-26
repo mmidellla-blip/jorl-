@@ -1,5 +1,5 @@
 {
-  "release": "20261226-sync2",
+  "release": "20261226-felt3d",
   "narrator": {
     "engine": "qwen",
     "character": "tteum",
@@ -56,18 +56,18 @@
         }
       ],
       "loudness": {
-        "input_i": "-22.95",
-        "input_tp": "-3.91",
-        "input_lra": "4.60",
-        "input_thresh": "-33.57",
-        "output_i": "-18.24",
+        "input_i": "-20.70",
+        "input_tp": "-3.34",
+        "input_lra": "4.70",
+        "input_thresh": "-31.30",
+        "output_i": "-18.49",
         "output_tp": "-1.50",
-        "output_lra": "4.90",
-        "output_thresh": "-28.91",
+        "output_lra": "2.70",
+        "output_thresh": "-28.85",
         "normalization_type": "dynamic",
-        "target_offset": "0.24"
+        "target_offset": "0.49"
       },
-      "sha256": "4600596cc7f89a1ba2d5e75dcfdbb5bd895c513e855372d5c349085bb84f0aae"
+      "sha256": "f4e12c4333ee20eddce900b4ca358673b8ece0ecd1e5bd14e89b00823fd73654"
     },
     "num": {
       "duration": 12.5,
@@ -110,18 +110,18 @@
         }
       ],
       "loudness": {
-        "input_i": "-22.53",
-        "input_tp": "-5.97",
-        "input_lra": "7.50",
-        "input_thresh": "-33.00",
-        "output_i": "-16.75",
-        "output_tp": "-1.50",
-        "output_lra": "5.20",
-        "output_thresh": "-27.25",
+        "input_i": "-21.31",
+        "input_tp": "-6.00",
+        "input_lra": "3.60",
+        "input_thresh": "-31.78",
+        "output_i": "-17.97",
+        "output_tp": "-2.23",
+        "output_lra": "4.00",
+        "output_thresh": "-28.22",
         "normalization_type": "dynamic",
-        "target_offset": "-1.25"
+        "target_offset": "-0.03"
       },
-      "sha256": "91fda5bf8f16e085158e06c597e15e337b421f02caabc2a82369c94d839bb99d"
+      "sha256": "980658725c69e186af6cc26215666c96d3424cf2aea85b1be7bbc3706a649be2"
     },
     "ko": {
       "duration": 12.0,
@@ -164,18 +164,18 @@
         }
       ],
       "loudness": {
-        "input_i": "-22.13",
-        "input_tp": "-1.78",
-        "input_lra": "6.00",
-        "input_thresh": "-32.81",
-        "output_i": "-18.13",
+        "input_i": "-20.77",
+        "input_tp": "-2.56",
+        "input_lra": "4.60",
+        "input_thresh": "-31.13",
+        "output_i": "-17.88",
         "output_tp": "-1.50",
-        "output_lra": "9.20",
-        "output_thresh": "-28.78",
+        "output_lra": "5.20",
+        "output_thresh": "-28.10",
         "normalization_type": "dynamic",
-        "target_offset": "0.13"
+        "target_offset": "-0.12"
       },
-      "sha256": "8054e67d2dfc7bf4ca82296508aaa6ceaea31f02f3fa44af0659a1a52fd6a55e"
+      "sha256": "861fd79c2fe3acc48ab800c6e6a5dab6ee66dc761167531ed1ae753076c13259"
     },
     "en": {
       "duration": 12.5,
@@ -218,18 +218,18 @@
         }
       ],
       "loudness": {
-        "input_i": "-22.09",
-        "input_tp": "-3.52",
-        "input_lra": "5.40",
-        "input_thresh": "-33.07",
-        "output_i": "-16.77",
+        "input_i": "-21.96",
+        "input_tp": "-3.14",
+        "input_lra": "4.70",
+        "input_thresh": "-32.50",
+        "output_i": "-18.07",
         "output_tp": "-1.50",
-        "output_lra": "4.50",
-        "output_thresh": "-27.75",
+        "output_lra": "2.90",
+        "output_thresh": "-28.40",
         "normalization_type": "dynamic",
-        "target_offset": "-1.23"
+        "target_offset": "0.07"
       },
-      "sha256": "6a9036a2d1fca50a5724f24132898920e0083595fe100d678e33457021cfd403"
+      "sha256": "891f21d6c52a8716d7b37af39a75a626ebd5dc01ccdfcf76c66345de1509b29a"
     },
     "make": {
       "duration": 14.0,
@@ -281,18 +281,18 @@
         }
       ],
       "loudness": {
-        "input_i": "-22.35",
-        "input_tp": "-4.61",
-        "input_lra": "2.70",
-        "input_thresh": "-33.09",
-        "output_i": "-18.11",
+        "input_i": "-21.23",
+        "input_tp": "-3.98",
+        "input_lra": "2.30",
+        "input_thresh": "-31.46",
+        "output_i": "-18.52",
         "output_tp": "-1.50",
-        "output_lra": "2.90",
-        "output_thresh": "-28.75",
+        "output_lra": "1.90",
+        "output_thresh": "-28.64",
         "normalization_type": "dynamic",
-        "target_offset": "0.11"
+        "target_offset": "0.52"
       },
-      "sha256": "aba4a7199210ff070eb305f52bd0e3162221744a30d5fb2259cc72f94ba20a89"
+      "sha256": "5555ad587c66309dd06d69a91af74952a79f5fd018fbc3fc96db8e3d9c1a3184"
     }
   }
 }

@@ -77,7 +77,7 @@ function focusDemo(t,next,back){
  const classic=!!arguments[3]?.classic,paths=focusFilmPaths(t.id,classic);
  const captions=DEMO_CAPTIONS[t.id],original=FOCUS_FILMS[t.id],voiced=voicedFilm(t.id),url=paths[0];
  const hasVoice=()=>!!voiced&&paths[pathIndex]?.startsWith('assets/films-voiced/');
- const version=typeof window!=='undefined'&&window.__FOCUS_VOICED?.release||'20261226-sync2';
+ const version=typeof window!=='undefined'&&window.__FOCUS_VOICED?.release||'20261226-felt3d';
  const asset=(p,ext)=>p+ext+'?v='+encodeURIComponent(version);
  const first=voiced&&!classic?voiced.cues[0].text:original.cues[0][1];
  focusShell(t,1,'<div class="focus-movie cinematic-movie" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="movie-scene film-scene"><video id="focusFilm" class="focus-film" src="'+asset(url,'.mp4')+'" poster="'+asset(url,'.webp')+'" '+(voiced&&!classic?'':'muted ')+'controls playsinline webkit-playsinline preload="metadata" disablepictureinpicture aria-label="'+esc(t.name)+' 학습 애니메이션"></video><div class="film-progress" aria-hidden="true"><i id="filmProgress"></i></div></div><div class="movie-caption" aria-live="off">'+esc(first)+'</div></div><div class="focus-bottom"><button class="focus-small" id="demoReplay">다시 보기</button><button class="focus-main" id="demoNext">내가 해 볼래 '+ic(I.next)+'</button></div>',back,'focus-demo');
