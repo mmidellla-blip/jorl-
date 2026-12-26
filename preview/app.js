@@ -750,7 +750,7 @@ function getRecommendation(){
 }
 let privateFilmEntry=false;
 function home(){
- if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}const film=params.get("film3d");if(film==="1"||["seq","num","ko","en","make"].includes(film)){privateFilmEntry=true;return startFocus(film==="1"?"seq":film,focusHome);}}
+ if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);const play=params.get("play");if(["seq","num","ko","en","make"].includes(play)){privateFilmEntry=true;return startFocus(play,focusHome,{skipDemo:true});}if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}const film=params.get("film3d");if(film==="1"||["seq","num","ko","en","make"].includes(film)){privateFilmEntry=true;return startFocus(film==="1"?"seq":film,focusHome);}}
  return focusHome();
 }
 function exploreHome() {

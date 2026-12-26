@@ -11,7 +11,7 @@ const audio={src:'',playbackRate:1,paused:true,play(){this.paused=false;this.onp
 const synth={getVoices:()=>[],cancel(){},speak(x){x.onstart?.();x.onend?.();}};
 const ctx={console,window:{__AV:JSON.parse(fs.readFileSync('voice/index.json')),speechSynthesis:synth},document:{getElementById:id=>id==='app'?root:id==='soundNotice'?notice:id==='voicePlayer'?audio:el(),querySelector:()=>null,addEventListener(){},hidden:false},localStorage:{getItem(){return null},setItem(){}},sessionStorage:{setItem(){}},setTimeout:schedule,clearTimeout:cancel,setInterval:()=>0,speechSynthesis:synth,SpeechSynthesisUtterance:function(t){this.text=t},Audio:function(){return audio},CSS:{escape:x=>String(x)},fetch:()=>Promise.resolve({ok:true,json:()=>Promise.resolve({})})};
 vm.createContext(ctx);
-for(const f of ['preview/app.js','preview/story-art.js','preview/curriculum.js','preview/studio.js','preview/journey.js','preview/cast.js','preview/creative-worlds.js','preview/daily-learning.js','preview/guided-play.js','course.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace('Promise.all([DB.open().then(loadVoice), loadAV()]).then(home);',''),ctx,{filename:f});
+for(const f of ['preview/app.js','preview/story-art.js','preview/curriculum.js','preview/studio.js','preview/journey.js','preview/cast.js','preview/creative-worlds.js','preview/daily-learning.js','preview/guided-play.js','preview/discovery-play.js','course.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace('Promise.all([DB.open().then(loadVoice), loadAV()]).then(home);',''),ctx,{filename:f});
 const run=x=>vm.runInContext(x,ctx);
 run("indexAudio(window.__AV)");
 function id(k){const b=root.querySelector('#'+k);assert.equal(typeof b.onclick,'function','missing click #'+k+' '+root.innerHTML.slice(0,60));b.onclick();}
@@ -53,6 +53,53 @@ for(let age=3;age<=5;age++){
 assert.equal(run('growthEvents(3).filter(x=>x.kind==="focus").length'),5);
 assert.equal(run('focusToday(3,"2099-1-1",[]).id'),'seq');
 console.log(JSON.stringify({completed,eachAge:3,topics:5,wrongAnswersDoNotComplete:true,focusResults:true}));
+
+// Tangible counting is bounded even if a disabled control is invoked directly.
+run('S.age=3;window.discoveryResult=null;discoveryTask(focusById("num"),0,(a,n)=>window.discoveryResult={answer:a,tries:n},()=>{});');
+const nq=JSON.parse(run('JSON.stringify(focusRound(focusById("num"),3,0))'));
+id('focusTake');assert(root.innerHTML.includes('지금 <b>0</b>개'));
+for(let i=0;i<nq.max+3;i++)id('focusAdd');
+assert(root.innerHTML.includes('지금 <b>'+nq.max+'</b>개'));
+id('focusCheck');assert.equal(ctx.window.discoveryResult,null);
+while(root.innerHTML.includes('지금 <b>'+nq.max+'</b>개'))id('focusTake');
+run('discoveryTask(focusById("num"),0,(a,n)=>window.discoveryResult={answer:a,tries:n},()=>{});');
+for(let i=0;i<nq.target;i++)id('focusAdd');id('focusCheck');id('focusNext');
+assert.equal(ctx.window.discoveryResult.answer.count,nq.target);
+
+// Creative choices produce different visible results, and comparing two is preserved.
+run('discoveryTask(focusById("make"),0,(a,n)=>window.discoveryResult={answer:a,tries:n},()=>{});');
+attr('focus-choice','boat');id('focusCheck');assert(root.innerHTML.includes('effect-float'));
+id('focusTryAnother');attr('focus-choice','apple');id('focusCheck');assert(root.innerHTML.includes('effect-share'));id('focusNext');
+assert.equal(ctx.window.discoveryResult.answer.experiments.length,2);
+assert.equal(ctx.window.discoveryResult.answer.experiments[0].result,'float');
+assert.equal(ctx.window.discoveryResult.answer.experiments[1].result,'share');
+ctx.experimentAnswer=ctx.window.discoveryResult.answer;
+assert(run('discoveryRecordDetail(experimentAnswer,0)').includes('배를 띄워'));
+assert(run('discoveryRecordDetail(experimentAnswer,0)').includes('사과를 나누며'));
+for(const [r,props]of [[0,['umbrella','boat','apple']],[1,['flower','key','star']]])assert.equal(new Set(props.map(p=>run('discoveryEffect('+r+','+JSON.stringify(p)+').kind'))).size,3);
+assert.equal(run('discoveryEffect(0,"unknown")'),null);
+assert.equal(run('discoveryNameSentence("꽃")'),'그림의 이름은 꽃이에요.');
+assert.equal(run('discoveryNameSentence("사과")'),'그림의 이름은 사과예요.');
+
+// Listening comes before seeing the written answer. Replays rotate content by actual completion.
+run('discoveryTask(focusById("en"),0,()=>{},()=>{});');
+assert(root.innerHTML.includes('어떤 색일까요?'));assert(!root.innerHTML.includes('focus-color-sample'));
+const enq=JSON.parse(run('JSON.stringify(focusRound(focusById("en"),3,0))'));
+attr('focus-choice',enq.target[0]);assert(root.innerHTML.includes('<span>'+enq.target[1]+'</span>'));
+const prior=run('focusRound(focusById("ko"),3,0).target[0]');
+run('S.focusRecords.push({age:3,id:"ko",complete:true});');
+assert.notEqual(run('focusRound(focusById("ko"),3,0).target[0]'),prior);
+run('focusHome();');assert.equal(root.querySelectorAll('[data-discovery-topic]').length,5);
+for(const age of [3,4,5])for(const cycle of [0,1,2,3])for(const round of [0,1]){
+ ctx.oldRecords=run('S.focusRecords');
+ run('S.focusRecords=Array.from({length:'+cycle+'},()=>({age:'+age+',id:"num",complete:true}));');
+ const q=JSON.parse(run('JSON.stringify(focusRound(focusById("num"),'+age+','+round+'))'));
+ assert(q.target>=1&&q.target<=q.max);
+ ctx.restoreRecords=ctx.oldRecords;run('S.focusRecords=restoreRecords;');
+}
+ctx.URLSearchParams=URLSearchParams;ctx.location={search:'?play=num'};
+run('privateFilmEntry=false;home();');assert(root.innerHTML.includes('discovery-basket'));assert(!root.innerHTML.includes('focus-movie'));
+console.log('Count boundaries, six creative outcomes, experiment history, listen-first learning, varied replays and direct topic navigation verified.');
 
 // A failed automatic narration never shows the blocking toast; an explicit test
 // still shows its diagnostic, then the short timeout dismisses it.

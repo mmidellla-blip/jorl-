@@ -31,6 +31,7 @@ else for(const [id,film]of Object.entries(data.films)){
  video.textTracks.addEventListener('change',()=>{caption.style.visibility=Array.from(video.textTracks).some(t=>t.mode==='showing')?'hidden':'';});
  video.addEventListener('play',()=>document.querySelectorAll('video').forEach(v=>{if(v!==video)v.pause();}));
  for(const cue of film.cues){const li=document.createElement('li'),button=document.createElement('button'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(cue.start);text.textContent=cue.text;button.type='button';button.append(stamp,text);button.onclick=()=>{video.currentTime=cue.start;video.play().catch(()=>{});};li.append(button);card.querySelector('ol').append(li);}
+ const play=document.createElement('a');play.href='./?play='+encodeURIComponent(id)+'&release=20261226-market1';play.textContent='내가 직접 해 볼래 ↗';play.style.cssText='display:block;margin:0 22px 20px;padding:14px 18px;border-radius:16px;background:#e5eed7;color:#365c44;text-decoration:none;text-align:center;font-size:16px;';card.append(play);
  document.getElementById('films').append(card);
 }
 </script>

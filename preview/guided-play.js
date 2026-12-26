@@ -37,8 +37,9 @@ function focusShell(topic,progress,content,back,cls=''){
 }
 function focusHome(){
  const t=focusToday(),done=focusRecords().some(r=>r.age===S.age&&r.day===today()&&r.complete&&r.id===t.id);
- show('<main class="focus-home"><header class="focus-home-top"><div><small>우리 집 놀이터</small><h1>'+esc(S.name?N()+'네 놀이터':'틈이와 함께 놀아요')+'</h1></div><button id="lock" class="parent-pill" aria-label="어른 코너, 길게 누르기">'+ic(I.lock)+'<span>어른 코너<small>꾹 눌러요</small></span></button></header><section class="focus-home-card" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="focus-home-copy"><small>오늘의 한 가지 · '+t.domain+'</small><h2>'+esc(t.name)+'</h2><p>'+esc(t.cue)+'</p><button id="focusStart" class="focus-main">'+(done?'한 번 더 놀기':'오늘의 놀이 시작')+' '+ic(I.play)+'</button></div><div class="focus-home-friend">'+worldSprite(t.host)+'</div></section><footer class="focus-home-footer"><button id="focusChoose" class="focus-secondary">다른 집중 놀이</button><button id="freeExplore" class="focus-secondary">자유롭게 놀기</button></footer></main>');
+ show('<main class="focus-home"><header class="focus-home-top"><div><small>우리 집 놀이터</small><h1>'+esc(S.name?N()+'네 놀이터':'틈이와 함께 놀아요')+'</h1></div><button id="lock" class="parent-pill" aria-label="어른 코너, 길게 누르기">'+ic(I.lock)+'<span>어른 코너<small>꾹 눌러요</small></span></button></header><section class="focus-home-card" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="focus-home-copy"><small>오늘의 한 가지 · '+t.domain+'</small><h2>'+esc(t.name)+'</h2><p>'+esc(t.cue)+'</p><button id="focusStart" class="focus-main">'+(done?'한 번 더 놀기':'오늘의 놀이 시작')+' '+ic(I.play)+'</button></div><div class="focus-home-friend">'+worldSprite(t.host)+'</div></section>'+(typeof discoveryDock==='function'?discoveryDock(t.id):'')+'<footer class="focus-home-footer"><button id="focusChoose" class="focus-secondary">다른 집중 놀이</button><button id="freeExplore" class="focus-secondary">자유롭게 놀기</button></footer></main>');
  hold($('#lock'),1500,adult);$('#focusStart').onclick=()=>startFocus(t.id,focusHome);$('#focusChoose').onclick=()=>focusIndex(focusHome);$('#freeExplore').onclick=exploreHome;
+ app.querySelectorAll('[data-discovery-topic]').forEach(b=>b.onclick=()=>startFocus(b.dataset.discoveryTopic,focusHome));
 }
 function focusIndex(back=focusHome){
  show('<main class="page focus-index">'+focusHeader('어떤 놀이를 할까요?',0,back)+'<div class="focus-topic-grid">'+FOCUS_TOPICS.map(t=>'<button data-focus-topic="'+t.id+'">'+worldSprite(t.host)+'<span><small>'+t.domain+'</small><b>'+t.name+'</b><span>'+t.cue+'</span></span></button>').join('')+'</div></main>');
@@ -107,7 +108,7 @@ function startFocus(id,back=focusHome,options={}){
   focusShell(t,3,'<div class="focus-result"><div class="focus-result-art">'+worldSprite(t.host)+worldProp('star')+'</div><h2>오늘의 발견!</h2><p>'+esc(t.goal)+'</p><p class="focus-parent-tip">'+esc(t.transfer)+'</p></div><div class="focus-bottom"><button id="focusAgain" class="focus-small">다시 놀기</button><button id="focusFinish" class="focus-main">오늘은 여기까지 '+ic(I.check)+'</button></div>',back);
   $('#focusFinish').onclick=back;$('#focusAgain').onclick=()=>startFocus(id,back);
  }
- function task(){if(t.id==='seq')focusCodeTask(t,round,(answer,tries)=>complete(answer,tries),back);else focusOtherTask(t,round,(answer,tries)=>complete(answer,tries),back);}
+ function task(){if(t.id==='seq')focusCodeTask(t,round,(answer,tries)=>complete(answer,tries),back);else if(typeof discoveryTask==='function')discoveryTask(t,round,(answer,tries)=>complete(answer,tries),back);else focusOtherTask(t,round,(answer,tries)=>complete(answer,tries),back);}
  if(options.skipDemo)task();else focusDemo(t,task,back);
 }
 function focusCodeTask(t,round,done,back){
@@ -126,9 +127,10 @@ function focusCodeTask(t,round,done,back){
 const FOCUS_KO=[['apple','사과'],['boat','배'],['flower','꽃'],['bus','버스'],['ball','공'],['book','책']];
 const FOCUS_COLORS=[['red','Red','빨간색'],['blue','Blue','파란색'],['yellow','Yellow','노란색'],['green','Green','초록색']];
 function focusRound(t,age,round){
- if(t.id==='num')return {target:age-1+round,max:age+round+1};
- if(t.id==='ko'){let i=round+(age-3)*2;return {target:FOCUS_KO[i],options:[FOCUS_KO[i],FOCUS_KO[(i+1)%6],FOCUS_KO[(i+3)%6]]};}
- if(t.id==='en'){let i=(round+age-3)%4;return {target:FOCUS_COLORS[i],options:[FOCUS_COLORS[i],FOCUS_COLORS[(i+1)%4],FOCUS_COLORS[(i+2)%4]]};}
+ const cycle=focusRecords().filter(r=>r.complete&&r.age===age&&r.id===t.id).length;
+ if(t.id==='num')return {target:Math.min(age+1,age-1+round+cycle%2),max:age+round+1};
+ if(t.id==='ko'){let i=(round+(age-3)*2+cycle)%6;return {target:FOCUS_KO[i],options:[FOCUS_KO[i],FOCUS_KO[(i+1)%6],FOCUS_KO[(i+3)%6]]};}
+ if(t.id==='en'){let i=(round+age-3+cycle)%4;return {target:FOCUS_COLORS[i],options:[FOCUS_COLORS[i],FOCUS_COLORS[(i+1)%4],FOCUS_COLORS[(i+2)%4]]};}
  return {props:round===0?['umbrella','boat','apple']:['flower','key','star'],situation:round===0?'둥이가 비를 만났어요. 무엇으로 도와줄까요?':'둥이에게 새로운 선물을 주고 싶어요. 무엇을 골라 볼까요?'};
 }
 function focusOtherTask(t,round,done,back){
@@ -155,6 +157,7 @@ function focusOtherTask(t,round,done,back){
 function focusRecordView(e,back){
  const t=focusById(e.id),r=e.data;
  show('<main class="page day-page">'+labHeader(t.name,t.host)+'<section class="growth-panel"><h2>'+esc(t.goal)+'</h2><p>'+esc(e.summary)+'</p>'+r.answers.map((a,i)=>'<p><strong>단계 '+(i+1)+'</strong> · '+esc(a.commands?a.commands.map(d=>ROBOT_DIR[d][3]).join(' → '):a.count!==undefined?'사과 '+a.count+'개':a.choice?(W(a.choice)?.ko||FOCUS_COLORS.find(x=>x[0]===a.choice)?.[2]||a.choice):'시도')+' · '+r.attempts[i]+'회</p>').join('')+'<p>'+esc(t.transfer)+'</p><p>기록은 조작 결과를 나타내며 아이의 이해나 발달을 판정하지 않아요.</p><button id="focusRecordRetry" class="day-primary">다시 놀이하기</button></section></main>');
+ if(typeof discoveryRecordDetail==='function'&&$('#focusRecordRetry')?.insertAdjacentHTML)$('#focusRecordRetry').insertAdjacentHTML('beforebegin',r.answers.map((a,i)=>discoveryRecordDetail(a,i)).join(''));
  $('#home').onclick=back;$('#hear').onclick=()=>tteumGreeting();$('#focusRecordRetry').onclick=()=>startFocus(t.id,back);
 }
 

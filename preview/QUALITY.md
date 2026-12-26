@@ -1,4 +1,8 @@
-# V7 product preflight — 2026-12-24
+# Product quality notes
+
+2026-12-26 업데이트: 최신 비교와 변경 사항은 [MARKET-COMPARISON.md](MARKET-COMPARISON.md)에 기록합니다. 아래 V7의 내부 점수는 당시 기술 점검의 역사 기록이며, 현재 제품의 상업 품질이나 시중 제품 대비 우위를 의미하지 않습니다. 이번 개정에서는 아이의 직접 조작, 들은 말과 선택의 연결, 선택에 따라 달라지는 결과, 실제 시도 기록을 개선했습니다. 새 상업 품질 점수를 만들지 않습니다.
+
+## V7 product preflight — 2026-12-24
 
 ## Market comparison and design decision
 - [Khan Academy Kids](https://www.khanacademy.org/kids/pricing): 4,000+ activities free to families. Competing by adding repeated worksheet/word-card volume is not a defensible paid proposition.
