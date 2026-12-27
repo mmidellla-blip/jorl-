@@ -55,9 +55,9 @@ const ic = (d, fill) => svg("0 0 24 24", `<path d="${d}" fill="${fill ? "current
 
 /* ================= 저장 ================= */
 const KEY = "hakseupgi-preview-v1";
-const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[], strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
+const DEF = {name:"", age:3, voiceMode:"recorded", voiceRate:1.12, voiceKo:"", voiceEn:"", missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[], writingRecords:[], writingProgress:{}, learningSession:null, learningRecords:[], learningSkills:{}, learningPosition:{}, learningCompleted:{}, learningEvidenceVersion:0, strict:true, done:{}, girl:false, timer:true, open:false, log:[], used:{}, allow:null, prog:{}, stk:[], weak:{}, limit:10, v:0};
 const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} const s = {}; for (const k in DEF) s[k] = o[k] != null ? o[k] : DEF[k]; s.prog = Object.assign({}, o.prog); s.rev = Object.assign({}, o.rev); if (s.v < 2) { s.v = 2; s.used = {}; s.allow = null; } return s; })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
 // Select the applied character recordings once, including devices with an old TTS preference.
 try { if (localStorage.getItem(KEY+'-voice-release') !== '20261226') { S.voiceMode='recorded'; S.voiceRate=1; save(); localStorage.setItem(KEY+'-voice-release','20261226'); } } catch(e) {}
 const N = () => { const name = S.name || "친구", c = name.charCodeAt(name.length - 1); return name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? "이" : ""); };
@@ -750,7 +750,7 @@ function getRecommendation(){
 }
 let privateFilmEntry=false;
 function home(){
- if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);const play=params.get("play");if(["seq","num","ko","en","make"].includes(play)){privateFilmEntry=true;return startFocus(play,focusHome,{skipDemo:true});}if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}const film=params.get("film3d");if(film==="1"||["seq","num","ko","en","make"].includes(film)){privateFilmEntry=true;return startFocus(film==="1"?"seq":film,focusHome);}}
+ if(!privateFilmEntry&&typeof location!=="undefined"){const params=new URLSearchParams(location.search);const write=params.get("write");if(typeof WRITING_GROUPS!=="undefined"&&WRITING_GROUPS.some(g=>g.id===write)){privateFilmEntry=true;const letter=params.get("letter");return letter&&writingGuide(write,letter)?writingLesson(write,letter,()=>writingHome(focusHome,write)):writingHome(focusHome,write);}const play=params.get("play");if(["seq","num","ko","en","make"].includes(play)){privateFilmEntry=true;return startFocus(play,focusHome,{skipDemo:true});}if(params.get("filmTest")==="1"){privateFilmEntry=true;return privateFilmLab(focusHome);}const film=params.get("film3d");if(film==="1"||["seq","num","ko","en","make"].includes(film)){privateFilmEntry=true;return startFocus(film==="1"?"seq":film,focusHome);}}
  return focusHome();
 }
 function exploreHome() {
@@ -842,7 +842,7 @@ function adult() {
   $("#creativityReport").onclick=missionReport;
   $("#projectReport").onclick=projectParentReport;
   $("#studioReport").onclick=studioParentReport;
-  $("#growthDashboard").onclick=growthDashboard;$("#privateFilmLab").onclick=()=>privateFilmLab(adult);
+  $("#growthDashboard").onclick=growthDashboard;if(typeof learningReport==='function'){$("#growthDashboard").insertAdjacentHTML("afterend",'<button class="linkbtn" id="learningParentReport">이야기 단원 · 복습 기록</button>');$("#learningParentReport").onclick=()=>learningReport(adult);}$("#privateFilmLab").onclick=()=>privateFilmLab(adult);
   $("#testKo").onclick=()=>say([["같이 만들어 줄래?",K]],{test:true});
   $("#testEn").onclick=()=>say([["A big ball.",E]]);
   app.querySelectorAll("[data-voice]").forEach(el=>el.onchange=()=>{S[el.dataset.voice]=el.value;save();});
@@ -850,7 +850,7 @@ function adult() {
   app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = ["limit","age","voiceRate"].includes(b.dataset.k) ? +b.dataset.v : b.dataset.k==="voiceMode"?b.dataset.v:b.dataset.v === "true"; save(); adult(); });
   $("#zero").onclick = () => { S.used = {}; S.allow = null; save(); adult(); };
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const s = b.dataset.p; S.prog[s] = Math.max(0, Math.min(SUBJ[s].lessons.length - 1, (S.prog[s] || 0) + (+b.dataset.d))); save(); adult(); });
-  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[]}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
+  hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[], writingRecords:[], writingProgress:{}, learningSession:null, learningRecords:[], learningSkills:{}, learningPosition:{}, learningCompleted:{}, learningEvidenceVersion:0}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
 }
 function voices() {
   const groups = [["한글 낱말", WORDS.map(w => w.ko)], ["수", NAT.slice(1)], ["모음 소리", "아 야 어 여 오 요 우 유 으 이".split(" ")], ["자음 이름", "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".split(" ")],

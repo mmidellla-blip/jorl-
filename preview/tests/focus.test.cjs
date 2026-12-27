@@ -112,3 +112,17 @@ assert.equal(notice.hidden,true);assert.equal(attrs['data-audio-unavailable'],'t
 run('say([["not a recorded utterance",K]],{test:true});');
 assert.equal(notice.hidden,false);drain();assert.equal(notice.hidden,true);
 console.log('Automatic voice failure stays non-blocking; explicit test notices auto-dismiss.');
+
+// First-time controls stay complete, and completion leads straight to another topic.
+run('S.age=3;startFocus("seq",()=>{},{skipDemo:true});');
+assert.deepEqual(root.querySelectorAll('[data-focus-dir]').map(x=>x.dataset.focusDir),['up','left','right','down']);
+for(let round=0;round<2;round++){
+ for(let i=0;i<round+1;i++)attr('focus-dir','right');
+ id('focusCodeRun');drain();
+ assert(root.querySelector('.focus-task-prompt').innerHTML.includes('focus-cheer'));
+ id('focusCodeNext');
+}
+id('focusContinue');
+assert(root.innerHTML.includes('discovery-num'));
+assert(!root.innerHTML.includes('focus-movie'));
+console.log('Four compass directions, success feedback and uninterrupted next-topic entry verified.');

@@ -23,12 +23,13 @@ function discoveryRecordDetail(answer,round){
  const rows=answer.experiments.map(e=>({choice:e.choice,effect:discoveryEffect(round,e.choice)})).filter(e=>e.effect);
  return rows.length?'<div class="discovery-record-comparison"><strong>직접 시험한 기록 '+rows.length+'번</strong><ul>'+rows.map(e=>'<li>'+esc(e.effect.description)+'</li>').join('')+'</ul></div>':'';
 }
-function discoveryTask(t,round,done,back){
- const q=focusRound(t,S.age,round),ordered=q.options?[...q.options.slice(round+1),...q.options.slice(0,round+1)]:null;
- let count=0,selected=null,finished=false,tries=0,experiments=[];
+function discoveryTask(t,round,done,back,options={}){
+ const q=options.question||focusRound(t,S.age,round),ordered=q.options?[...q.options.slice(round+1),...q.options.slice(0,round+1)]:null;
+ let count=discoveryCount(options.count||0,q.max||7),selected=null,finished=false,tries=options.tries||0,experiments=[];
  const speakTarget=()=>t.id==='en'?discoverySpeak(q.target[0],E):t.id==='ko'?discoverySpeak(q.target[1]):say([['사과!',K],[DISCOVERY_COUNTS[q.target],K]],{forceRecorded:true});
  function changeCount(delta){if(finished)return;const next=discoveryCount(count+delta,q.max);if(next===count)return;const focusId=document.activeElement?.id;count=next;render();if(focusId){const target=$('#'+focusId),nextFocus=target&&!target.disabled?target:$('#focusAdd');nextFocus?.focus?.({preventScroll:true});}if(count)discoverySpeak(DISCOVERY_COUNTS[count]);}
  function render(message=''){
+  options.onChange?.({count,selected,tries});
   let scene='',choices='',prompt='',action='';
   if(t.id==='num'){
    prompt='사과를 하나씩 담아 볼까요?';
@@ -52,7 +53,7 @@ function discoveryTask(t,round,done,back){
    action='<button id="focusCheck" class="focus-main" '+(!selected?'disabled':'')+'>내 방법으로 해 보기 '+ic(I.play)+'</button>';
   }
   const hint=message||(t.id==='make'?'하나를 골라 직접 시험해 봐요.':t.id==='en'?'귀 기울여 듣고, 톡 골라요.':t.id==='num'?'담은 사과를 누르면 다시 꺼낼 수 있어요.':'같은 이름을 톡 눌러요.');
-  const navigation=finished?'<button id="focusNext" class="focus-main">'+(round===0?'다음 발견':'발견 완료')+' '+ic(I.next)+'</button>':action;
+  const navigation=finished?'<button id="focusNext" class="focus-main">'+(round===0?'한 번 더 발견하기':'다음 친구 만나기')+' '+ic(I.next)+'</button>':action;
   focusShell(t,2,'<div class="discovery-meta"><span>'+esc(t.domain)+'</span><span>직접 해 보기 '+(round+1)+' / 2</span></div><div class="focus-task discovery-task"><section class="focus-task-stage discovery-stage" style="--discovery-bg:url(assets/world/stage-'+t.stage+'.webp)"><h2>'+esc(prompt)+'</h2><div class="discovery-scene">'+scene+'</div></section><section class="focus-task-controls discovery-controls"><div class="focus-task-prompt" role="status">'+esc(hint)+'</div>'+((t.id==='en'||t.id==='ko'||t.id==='num')?'<button id="focusHear" class="discovery-hear" aria-label="'+(t.id==='en'?'영어 색깔 다시 듣기':'말소리 다시 듣기')+'">'+ic(I.spk)+'<span>다시 듣기</span></button>':'')+'<div class="focus-choices discovery-choices">'+choices+'</div><div class="focus-code-actions">'+(finished&&t.id==='make'?'<button id="focusTryAnother" class="focus-small">다른 방법도</button>':'')+navigation+'</div></section></div>',back,'discovery-play discovery-'+t.id+(finished?' discovery-finished':''));
   if(t.id==='num'){
    $('#focusAdd').onclick=()=>changeCount(1);$('#focusTake').onclick=()=>changeCount(-1);
@@ -64,7 +65,8 @@ function discoveryTask(t,round,done,back){
    if(t.id==='num'&&count!==q.target){render(count<q.target?'지금 '+count+'개예요. 조금 더 담아 볼까요?':'지금 '+count+'개예요. 하나씩 꺼내 볼까요?');return;}
    finished=true;
    if(t.id==='make'){const effect=discoveryEffect(round,selected);experiments.push({choice:selected,result:effect.kind});render('둥이에게 어떤 일이 생겼나요? 다른 방법과 비교해도 좋아요.');}
-   else {render('하나씩 세어 보니, '+q.target+'개가 되었어요.');discoverySpeak(DISCOVERY_COUNTS[count]);}
+   else {render('하나씩 세어 보니, '+q.target+'개가 되었어요.');}
+   focusCelebrate(t,t.id==='make'?'내 생각으로 둥이를 도왔어!':'딱 '+q.target+'개! 하나씩 세어 담았어!',t.id==='num'?[[DISCOVERY_COUNTS[count],K]]:[]);
    $('#focusNext')?.focus?.({preventScroll:true});
   };
   app.querySelectorAll('[data-focus-choice]').forEach(b=>b.onclick=()=>{
@@ -73,7 +75,7 @@ function discoveryTask(t,round,done,back){
    if(t.id==='make'){if(!q.props.includes(value))return;selected=value;render();app.querySelector('[data-focus-choice="'+value+'"]')?.focus?.({preventScroll:true});return;}
    if(!q.options.some(a=>a[0]===value))return;
    selected=value;tries++;
-   if(value===q.target[0]){finished=true;render(t.id==='en'?q.target[1]+' · '+q.target[2]+'을 찾았어요.':discoveryNameSentence(q.target[1]));speakTarget();$('#focusNext')?.focus?.({preventScroll:true});}
+   if(value===q.target[0]){finished=true;render(t.id==='en'?q.target[1]+' · '+q.target[2]+'을 찾았어요.':discoveryNameSentence(q.target[1]));focusCelebrate(t,t.id==='en'?q.target[1]+'! 소리를 듣고 색깔을 찾았어!':q.target[1]+'! 그림과 이름을 연결했어!',[[t.id==='en'?q.target[0]:q.target[1],t.id==='en'?E:K]]);$('#focusNext')?.focus?.({preventScroll:true});}
    else{render(t.id==='en'?'다른 색을 골랐네요. 소리를 다시 들어 볼까요?':'그림을 다시 보고, 이름을 들어 볼까요?');app.querySelector('[data-focus-choice="'+value+'"]')?.focus?.({preventScroll:true});}
   });
   if($('#focusHear'))$('#focusHear').onclick=speakTarget;

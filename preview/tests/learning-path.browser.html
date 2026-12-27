@@ -1,0 +1,62 @@
+﻿<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Story learning browser checks</title>
+<style>html,body{margin:0;height:100%;font:14px system-ui}iframe{display:block;border:0;width:100%;height:100%}#result{position:fixed;top:0;left:0;background:#fff8c7;color:#173d2d;padding:4px;z-index:10}</style>
+<div id="result">RUNNING</div><iframe src="../"></iframe>
+<script>
+const frame=document.querySelector('iframe'),result=document.querySelector('#result'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)){frame.remove();result.textContent='Local browser test only.';}else frame.addEventListener('load',async()=>{try{
+ let w=frame.contentWindow,d=w.document,run=s=>w.eval(s);const check=(v,m)=>{if(!v)throw Error(m)},click=s=>{const b=d.querySelector(s);check(b,'missing '+s);b.click();};
+ async function ready(){await run('Promise.all([DB.open().then(loadVoice),loadAV()])');await d.fonts.ready;run('window.__fast=.001')}
+ async function reload(){await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});w.location.reload();});w=frame.contentWindow;d=w.document;run=s=>w.eval(s);await ready();run('learningHome()');click('#focusStart');}
+ await ready();run('S.strict=false;S.age=3;S.learningSession=null;S.learningSkills={};S.learningRecords=[];S.learningPosition={};learningHome();');
+ check(d.querySelectorAll('[data-learning-chapter]').length===8,'story shelf missing');
+ function chooseTile(letter){const b=[...d.querySelectorAll('[data-learning-tile]')].find(b=>!b.disabled&&b.textContent===letter);check(b,'missing tile '+letter);b.click();}
+ function draw(points){const b=d.querySelector('#writingBoard'),r=b.getBoundingClientRect(),scale=Math.min(r.width,r.height),ox=r.left+(r.width-scale)/2,oy=r.top+(r.height-scale)/2,fire=(type,p)=>b.dispatchEvent(new w.PointerEvent(type,{pointerId:1,pointerType:'pen',isPrimary:true,clientX:ox+p[0]*scale/100,clientY:oy+p[1]*scale/100,bubbles:true,cancelable:true}));fire('pointerdown',points[0]);for(const p of points.slice(1))fire('pointermove',p);fire('pointerup',points.at(-1));}
+ function route({n,board:b}){const q=[[b.start,[]]],seen=new Set([b.start]);while(q.length){const [p,path]=q.shift();if(p===b.goal)return path;for(const [dir,dy,dx] of [['up',-1,0],['right',0,1],['down',1,0],['left',0,-1]]){const y=Math.floor(p/n)+dy,x=p%n+dx,k=y*n+x;if(y<0||y>=n||x<0||x>=n||seen.has(k)||b.blocks.includes(k))continue;seen.add(k);q.push([k,[...path,dir]]);}}throw Error('no route');}
+ async function mission(chapter){
+  const type=run('storyUnit('+chapter+').mission');
+  if(type==='share'){click('#missionCheck');for(let i=0;i<3;i++)click('[data-share-add="'+i+'"]');click('#missionCheck');click('#missionCheck');}
+  if(type==='post'){for(const word of ['cat','dog','hat']){click('[data-post-letter="'+word+'"]');click('[data-post-house="'+word+'"]');}click('#missionNext');}
+  if(type==='shelter'){click('[data-pillar-plus="0"]');click('[data-pillar-plus="0"]');click('[data-pillar-plus="1"]');click('#missionRoof');click('#missionCheck');click('#missionCheck');}
+  if(type==='shadow'){check(d.querySelector('#missionPredict').disabled,'prediction skips exploration');click('[data-sun="left"]');click('[data-sun="right"]');click('#missionPredict');click('[data-shadow-answer="right"]');click('#missionNext');}
+  if(type==='shop'){const order=run('storyOrder()');for(const [word,n] of Object.entries(order))for(let i=0;i<n;i++)click('[data-shop-add="'+word+'"]');click('#missionCheck');click('#missionCheck');}
+  if(type==='route'){for(const dir of route(run('storyRouteBoard()')))click('[data-focus-dir="'+dir+'"]');check(d.querySelector('.robot-token svg'),'dog marker missing');check(d.querySelector('.mission-puddle'),'puddle missing');click('#focusCodeRun');for(let i=0;i<100&&!d.querySelector('#focusCodeNext');i++)await sleep(10);click('#focusCodeNext');}
+  if(type==='sail'){click('#missionLaunch');click('[data-sail-setting="sail:2"]');click('#missionLaunch');click('#missionLaunch');}
+  if(type==='pattern'){for(let r=0;r<2;r++)click('[data-pattern-choice="'+run('storyPatternQuestion('+r+').answer')+'"]');click('#missionNext');}
+ }
+ for(let chapter=0;chapter<8;chapter++){
+  run('learningStart('+chapter+')');const c=run('LEARNING_CHAPTERS['+chapter+']'),plan=run('storyPlan('+chapter+')');
+  check(d.querySelector('.focus-progress').getAttribute('aria-label')==='1 / '+plan.length,'progress denominator wrong');
+  for(const kind of plan){
+   if(kind==='match'){click('[data-learning-choice="'+c.id+'"]');click('#learningNext');}
+   else if(kind==='syllable'){const [initial,vowel]=run('storyUnit('+chapter+').jamo');click('[data-jamo-initial="'+initial+'"]');click('[data-jamo-vowel="'+vowel+'"]');click('#missionCheck');click('#missionCheck');}
+   else if(kind==='letter'){click('[data-case-letter="'+c.word[0]+'"]');click('#missionNext');}
+   else if(kind==='build'){
+    click('#learningCheck');chooseTile(c.word[0]);
+    if(chapter===0){check(run('JSON.parse(localStorage.getItem(KEY)).learningSession.draft.chosen.length')===1,'word draft not stored');await reload();check(d.querySelector('[data-learning-slot="0"]').textContent===c.word[0],'word lost on reload');}
+    for(const letter of c.word.slice(1))chooseTile(letter);click('#learningCheck');click('#learningNext');
+   }else if(kind==='write'){if(chapter===0){for(const stroke of run('writingGuide('+JSON.stringify(c.trace[0])+','+JSON.stringify(c.trace[1])+')'))draw(stroke);check(!d.querySelector('#writingDone').disabled,'trace cannot finish');click('#writingDone');}else click('#learningSkipWrite');}
+   else if(kind==='mission')await mission(chapter);
+   else if(kind==='sentence'){check(d.querySelector('[data-sentence-choice]').disabled,'sentence skips listening');click('#sentenceListen');click('[data-sentence-choice="'+c.id+'"]');click('#missionNext');}
+   else if(kind==='recall'){
+    check(!d.querySelector('.learning-object'),'recall reveals model picture');
+    if(chapter===1)click('#recallHelp');
+    if(chapter===2){const wrong=[...d.querySelectorAll('[data-recall-choice]')].find(b=>b.dataset.recallChoice!==c.id);wrong.click();await reload();check(run('S.learningSession.draft.tries')===1,'recall retry lost on reload');}
+    click('[data-recall-choice="'+c.id+'"]');click('#missionNext');
+   }
+  }
+  check(d.querySelector('.learning-finish'),'story failed '+chapter);check(run('learningRecords()[0].results.length')===plan.length,'wrong result count');
+ }
+ check(run('learningRecords().length')===8,'missing distinct stories');
+ check(run('new Set(learningRecords().map(r=>r.results.find(s=>s.kind==="mission").answer.type)).size')===8,'missions repeat');
+ check(run('S.learningSkills["3:en:cat:recognize"].independentChecks')===0,'help counted independent');
+ check(run('S.learningSkills["3:ko:나무:recognize"].independentChecks')===0,'retry counted independent');
+ check(run('S.learningSkills["3:ko:사과:recognize"].independentChecks')===1,'independent check not recorded');
+ run('adult()');click('#learningParentReport');check(d.querySelector('.learning-skill-list').textContent.includes('혼자 확인과 구분'),'practice evidence not distinguished');
+ click('[data-report-story="7"]');check(d.querySelector('.learning-artifact-ink path'),'parent cannot see actual trace');check(d.querySelector('.learning-artifact-facts').textContent.includes('접시'),'actual mission missing in artifact');
+ run('growthDashboard()');check(run('growthEvents().filter(e=>e.kind==="learning").length')===8,'combined report missing stories');
+ run('window.originalStorageWrite=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error("test quota")};learningStart(0)');check(d.querySelector('#learningStorageStatus').textContent.includes('저장이 되지'),'storage failure hidden');run('Storage.prototype.setItem=window.originalStorageWrite;learningSave()');
+ run('for(const state of Object.values(S.learningSkills))state.due=Date.now()-1;learningStart(2)');check(run('S.learningSession.queue.filter(i=>i.review).length')===2,'due review missing');
+ run('learningHome()');check(d.querySelector('.learning-hero').getBoundingClientRect().width<=d.documentElement.clientWidth,'home overflows');check(d.querySelector('#focusStart').getBoundingClientRect().height>=44,'touch target too small');check(!d.querySelector('.learning-home').textContent.includes('undefined'),'missing labels');
+ result.textContent='PASS: eight distinct missions, Korean composition, English case and sentences, unprompted checks, real reload recovery, truthful parent evidence, responsive layout';
+ }catch(e){result.textContent='FAIL: '+e.message;console.error(e);}}, {once:true});
+</script></html>

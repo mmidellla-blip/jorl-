@@ -1,0 +1,34 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Handwriting browser checks</title>
+<style>html,body{margin:0;height:100%;font:14px system-ui}iframe{display:block;border:0;width:100%;height:100%}#result{position:fixed;top:0;left:0;background:#fff8c7;color:#173d2d;padding:4px;z-index:10}</style>
+<div id="result">RUNNING</div><iframe src="../?write=en-upper&amp;letter=A"></iframe>
+<script>
+const frame=document.querySelector('iframe'),result=document.querySelector('#result');
+if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)){frame.remove();result.textContent='Local browser test only.';}else frame.onload=()=>setTimeout(async()=>{try{
+ const w=frame.contentWindow,d=w.document,run=s=>w.eval(s),check=(v,m)=>{if(!v)throw Error(m)};
+ await run('Promise.all([DB.open().then(loadVoice),loadAV()])');
+ run('S.strict=false;S.writingRecords=[];S.writingProgress={};');
+ const draw=points=>{const b=d.querySelector('#writingBoard'),r=b.getBoundingClientRect(),scale=Math.min(r.width,r.height),ox=r.left+(r.width-scale)/2,oy=r.top+(r.height-scale)/2;
+  const fire=(type,p)=>b.dispatchEvent(new w.PointerEvent(type,{pointerId:1,pointerType:'pen',isPrimary:true,clientX:ox+p[0]*scale/100,clientY:oy+p[1]*scale/100,bubbles:true,cancelable:true}));fire('pointerdown',points[0]);points.slice(1).forEach(p=>fire('pointermove',p));fire('pointerup',points.at(-1));};
+ if(!d.querySelector('#writingBoard'))run('home()');
+ check(d.querySelector('#writingBoard'),'direct writing URL did not render');
+ check(d.querySelector('#writingDone').disabled,'blank drawing can complete');draw([[90,90],[10,90]]);check(d.querySelector('#writingDone').disabled,'off-path drawing completes');
+ for(const stroke of run('WRITING_UPPER.A'))draw(stroke);
+ check(!d.querySelector('#writingDone').disabled,'actual browser cannot complete A');d.querySelector('#writingDone').click();
+ check(run('writingRecords().length')===1,'record not saved');check(d.querySelector('.writing-artifact path'),'ink not visible in artifact');
+ check(run('JSON.parse(localStorage.getItem(KEY)).writingRecords[0].letter')==='A','record not persisted locally');
+ check(run('growthEvents().some(e=>e.kind==="writing"&&e.data.letter==="A")'),'parent record missing');
+ run('growthDashboard()');d.querySelector('[data-growth="0"]').click();check(d.querySelector('.writing-artifact path'),'parent cannot view saved writing');
+ run('writingHome(focusHome,"en-upper")');check(d.querySelectorAll('[data-writing-letter]').length===26,'uppercase library missing letters');
+ d.querySelector('[data-writing-group="en-lower"]').click();check(d.querySelectorAll('[data-writing-letter]').length===26,'lowercase library missing letters');
+ run('S.focusRecords=[{id:"seq",age:S.age,day:today(),complete:true}];focusHome();');check(d.querySelector('#openWriting'),'home writing entry missing');check(run('focusToday().id')==='num','home repeats finished topic');
+ d.querySelector('#openWriting').click();check(d.querySelector('.writing-library'),'home entry broken');
+ run('startFocus("ko",focusHome,{skipDemo:true})');
+ for(let round=0;round<2;round++){const target=run('focusRound(focusById("ko"),S.age,'+round+').target[0]');d.querySelector('[data-focus-choice="'+target+'"]').click();d.querySelector('#focusNext').click();}
+ check(d.querySelector('#focusWrite'),'literacy-to-writing entry missing');d.querySelector('#focusWrite').click();check(d.querySelector('#writingBoard'),'literacy-to-writing route broken');
+ run('writingLesson("en-upper","A",focusHome)');
+ const b=d.querySelector('#writingBoard'),done=d.querySelector('#writingDone'),r=b.getBoundingClientRect(),dr=done.getBoundingClientRect();
+ check(r.width>=200&&r.height>=200,'writing board too small');check(dr.width>=44&&dr.height>=44,'completion target too small');
+ check(w.getComputedStyle(d.querySelector('#app')).touchAction==='pan-y','parent blocks touch scrolling');
+ result.textContent='PASS: pointer tracing, completion, local persistence, parent artifact, 52 English letters, next-topic home, literacy-to-writing route, touch targets';
+ }catch(e){result.textContent='FAIL: '+e.message;console.error(e);}},1000);
+</script></html>

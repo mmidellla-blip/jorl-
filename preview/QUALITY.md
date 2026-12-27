@@ -1,6 +1,6 @@
 # Product quality notes
 
-2026-12-26 업데이트: 최신 비교와 변경 사항은 [MARKET-COMPARISON.md](MARKET-COMPARISON.md)에 기록합니다. 아래 V7의 내부 점수는 당시 기술 점검의 역사 기록이며, 현재 제품의 상업 품질이나 시중 제품 대비 우위를 의미하지 않습니다. 이번 개정에서는 아이의 직접 조작, 들은 말과 선택의 연결, 선택에 따라 달라지는 결과, 실제 시도 기록을 개선했습니다. 새 상업 품질 점수를 만들지 않습니다.
+2026-12-27 업데이트: 기존 내부 점수표는 폐기했습니다. 최신 비교·쓰기 개선·검증 범위·남은 출시 조건은 [COMMERCIAL-REVIEW.md](COMMERCIAL-REVIEW.md)에 정리합니다. 아래 내용은 과거 구현 기록이며 상업 품질의 증명이 아닙니다.
 
 ## V7 product preflight — 2026-12-24
 
@@ -12,19 +12,11 @@
 
 V7 makes **12 genuinely different play projects** the main entry point. Each has its own scene art, concrete manipulation, local result, reflection and offline transfer. Previous 144 activities remain as supplementary practice; intentional repetition for language reinforcement is not counted as novel content. These are design comparisons, not an efficacy ranking or a claim of actual competitive superiority.
 
-## Internal release gate (92/100)
-This is explicitly an **internal product-design and technical preflight**, not a standardized educational assessment, child-tested score or purchase-intent measurement. Threshold: >90. Inspect the recorded tests in `tests/`.
+## 출시 판단 기준 개정 — 2026-12-27
 
-| Area | Points | Evidence |
-|---|---:|---|
-| Content variety | 25/25 | 12 distinct interactive mechanics; 12 unique visually inspected chapter scenes; every project repeated at the same age with a different actual result. |
-| Learning structure | 20/20 | 36 age-labelled project completion paths (12 × ages 3,4,5) exercised; all include age-appropriate opening choices/constraints, reflection, offline extension; no creativity score presented to children. |
-| Interaction experience | 17/20 | 48 simulated interaction-and-result trials; six invalid/incomplete interactions fail safely; child-controlled play/exit/reset; responsive layout and large touch controls implemented. 3 points withheld for physical device observation. |
-| Parent product value | 13/15 | Visual result gallery, actual project observations and per-age project record, parent report and local JSON export path. 2 withheld because real-device export had not been directly verified. |
-| Reliability and assets | 17/20 | All 144 existing learning factories generate without error; nine previous activity types preserved; JS syntax passes; 13 chapter/gallery WebP assets verified (~812 KiB). Existing recorded audio clips reused for relevant short guidance. 3 withheld because full natural narration and actual iPhone audio quality are unverified. |
-| **Total** | **92/100** | Preflight passes. |
+이전에 사용한 내부 숫자 점수와 통과 기준은 폐기합니다. 기술 검사 결과만으로 상업화 준비도를 점수화할 근거가 없으며, 조엘의 실제 사용에서도 흐름·가독성·활동 연결의 문제가 관찰됐습니다.
 
-Tests: `node preview/tests/journey.test.cjs`; `node preview/tests/legacy.test.cjs`. The interaction double runs actual game functions and DOM event callbacks, not a real browser or child. Visual art reviewed independently. The test suite does not prove product-market fit, developmental efficacy, or household willingness to pay.
+최신 비교 근거, 직접 쓰기 구현, 검사 범위와 출시 전에 남은 조건은 [COMMERCIAL-REVIEW.md](COMMERCIAL-REVIEW.md)에 정리합니다. 유료 출시 준비가 끝났다고 평가하지 않습니다.
 
 ## Explicit remaining validation
 Actual iPhone Safari/in-app browser audio and touch; child-directed navigation without caregiver support; delayed retention; repeat play over several days; willingness to pay, consented parent interviews and privacy review prior to paid commercial launch. Existing recordings are used for relevant short English/Korean cues; unrecorded full sentences may depend on the browser's existing speech facility. No unrelated ad trackers, billing or collection of children’s information has been added.

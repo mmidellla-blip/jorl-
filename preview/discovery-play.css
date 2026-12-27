@@ -71,3 +71,32 @@
 @media(max-height:570px) and (orientation:landscape){.discovery-play{gap:6px;padding:8px 12px}.discovery-meta{font-size:11px}.discovery-controls{gap:10px;padding:13px}.discovery-stage{padding:10px}.discovery-stage h2{font-size:18px}.discovery-hear{min-height:41px;padding:7px 16px;font-size:14px}.discovery-choices .focus-choice{min-height:70px;max-width:120px}.discovery-choices .focus-choice img{height:62px}.discovery-controls .focus-task-prompt{font-size:14px;min-height:1.5em}.discovery-supply{flex-direction:row;width:150px;gap:7px;padding:6px 10px}.discovery-supply img{width:48px;height:48px}.discovery-supply span{font-size:13px}.discovery-goal{padding:4px 18px}.discovery-goal strong{font-size:35px}.discovery-goal>span{font-size:13px}.discovery-basket{min-height:80px;padding:5px 14px 17px}.discovery-fruit{min-height:36px;max-height:55px}.discovery-current{font-size:14px}.discovery-current b{font-size:19px}.discovery-word>span{min-height:49px;min-width:48px;font-size:27px;padding:4px 10px}.discovery-listen-mark{width:42px;height:42px}.discovery-listen-mark svg{width:22px;height:22px}.discovery-outcome{font-size:12px;min-height:35px}.discovery-outcome strong{font-size:15px}.discovery-story{min-height:80px}.discovery-play .focus-code-actions{min-height:41px}}
 @media(max-height:570px){.discovery-dock{gap:7px}.discovery-dock button{min-height:57px;border-radius:14px;padding:4px;font-size:12px}.discovery-dock img{height:29px;width:45px}}
 @media(prefers-reduced-motion:reduce){.discovery-play *,.discovery-play *:before,.discovery-play *:after{animation:none!important;transition:none!important}}
+
+/* Consistent compass controls and readable feedback across small screens. */
+.focus-dir-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.focus-dir-grid [data-focus-dir="up"]{grid-column:2;grid-row:1}
+.focus-dir-grid [data-focus-dir="left"]{grid-column:1;grid-row:2}
+.focus-dir-grid [data-focus-dir="right"]{grid-column:3;grid-row:2}
+.focus-dir-grid [data-focus-dir="down"]{grid-column:2;grid-row:3}
+.focus-dir-grid button{min-height:54px;padding:7px;color:#244b3c;background:#fffdf5}
+.focus-dir-grid .clear-arrow{width:30px;height:30px}
+.focus-cheer{display:block;border:2px solid #b39438;border-radius:18px;padding:12px;background:#fff4bd;color:#294b30;font-weight:800;line-height:1.5}
+.focus-cheer>span{color:#946100;display:inline-block;animation:focus-star .65s ease-out}
+.focus-celebrating{box-shadow:inset 0 0 0 4px #e1bf55;animation:focus-glow .7s ease-out}
+@keyframes focus-star{0%{transform:scale(.4) rotate(-30deg)}60%{transform:scale(1.5) rotate(15deg)}100%{transform:scale(1)}}
+@keyframes focus-glow{50%{background-color:#fff0b0}}
+.focus-home-copy{background:#fff8e9ed;border-radius:24px}
+.focus-page .focus-task-prompt,.discovery-meta,.focus-parent-tip{color:#345442}
+.focus-page .movie-caption{background:#fffaf0;color:#244235;line-height:1.5;padding:14px;border-radius:16px;white-space:normal;overflow:visible}
+.focus-bottom{flex-wrap:wrap;flex-shrink:0}
+.focus-page .focus-task-controls{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+@media(max-height:700px),(max-width:600px){
+ #app:has(.focus-page),#app:has(.focus-home){touch-action:pan-y}
+ .focus-page,.focus-home{overflow-y:auto;touch-action:pan-y}
+ .focus-top{position:relative;flex-shrink:0}
+ .focus-page .focus-task{flex-shrink:0;min-height:460px}
+ .focus-page .focus-task-stage{min-height:230px}
+ .focus-page .focus-task-controls{overflow:visible}
+ .focus-home-card{flex-shrink:0;min-height:360px}
+}
+@media(prefers-reduced-motion:reduce){.focus-cheer>span,.focus-celebrating{animation:none}}

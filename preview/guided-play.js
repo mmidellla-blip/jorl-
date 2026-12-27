@@ -12,7 +12,7 @@ function focusById(id){return FOCUS_TOPICS.find(x=>x.id===id)||FOCUS_TOPICS[0];}
 function focusRecords(){return Array.isArray(S.focusRecords)?S.focusRecords:[];}
 function focusToday(age=S.age,day=today(),records=focusRecords()){
  const rs=records.filter(r=>r.age===age&&r.complete),latest=rs.find(r=>r.day===day);
- if(latest)return focusById(latest.id);
+ if(latest)return FOCUS_TOPICS[(FOCUS_TOPICS.findIndex(t=>t.id===latest.id)+1)%FOCUS_TOPICS.length];
  const used=new Set(rs.map(r=>r.day)),index=used.size%FOCUS_TOPICS.length;return FOCUS_TOPICS[index];
 }
 function focusBoard(age,round){
@@ -28,16 +28,27 @@ function markDirectionPreview(board,route,failure=-1,selector='[data-robot-cell]
    if(step>0)el.setAttribute('data-preview-step',String(step));else if(el.removeAttribute)el.removeAttribute('data-preview-step');
  });
 }
-function focusHeader(text,progress,back){
- return '<header class="focus-top"><button id="focusBack" class="focus-back" aria-label="뒤로 가기">'+ic(I.back)+'</button><div><small>한 가지 집중 놀이</small><strong>'+esc(text)+'</strong></div><div class="focus-progress" aria-label="'+progress+' / 3">'+[1,2,3].map(i=>'<i class="'+(i<=progress?'on':'')+'"></i>').join('')+'</div></header>';
+function focusHeader(text,progress,back,total=3){
+ return '<header class="focus-top"><button id="focusBack" class="focus-back" aria-label="뒤로 가기">'+ic(I.back)+'</button><div><small>친구와 함께 발견해요</small><strong>'+esc(text)+'</strong></div><div class="focus-progress" aria-label="'+progress+' / '+total+'">'+Array.from({length:total},(_,i)=>'<i class="'+(i<progress?'on':'')+'"></i>').join('')+'</div></header>';
 }
 function focusShell(topic,progress,content,back,cls=''){
- show('<main class="focus-page '+cls+'" style="--focus-color:'+FRIEND_CAST[topic.host].color+'">'+focusHeader(topic.name,progress,back)+content+'</main>',true);
+ if(typeof learningRibbon==='function')content=learningRibbon()+content;
+ const header=typeof learningActivityHeader==='function'?learningActivityHeader(topic):null;
+ show('<main class="focus-page '+cls+'" style="--focus-color:'+FRIEND_CAST[topic.host].color+'">'+(header||focusHeader(topic.name,progress,back))+content+'</main>',true);
  $('#focusBack').onclick=back;
+ if(typeof learningBindCue==='function')learningBindCue();
 }
 function focusHome(){
+ if(typeof learningHome==='function')return learningHome();
  const t=focusToday(),done=focusRecords().some(r=>r.age===S.age&&r.day===today()&&r.complete&&r.id===t.id);
  show('<main class="focus-home"><header class="focus-home-top"><div><small>우리 집 놀이터</small><h1>'+esc(S.name?N()+'네 놀이터':'틈이와 함께 놀아요')+'</h1></div><button id="lock" class="parent-pill" aria-label="어른 코너, 길게 누르기">'+ic(I.lock)+'<span>어른 코너<small>꾹 눌러요</small></span></button></header><section class="focus-home-card" style="--focus-bg:url(assets/world/stage-'+t.stage+'.webp)"><div class="focus-home-copy"><small>오늘의 한 가지 · '+t.domain+'</small><h2>'+esc(t.name)+'</h2><p>'+esc(t.cue)+'</p><button id="focusStart" class="focus-main">'+(done?'한 번 더 놀기':'오늘의 놀이 시작')+' '+ic(I.play)+'</button></div><div class="focus-home-friend">'+worldSprite(t.host)+'</div></section>'+(typeof discoveryDock==='function'?discoveryDock(t.id):'')+'<footer class="focus-home-footer"><button id="focusChoose" class="focus-secondary">다른 집중 놀이</button><button id="freeExplore" class="focus-secondary">자유롭게 놀기</button></footer></main>');
+ if(typeof writingHome==='function'){
+  const completed=new Set(focusRecords().filter(r=>r.age===S.age&&r.day===today()&&r.complete).map(r=>r.id));
+  const footer=$('.focus-home-footer');
+  footer.insertAdjacentHTML('beforebegin','<div class="focus-route" aria-label="오늘 이어지는 놀이">'+FOCUS_TOPICS.map(topic=>'<span class="'+(completed.has(topic.id)?'done ':'')+(topic.id===t.id?'current':'')+'">'+(completed.has(topic.id)?'✓ ':'')+esc(topic.domain)+'</span>').join('')+'</div><button id="openWriting" class="writing-entry">'+ic(I.next)+' 한글 · ABC 직접 써보기</button>');
+  $('#openWriting').onclick=()=>writingHome(focusHome);
+  if(completed.size)$('#focusStart').textContent='다음 친구와 모험 이어가기';
+ }
  hold($('#lock'),1500,adult);$('#focusStart').onclick=()=>startFocus(t.id,focusHome);$('#focusChoose').onclick=()=>focusIndex(focusHome);$('#freeExplore').onclick=exploreHome;
  app.querySelectorAll('[data-discovery-topic]').forEach(b=>b.onclick=()=>startFocus(b.dataset.discoveryTopic,focusHome));
 }
@@ -98,6 +109,12 @@ function focusDemo(t,next,back){
  if(video&&typeof video.play==='function'){video.ontimeupdate=video.onseeked=update;video.onended=()=>{update();replay.textContent='다시 보기';};video.onerror=switchFallback;video.onplaying=()=>{clear();update();replay.textContent='다시 보기';};}
  replay.onclick=play;$('#demoNext').onclick=next;cleanup.push(()=>{closed=true;clear();stopSpeech();if(video){video.ontimeupdate=video.onseeked=video.onended=video.onerror=video.onplaying=null;try{video.pause?.();}catch(e){}}});play();
 }
+function focusCelebrate(t,message,spoken=[]){
+ const panel=$('.focus-task-prompt');
+ if(panel)panel.innerHTML='<span class="focus-cheer" role="status"><span aria-hidden="true">★</span> '+esc(message)+'</span>';
+ const stage=$('.focus-task-stage');if(stage)stage.classList.add('focus-celebrating');
+ say([['우와, 정말 잘했어!',K],...spoken],{forceRecorded:true});
+}
 function startFocus(id,back=focusHome,options={}){
  if(S.strict&&overTime()){bye();return;}
  const t=focusById(id),attempts=[0,0],answers=[];let round=0,viewStart=Date.now();
@@ -106,21 +123,34 @@ function startFocus(id,back=focusHome,options={}){
   const record={id:t.id,age:S.age,day:today(),time:Date.now(),complete:true,answers,attempts,elapsed:Math.round((Date.now()-viewStart)/1000)};
   S.focusRecords=[record,...focusRecords()].slice(0,180);save();log(t.id,t.name+' 집중 놀이 2단계 완료 · 시도 '+attempts.reduce((a,b)=>a+b,0)+'회');
   focusShell(t,3,'<div class="focus-result"><div class="focus-result-art">'+worldSprite(t.host)+worldProp('star')+'</div><h2>오늘의 발견!</h2><p>'+esc(t.goal)+'</p><p class="focus-parent-tip">'+esc(t.transfer)+'</p></div><div class="focus-bottom"><button id="focusAgain" class="focus-small">다시 놀기</button><button id="focusFinish" class="focus-main">오늘은 여기까지 '+ic(I.check)+'</button></div>',back);
-  $('#focusFinish').onclick=back;$('#focusAgain').onclick=()=>startFocus(id,back);
+  const next=FOCUS_TOPICS[(FOCUS_TOPICS.findIndex(x=>x.id===t.id)+1)%FOCUS_TOPICS.length];
+  $('.focus-result h2').textContent='멋져요! 다음 친구에게 가 볼까요?';
+  $('.focus-bottom').innerHTML='<button id="focusFinish" class="focus-small">오늘은 여기까지</button><button id="focusAgain" class="focus-small">다시 놀기</button><button id="focusContinue" class="focus-main">'+esc(next.name)+' 이어서 '+ic(I.next)+'</button>';
+  $('#focusFinish').onclick=back;$('#focusAgain').onclick=()=>startFocus(id,back,{skipDemo:true});
+  $('#focusContinue').onclick=()=>startFocus(next.id,back,{skipDemo:true});
+  if((t.id==='ko'||t.id==='en')&&typeof writingHome==='function'){
+   const target=answers[answers.length-1]?.target||'',word=t.id==='en'?FOCUS_COLORS.find(c=>c[0]===target)?.[1]:FOCUS_KO.find(c=>c[0]===target)?.[1];
+   const initial=t.id==='en'?word?.[0]:({apple:'ㅅ',boat:'ㅂ',flower:'ㅗ',bus:'ㅂ',ball:'ㄱ',book:'ㅊ'})[target];
+   const group=t.id==='en'?'en-upper':'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.includes(initial)?'ko-vowel':'ko-consonant',letter=initial||writingRecommended(group);
+   $('.focus-result').insertAdjacentHTML('beforeend','<div class="writing-result-entry"><p>'+esc(t.id==='en'?word+'의 첫 글자 '+letter+'도 써볼까요?':word+'에서 만난 '+letter+' 모양을 써볼까요?')+'</p><button id="focusWrite" class="focus-main">'+esc(letter)+' 직접 써보기 '+ic(I.next)+'</button></div>');
+   $('#focusWrite').onclick=()=>writingLesson(group,letter,back,()=>startFocus(next.id,back,{skipDemo:true}));
+  }
  }
  function task(){if(t.id==='seq')focusCodeTask(t,round,(answer,tries)=>complete(answer,tries),back);else if(typeof discoveryTask==='function')discoveryTask(t,round,(answer,tries)=>complete(answer,tries),back);else focusOtherTask(t,round,(answer,tries)=>complete(answer,tries),back);}
  if(options.skipDemo)task();else focusDemo(t,task,back);
 }
-function focusCodeTask(t,round,done,back){
- const setup=focusBoard(S.age,round),n=setup.n,b=setup.board;let cmds=[],tries=0,running=false,finished=false,token=0;
+function focusCodeTask(t,round,done,back,options={}){
+ const setup=options.setup||focusBoard(S.age,round),n=setup.n,b=setup.board;let cmds=[...(options.commands||[])],tries=options.tries||0,running=false,finished=false,token=0;
  function render(message='화살표를 골라 별까지 가 보세요.'){
   const sim=robotSim(n,b,cmds),at=b.start;
-  focusShell(t,2,'<div class="focus-task"><section class="focus-task-stage"><h2>'+esc(round===0?'별까지 한 칸!':'이번에는 조금 더 멀리!')+'</h2>'+robotArt(n,b,[at],at,[]).replace(/<span class="robot-house">.*?<\/span>/,'<span class="robot-house">'+worldProp('star')+'</span>')+'</section><section class="focus-task-controls"><div class="focus-task-prompt">'+esc(message)+'</div><div class="focus-code-strip">'+(cmds.length?cmds.map((d,i)=>'<button data-focus-remove="'+i+'" aria-label="'+(i+1)+'번째 화살표 지우기">'+focusGlyph(d)+'</button>').join(''):'<span>화살표를 고르면 길이 나타나요.</span>')+'</div><div class="focus-dir-grid">'+(round===0&&S.age===3?['up','right']:['up','right','down','left']).map(d=>'<button data-focus-dir="'+d+'" aria-label="'+ROBOT_DIR[d][3]+'">'+focusGlyph(d)+'</button>').join('')+'</div><div class="focus-code-actions"><button id="focusUndo" class="focus-small">한 칸 지우기</button><button id="focusCodeRun" class="focus-main" '+(!cmds.length?'disabled':'')+'>움직여 봐요 '+ic(I.play)+'</button></div></section></div>',()=>{token++;back();},'focus-code-page');
-  markDirectionPreview($('.robot-board'),sim.route,sim.failure);
+  focusShell(t,2,'<div class="focus-task"><section class="focus-task-stage"><h2>'+esc(round===0?'별까지 한 칸!':'이번에는 조금 더 멀리!')+'</h2>'+robotArt(n,b,[at],at,[]).replace(/<span class="robot-house">.*?<\/span>/,'<span class="robot-house">'+worldProp('star')+'</span>')+'</section><section class="focus-task-controls"><div class="focus-task-prompt">'+esc(message)+'</div><div class="focus-code-strip">'+(cmds.length?cmds.map((d,i)=>'<button data-focus-remove="'+i+'" aria-label="'+(i+1)+'번째 화살표 지우기">'+focusGlyph(d)+'</button>').join(''):'<span>화살표를 고르면 길이 나타나요.</span>')+'</div><div class="focus-dir-grid">'+['up','left','right','down'].map(d=>'<button data-focus-dir="'+d+'" aria-label="'+ROBOT_DIR[d][3]+'">'+focusGlyph(d)+'</button>').join('')+'</div><div class="focus-code-actions"><button id="focusUndo" class="focus-small">한 칸 지우기</button><button id="focusCodeRun" class="focus-main" '+(!cmds.length?'disabled':'')+'>움직여 봐요 '+ic(I.play)+'</button></div></section></div>',()=>{token++;back();},'focus-code-page');
+  if(options.token)$('.robot-token').innerHTML=options.token;if(options.title)$('.focus-task-stage h2').textContent=options.title;
+  if(options.water)app.querySelectorAll('.robot-cell.block').forEach(el=>{el.classList.add('mission-puddle');el.setAttribute('aria-label','피해야 할 물웅덩이');});
+  markDirectionPreview($('.robot-board'),sim.route,sim.failure);options.onChange?.([...cmds],tries);
   app.querySelectorAll('[data-focus-dir]').forEach(btn=>btn.onclick=()=>{if(running||finished||cmds.length>=10)return;cmds.push(btn.dataset.focusDir);render(robotSim(n,b,cmds).failure>=0?'길 밖으로 나가요. 마지막 화살표를 바꿔 볼까요?':'초록색 길을 확인해요.');});
   app.querySelectorAll('[data-focus-remove]').forEach(btn=>btn.onclick=()=>{if(!running&&!finished){cmds.splice(+btn.dataset.focusRemove,1);render();}});
   $('#focusUndo').onclick=()=>{if(!running&&!finished){cmds.pop();render();}};
-  $('#focusCodeRun').onclick=()=>{if(running||finished||!cmds.length)return;tries++;running=true;const v=++token,result=robotSim(n,b,cmds);let i=0;app.querySelectorAll('.focus-task-controls button').forEach(x=>x.disabled=true);const marker=$('.robot-token'),msg=$('.focus-task-prompt');msg.textContent='잇이가 길을 따라가요.';const tick=()=>{if(v!==token||!marker.isConnected)return;if(i<result.route.length-1){const p=result.route[++i];marker.style.setProperty('--x',((p%n+.5)/n*100)+'%');marker.style.setProperty('--y',((Math.floor(p/n)+.5)/n*100)+'%');after(650,tick);return;}running=false;if(result.success){finished=true;msg.textContent='별에 도착했어요!';$('.focus-code-actions').innerHTML='<button id="focusCodeNext" class="focus-main">'+(round===0?'다음 길':'발견 완료')+' '+ic(I.next)+'</button>';$('#focusCodeNext').onclick=()=>done({commands:[...cmds],round},tries);}else{after(600,()=>render(result.failure>=0?'길 밖으로 나갔어요. 화살표를 고쳐 봐요.':'별까지 아직 남았어요. 길을 이어 볼까요?'));}};tick();};
+  $('#focusCodeRun').onclick=()=>{if(running||finished||!cmds.length)return;tries++;options.onChange?.([...cmds],tries);running=true;const v=++token,result=robotSim(n,b,cmds);let i=0;app.querySelectorAll('.focus-task-controls button').forEach(x=>x.disabled=true);const marker=$('.robot-token'),msg=$('.focus-task-prompt');msg.textContent=(options.mover||'잇이')+'가 길을 따라가요.';const tick=()=>{if(v!==token||!marker.isConnected)return;if(i<result.route.length-1){const p=result.route[++i];marker.style.setProperty('--x',((p%n+.5)/n*100)+'%');marker.style.setProperty('--y',((Math.floor(p/n)+.5)/n*100)+'%');after(650,tick);return;}running=false;if(result.success){finished=true;msg.textContent='내가 만든 길로 별에 도착했어!';focusCelebrate(t,'내가 만든 길로 별에 도착했어!');$('.focus-code-actions').innerHTML='<button id="focusCodeNext" class="focus-main">'+(round===0?'조금 더 긴 길로 가기':'다음 친구 만나기')+' '+ic(I.next)+'</button>';$('#focusCodeNext').onclick=()=>done({commands:[...cmds],round},tries);if(typeof learningBindCue==='function')learningBindCue();}else{after(600,()=>render(result.failure>=0?'길 밖으로 나갔어요. 화살표를 고쳐 봐요.':'별까지 아직 남았어요. 길을 이어 볼까요?'));}};tick();};
  }
  render();
 }
