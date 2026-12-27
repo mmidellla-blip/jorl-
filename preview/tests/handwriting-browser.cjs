@@ -16,8 +16,8 @@ server.listen(0,'127.0.0.1',async()=>{
   let id=0;const requests=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&requests.has(m.id)){const {resolve,reject}=requests.get(m.id);requests.delete(m.id);m.error?reject(Error(m.error.message)):resolve(m.result);}};
   const call=(method,params={})=>new Promise((resolve,reject)=>{requests.set(++id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
   await call('Emulation.setDeviceMetricsOverride',{width:phone?430:1180,height:phone?932:820,deviceScaleFactor:1,mobile:phone});
-  const story=process.argv.includes('--story');
-  await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/preview/tests/'+(story?'learning-path.browser.html':'handwriting.browser.html')});
+  const story=process.argv.includes('--story'),course=process.argv.includes('--course');
+  await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/preview/tests/'+(course?'subject-curriculum.browser.html':story?'learning-path.browser.html':'handwriting.browser.html')});
   let result='';for(let i=0;i<150;i++){await pause(100);const r=await call('Runtime.evaluate',{expression:'document.querySelector("#result")?.textContent',returnByValue:true});result=r.result?.value||'';if(/^(PASS|FAIL):/.test(result))break;}
   console.log(result||'No browser result');if(!result.startsWith('PASS:'))process.exitCode=1;
   await call('Runtime.evaluate',{expression:'document.querySelector("#result").style.display="none"'});
@@ -25,6 +25,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const missionArg=process.argv.find(arg=>/^--mission=[0-7]$/.test(arg)),mission=missionArg?Number(missionArg.split('=')[1]):null;
   if(story&&mission!==null)await call('Runtime.evaluate',{expression:'document.querySelector("iframe").contentWindow.eval('+JSON.stringify('S.learningSkills={};learningStart('+mission+');const session=S.learningSession;session.position=session.queue.findIndex(item=>item.kind==="mission");session.results=learningRecords().find(r=>r.chapter==='+mission+').results.slice(0,session.position);session.draft=null;learningRun(session)')+')'});
   if(story&&process.argv.includes('--check'))await call('Runtime.evaluate',{expression:'document.querySelector("iframe").contentWindow.eval("S.learningSkills={};learningStart(0);const checkSession=S.learningSession;checkSession.position=checkSession.queue.length-1;checkSession.results=learningRecords().find(r=>r.chapter===0).results.slice(0,checkSession.position);checkSession.draft=null;learningRun(checkSession)")'});
-  const screenshot=await call('Page.captureScreenshot',{format:'png'}),file=path.join(out,(story?'story-':'')+(mission!==null?'mission-'+mission+'-':process.argv.includes('--check')?'check-':process.argv.includes('--task')?'task-':'')+(phone?'phone.png':'tablet.png'));fs.writeFileSync(file,Buffer.from(screenshot.data,'base64'));console.log('Screenshot: '+file);
+  const trackArg=process.argv.find(arg=>/^--track=(ko|en|num|seq)$/.test(arg));if(course&&trackArg)await call('Runtime.evaluate',{expression:'document.querySelector("iframe").contentWindow.eval('+JSON.stringify('courseHome('+JSON.stringify(trackArg.split('=')[1])+')')+')'});
+  const screenshot=await call('Page.captureScreenshot',{format:'png'}),file=path.join(out,(course?'course-':'')+(trackArg?trackArg.split('=')[1]+'-':'')+(story?'story-':'')+(mission!==null?'mission-'+mission+'-':process.argv.includes('--check')?'check-':process.argv.includes('--task')?'task-':'')+(phone?'phone.png':'tablet.png'));fs.writeFileSync(file,Buffer.from(screenshot.data,'base64'));console.log('Screenshot: '+file);
  }catch(e){console.error(e.message);process.exitCode=1;}finally{ws?.close();p.kill();server.close();/* Isolated profile remains in the OS temp directory. */}
 });

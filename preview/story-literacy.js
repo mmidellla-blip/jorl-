@@ -1,18 +1,18 @@
 'use strict';
 function storyCompose(initial,vowel){const initials=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'],vowels=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'],i=initials.indexOf(initial),v=vowels.indexOf(vowel);return i>=0&&v>=0?String.fromCharCode(0xac00+i*588+v*28):'';}
-function storySyllable(item,done,back,draft={},persist=()=>{}){
- const c=LEARNING_CHAPTERS[item.chapter],[initial,vowel,target]=storyUnit(item.chapter).jamo,state={initial:null,vowel:null,tries:0,finished:false,...draft},initials=[...new Set([initial,'ㄴ','ㅅ','ㅂ'])],vowels=[...new Set([vowel,'ㅏ','ㅓ','ㅐ'])];
+function storySyllable(item,done,back,draft={},persist=()=>{},options={}){
+ const c=LEARNING_CHAPTERS[item.chapter],[initial,vowel,target]=options.jamo||storyUnit(item.chapter).jamo,state={initial:null,vowel:null,tries:0,finished:false,...draft},initials=[...new Set([initial,'ㄴ','ㅅ','ㅂ'])],vowels=[...new Set([vowel,'ㅏ','ㅓ','ㅐ'])];
  function render(msg=''){
   storySaveState(state,persist);const made=storyCompose(state.initial,state.vowel);
   const scene='<h2>'+esc(c.word)+'에서 만난 '+target+'</h2><div class="mission-jamo-equation"><span>'+initial+'</span><i>+</i><span>'+vowel+'</span><i>=</i><strong>'+target+'</strong></div><div class="mission-composed" aria-live="polite">'+(made||'·')+'</div>';
   const controls='<p>자음과 모음을 골라 '+target+' 모양을 만들어봐요.</p><div class="mission-jamo-tray">'+initials.map(letter=>'<button data-jamo-initial="'+letter+'" class="'+(state.initial===letter?'chosen':'')+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div><div class="mission-jamo-tray">'+vowels.map(letter=>'<button data-jamo-vowel="'+letter+'" class="'+(state.vowel===letter?'chosen':'')+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div><button id="missionCheck" class="focus-main">'+(state.finished?'만든 글자로 이어가기':'글자를 만나게 해요')+'</button>';
-  storyMissionShell(item,scene,controls,msg||'글자가 합쳐지면 새 모양이 돼요.',back);
+  storyMissionShell(item,scene,controls,msg||options.hint||'글자가 합쳐지면 새 모양이 돼요.',back);
   for(const part of ['initial','vowel'])app.querySelectorAll('[data-jamo-'+part+']').forEach(b=>b.onclick=()=>{if(state.finished)return;state[part]=b.dataset[part==='initial'?'jamoInitial':'jamoVowel'];render();});
   $('#missionCheck').onclick=()=>{if(state.finished)return done({type:'syllable',initial,vowel,syllable:target},state.tries,{guided:true});if(!state.initial||!state.vowel){render('자음 한 개와 모음 한 개를 먼저 골라봐요.');return;}state.tries++;state.finished=made===target;render(state.finished?initial+'과 '+vowel+'가 만나 '+target+'가 됐어요!':made+'를 만들었어요. 본보기 '+target+'와 어느 모양이 다른지 비교해봐요.');if(state.finished)say([[target,K]],{forceRecorded:true});};
  }render();
 }
-function storyLetter(item,done,back,draft={},persist=()=>{}){
- const c=LEARNING_CHAPTERS[item.chapter],target=c.word[0],upper=target.toUpperCase(),choices=[...new Set([target,'a','o','c'])].slice(0,3),state={tries:0,finished:false,...draft};
+function storyLetter(item,done,back,draft={},persist=()=>{},options={}){
+ const c=LEARNING_CHAPTERS[item.chapter],target=options.letter||c.word[0],upper=target.toUpperCase(),choices=[...new Set([target,'a','o','c'])].slice(0,3),state={tries:0,finished:false,...draft};
  function render(msg=''){
   storySaveState(state,persist);const scene='<div class="learning-object">'+pic(c.object)+'</div><h2>'+esc(c.word)+'</h2><div class="mission-jamo-equation"><strong>'+upper+'</strong><i>↔</i><strong>'+(state.finished?target:'?')+'</strong></div>';
   storyMissionShell(item,scene,'<p>'+upper+'와 같은 글자의 작은 모양을 골라요.</p><div class="mission-letter-choices">'+choices.map(letter=>'<button data-case-letter="'+letter+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div>'+(state.finished?'<button id="missionNext" class="focus-main">낱말 속 글자로 이어가기</button>':'<button id="missionLetterHear" class="focus-small">글자 이름 듣기</button>'),msg,back);

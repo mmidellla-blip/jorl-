@@ -32,11 +32,13 @@ function focusHeader(text,progress,back,total=3){
  return '<header class="focus-top"><button id="focusBack" class="focus-back" aria-label="뒤로 가기">'+ic(I.back)+'</button><div><small>친구와 함께 발견해요</small><strong>'+esc(text)+'</strong></div><div class="focus-progress" aria-label="'+progress+' / '+total+'">'+Array.from({length:total},(_,i)=>'<i class="'+(i<progress?'on':'')+'"></i>').join('')+'</div></header>';
 }
 function focusShell(topic,progress,content,back,cls=''){
- if(typeof learningRibbon==='function')content=learningRibbon()+content;
- const header=typeof learningActivityHeader==='function'?learningActivityHeader(topic):null;
+ const course=typeof courseFrame==='function'?courseFrame():null;
+ if(course){topic={...topic,host:course.host};content=course.ribbon+content;}else if(typeof learningRibbon==='function')content=learningRibbon()+content;
+ const header=course?.header||(typeof learningActivityHeader==='function'?learningActivityHeader(topic):null);
  show('<main class="focus-page '+cls+'" style="--focus-color:'+FRIEND_CAST[topic.host].color+'">'+(header||focusHeader(topic.name,progress,back))+content+'</main>',true);
  $('#focusBack').onclick=back;
  if(typeof learningBindCue==='function')learningBindCue();
+ if(typeof courseBindControls==='function')courseBindControls();
 }
 function focusHome(){
  if(typeof learningHome==='function')return learningHome();
@@ -116,6 +118,7 @@ function focusCelebrate(t,message,spoken=[]){
  say([['우와, 정말 잘했어!',K],...spoken],{forceRecorded:true});
 }
 function startFocus(id,back=focusHome,options={}){
+ if(typeof COURSE_TRACKS!=="undefined"&&COURSE_TRACKS[id])S.courseSubject=id;
  if(S.strict&&overTime()){bye();return;}
  const t=focusById(id),attempts=[0,0],answers=[];let round=0,viewStart=Date.now();
  function complete(answer,tries=0){answers.push(answer);attempts[round]=tries;if(round===0){round=1;task();}else finish();}
@@ -123,11 +126,11 @@ function startFocus(id,back=focusHome,options={}){
   const record={id:t.id,age:S.age,day:today(),time:Date.now(),complete:true,answers,attempts,elapsed:Math.round((Date.now()-viewStart)/1000)};
   S.focusRecords=[record,...focusRecords()].slice(0,180);save();log(t.id,t.name+' 집중 놀이 2단계 완료 · 시도 '+attempts.reduce((a,b)=>a+b,0)+'회');
   focusShell(t,3,'<div class="focus-result"><div class="focus-result-art">'+worldSprite(t.host)+worldProp('star')+'</div><h2>오늘의 발견!</h2><p>'+esc(t.goal)+'</p><p class="focus-parent-tip">'+esc(t.transfer)+'</p></div><div class="focus-bottom"><button id="focusAgain" class="focus-small">다시 놀기</button><button id="focusFinish" class="focus-main">오늘은 여기까지 '+ic(I.check)+'</button></div>',back);
-  const next=FOCUS_TOPICS[(FOCUS_TOPICS.findIndex(x=>x.id===t.id)+1)%FOCUS_TOPICS.length];
-  $('.focus-result h2').textContent='멋져요! 다음 친구에게 가 볼까요?';
+  const next=options.subjectOnly||typeof courseHome==='function'?t:FOCUS_TOPICS[(FOCUS_TOPICS.findIndex(x=>x.id===t.id)+1)%FOCUS_TOPICS.length];
+  $('.focus-result h2').textContent=options.subjectOnly||typeof courseHome==='function'?t.domain+'에서 한 번 더 만나볼까요?':'멋져요! 다음 친구에게 가 볼까요?';
   $('.focus-bottom').innerHTML='<button id="focusFinish" class="focus-small">오늘은 여기까지</button><button id="focusAgain" class="focus-small">다시 놀기</button><button id="focusContinue" class="focus-main">'+esc(next.name)+' 이어서 '+ic(I.next)+'</button>';
-  $('#focusFinish').onclick=back;$('#focusAgain').onclick=()=>startFocus(id,back,{skipDemo:true});
-  $('#focusContinue').onclick=()=>startFocus(next.id,back,{skipDemo:true});
+  $('#focusFinish').onclick=back;$('#focusAgain').onclick=()=>startFocus(id,back,{...options,skipDemo:true});
+  $('#focusContinue').onclick=()=>startFocus(next.id,back,{...options,skipDemo:true});
   if((t.id==='ko'||t.id==='en')&&typeof writingHome==='function'){
    const target=answers[answers.length-1]?.target||'',word=t.id==='en'?FOCUS_COLORS.find(c=>c[0]===target)?.[1]:FOCUS_KO.find(c=>c[0]===target)?.[1];
    const initial=t.id==='en'?word?.[0]:({apple:'ㅅ',boat:'ㅂ',flower:'ㅗ',bus:'ㅂ',ball:'ㄱ',book:'ㅊ'})[target];

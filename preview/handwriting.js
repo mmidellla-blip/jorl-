@@ -69,13 +69,16 @@ const WRITING_KO={
  'ㅡ':[[[20,51],[80,51]]],'ㅣ':[[[50,20],[50,82]]]
 };
 const WRITING_WARMUP={line:[[[20,50],[80,50]]],down:[[[50,20],[50,80]]],round:[writingArc(50,50,28,28,-90,-450)]};
+WRITING_KO['ㅐ']=[[[35,20],[35,82]],[[35,49],[68,49]],[[68,20],[68,82]]];
 const WRITING_SYLLABLES=Object.fromEntries([...'가나다라마바사아자차카타파하'].map((letter,i)=>[letter,[...WRITING_KO[[...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'][i]].map(stroke=>stroke.map(([x,y])=>[x*.58,y*.85+8])),...WRITING_KO['ㅏ'].map(stroke=>stroke.map(([x,y])=>[x*.6+43,y]))]]));
 WRITING_SYLLABLES['배']=[...WRITING_KO['ㅂ'].map(stroke=>stroke.map(([x,y])=>[x*.58,y*.85+8])),[[64,20],[64,82]],[[64,49],[83,49]],[[83,20],[83,82]]];
+WRITING_SYLLABLES['무']=[...WRITING_KO['ㅁ'].map(stroke=>stroke.map(([x,y])=>[x*.75+12,y*.5+3])),[[20,61],[80,61]],[[50,61],[50,89]]];
+WRITING_SYLLABLES['과']=[[[18,22],[50,22],[50,48]],[[34,53],[34,72]],[[14,72],[56,72]],[[70,20],[70,84]],[[70,52],[89,52]]];
 const WRITING_GROUPS=[
  {id:'warmup',name:'손 풀기',hint:'쭉, 아래로, 동그랗게',letters:['line','down','round'],labels:['가로선','세로선','동그라미']},
- {id:'ko-vowel',name:'한글 모음',hint:'선에서 글자로',letters:[...'ㅣㅡㅏㅓㅗㅜㅑㅕㅛㅠ']},
+ {id:'ko-vowel',name:'한글 모음',hint:'선에서 글자로',letters:[...'ㅣㅡㅏㅓㅗㅜㅑㅕㅛㅠㅐ']},
  {id:'ko-consonant',name:'한글 자음',hint:'꺾고, 잇고, 둥글게',letters:[...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ']},
- {id:'ko-syllable',name:'한글 글자 만들기',hint:'자음과 모음이 만나요',letters:[...'가나다라마바사아자차카타파하배']},
+ {id:'ko-syllable',name:'한글 글자 만들기',hint:'자음과 모음이 만나요',letters:[...'가나다라마바사아자차카타파하배무과']},
  {id:'en-upper',name:'영어 대문자',hint:'곧은 선부터 차근차근',letters:[...'ILTHEFAVMNKWXYZOCDGQPBRSJU']},
  {id:'en-lower',name:'영어 소문자',hint:'대문자와 다른 모양도 만나요',letters:[...'iltjfrnmhbpkvwxzyocadegsqu']}
 ];
@@ -91,13 +94,13 @@ function writingPath(points){return points.map((p,i)=>(i?'L':'M')+p.map(n=>Numbe
 function writingRecords(){return Array.isArray(S.writingRecords)?S.writingRecords:[];}
 function writingCompleted(group){return new Set([...(S.writingProgress?.[S.age+':'+group]||[]),...writingRecords().filter(r=>r.age===S.age&&r.group===group).map(r=>r.letter)]);}
 function writingRecommended(group){const g=WRITING_GROUPS.find(g=>g.id===group)||WRITING_GROUPS[0],done=writingCompleted(g.id);return g.letters.find(x=>!done.has(x))||g.letters[0];}
-function writingHome(back=focusHome,selected='warmup'){
- const group=WRITING_GROUPS.find(g=>g.id===selected)||WRITING_GROUPS[0],records=writingRecords().filter(r=>r.age===S.age&&r.group===group.id),done=writingCompleted(group.id),next=writingRecommended(group.id);
- show('<main class="page writing-library">'+focusHeader('손가락 글자 연습장',0,back)+'<div class="writing-intro"><div>'+worldSprite(group.id.startsWith('en')?'bandi':'puru')+'</div><section><small>보고 → 따라 쓰고 → 다시 써보기</small><h1>내 손으로 쓰는 첫 글자</h1><p>초록 점에서 시작해 길을 따라가요. 하나씩 천천히 써도 좋아요.</p><button id="writingStart" class="focus-main">'+esc(group.labels?.[group.letters.indexOf(next)]||next)+' 이어 쓰기 '+ic(I.next)+'</button></section></div><nav class="writing-tabs" aria-label="쓰기 종류">'+WRITING_GROUPS.map(g=>'<button data-writing-group="'+g.id+'" aria-current="'+(g.id===group.id?'page':'false')+'">'+esc(g.name)+'</button>').join('')+'</nav><div class="writing-section-title"><h2>'+esc(group.name)+'</h2><p>'+done.size+' / '+group.letters.length+'개 써봤어요 · '+esc(group.hint)+'</p></div><div class="writing-letter-grid">'+group.letters.map((letter,i)=>'<button data-writing-letter="'+esc(letter)+'" aria-label="'+esc(group.labels?.[i]||letter)+(done.has(letter)?', 써본 글자':'')+'"><strong>'+esc(group.labels?.[i]||letter)+'</strong><span>'+(done.has(letter)?'✓ 써봤어요':letter===next?'이어서 쓰기':'써보기')+'</span></button>').join('')+'</div>'+ (records.length?'<section class="writing-recent"><h2>내가 남긴 글자</h2><div>'+records.slice(0,6).map((r,i)=>'<button data-writing-record="'+i+'" aria-label="'+esc(r.label)+' 쓴 흔적 보기">'+writingThumbnail(r)+'<span>'+esc(r.label)+'</span></button>').join('')+'</div></section>':'')+'</main>');
- $('#focusBack').onclick=back;$('#writingStart').onclick=()=>writingLesson(group.id,next,()=>writingHome(back,group.id));
- app.querySelectorAll('[data-writing-group]').forEach(b=>b.onclick=()=>writingHome(back,b.dataset.writingGroup));
- app.querySelectorAll('[data-writing-letter]').forEach(b=>b.onclick=()=>writingLesson(group.id,b.dataset.writingLetter,()=>writingHome(back,group.id)));
- app.querySelectorAll('[data-writing-record]').forEach(b=>b.onclick=()=>writingRecordView(records[+b.dataset.writingRecord],()=>writingHome(back,group.id)));
+function writingHome(back=focusHome,selected='warmup',scope=null){
+ const available=scope==='ko'?WRITING_GROUPS.filter(g=>g.id==='warmup'||g.id.startsWith('ko-')):scope==='en'?WRITING_GROUPS.filter(g=>g.id.startsWith('en-')):WRITING_GROUPS,group=available.find(g=>g.id===selected)||available[0],records=writingRecords().filter(r=>r.age===S.age&&r.group===group.id),done=writingCompleted(group.id),next=writingRecommended(group.id);
+ show('<main class="page writing-library">'+focusHeader('손가락 글자 연습장',0,back)+'<div class="writing-intro"><div>'+worldSprite(group.id.startsWith('en')?'bandi':'puru')+'</div><section><small>보고 → 따라 쓰고 → 다시 써보기</small><h1>내 손으로 쓰는 첫 글자</h1><p>초록 점에서 시작해 길을 따라가요. 하나씩 천천히 써도 좋아요.</p><button id="writingStart" class="focus-main">'+esc(group.labels?.[group.letters.indexOf(next)]||next)+' 이어 쓰기 '+ic(I.next)+'</button></section></div><nav class="writing-tabs" aria-label="쓰기 종류">'+available.map(g=>'<button data-writing-group="'+g.id+'" aria-current="'+(g.id===group.id?'page':'false')+'">'+esc(g.name)+'</button>').join('')+'</nav><div class="writing-section-title"><h2>'+esc(group.name)+'</h2><p>'+done.size+' / '+group.letters.length+'개 써봤어요 · '+esc(group.hint)+'</p></div><div class="writing-letter-grid">'+group.letters.map((letter,i)=>'<button data-writing-letter="'+esc(letter)+'" aria-label="'+esc(group.labels?.[i]||letter)+(done.has(letter)?', 써본 글자':'')+'"><strong>'+esc(group.labels?.[i]||letter)+'</strong><span>'+(done.has(letter)?'✓ 써봤어요':letter===next?'이어서 쓰기':'써보기')+'</span></button>').join('')+'</div>'+ (records.length?'<section class="writing-recent"><h2>내가 남긴 글자</h2><div>'+records.slice(0,6).map((r,i)=>'<button data-writing-record="'+i+'" aria-label="'+esc(r.label)+' 쓴 흔적 보기">'+writingThumbnail(r)+'<span>'+esc(r.label)+'</span></button>').join('')+'</div></section>':'')+'</main>');
+ $('#focusBack').onclick=back;$('#writingStart').onclick=()=>writingLesson(group.id,next,()=>writingHome(back,group.id,scope));
+ app.querySelectorAll('[data-writing-group]').forEach(b=>b.onclick=()=>writingHome(back,b.dataset.writingGroup,scope));
+ app.querySelectorAll('[data-writing-letter]').forEach(b=>b.onclick=()=>writingLesson(group.id,b.dataset.writingLetter,()=>writingHome(back,group.id,scope)));
+ app.querySelectorAll('[data-writing-record]').forEach(b=>b.onclick=()=>writingRecordView(records[+b.dataset.writingRecord],()=>writingHome(back,group.id,scope)));
 }
 function writingThumbnail(record){return '<svg viewBox="0 0 100 100" role="img" aria-label="직접 쓴 흔적">'+(record.ink||[]).map(points=>'<path d="'+writingPath(points)+'" fill="none" stroke="#32745e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';}
 function writingRecordView(record,back){show('<main class="page writing-library">'+focusHeader('내가 쓴 글자',3,back)+'<section class="writing-artifact"><h1>'+esc(record.label)+'</h1>'+writingThumbnail(record)+'<p>'+new Date(record.time).toLocaleDateString('ko-KR')+' · '+record.strokes+'획 따라 쓰기</p><p>손으로 지나간 흔적이에요. 글씨 점수나 발달 진단은 아니에요.</p><button id="writingRetry" class="focus-main">다시 써보기</button></section></main>');$('#focusBack').onclick=back;$('#writingRetry').onclick=()=>writingLesson(record.group,record.letter,back);}

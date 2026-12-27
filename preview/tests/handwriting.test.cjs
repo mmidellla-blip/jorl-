@@ -18,7 +18,7 @@ for(const group of groups){assert.equal(new Set(group.letters).size,group.letter
  assert.equal(run('S.lastWriting.letter'),letter);assert(run('S.lastWriting.ink.length')>0);total++;
  assert.equal(run('S.writingRecords.length'),Math.min(60,total));
 }}
-assert.equal(total,94);assert.equal(logs,total);
+assert.equal(total,97);assert.equal(logs,total);
 open('en-upper','I');draw([[90,90],[90,10]]);assert.equal($('#writingDone').disabled,true,'wrong start completes');
 draw([[50,80],[50,20]]);assert.equal($('#writingDone').disabled,true,'reverse direction completes');
 draw([[50,20],[50,80]]);assert.equal($('#writingDone').disabled,false);
