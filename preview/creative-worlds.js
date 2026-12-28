@@ -9,7 +9,7 @@ const WORLDS = [
 ];
 const worldById=id=>WORLDS.find(w=>w.id===id);
 const worldSprite=id=>'<img class="world-sprite" src="assets/world/friend-'+id+'.webp" alt="'+esc(FRIEND_CAST[id]?.name||'친구')+'">';
-const worldProp=id=>'<img class="world-prop" src="assets/world/prop-'+id+'.webp" alt="">';
+const worldProp=id=>'<img class="world-prop" src="assets/world/'+(id==='ball'?'toys/red-ball':'prop-'+id)+'.webp" alt="">';
 const worldWorks=()=>Array.isArray(S.studioWorks)?S.studioWorks:[];
 function worldSave(id,data){
  const record={id,time:Date.now(),age:S.age,data:JSON.parse(JSON.stringify(data))};
