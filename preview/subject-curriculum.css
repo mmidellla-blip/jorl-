@@ -26,7 +26,7 @@ circle.course-nudged{outline:none!important;stroke:#e39a3b;stroke-width:2}
 /* Pre-reader polish: larger answers, no clipped friends, help always in view. */
 .course-ribbon span,.course-ribbon strong,.course-path-intro p,.discovery-basket>p{word-break:keep-all}
 .discovery-fruit-grid:empty{display:none}
-@media(min-width:900px) and (min-height:650px){
+@media(min-width:700px) and (min-height:650px){
  .course-answer-grid{gap:16px}.course-answer-grid button{min-height:170px}
  .course-answer-grid .course-symbol-text{font-size:72px}.course-answer-grid .course-symbol-line{width:110px!important;height:110px!important}
  .course-answer-grid button>svg{height:130px}.course-answer-grid button>img{max-height:130px}
