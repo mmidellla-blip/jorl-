@@ -1,0 +1,17 @@
+{
+  "ref_text": "괜찮아, 천천히 해도 돼. 내 간식 같이 나눠 먹을까? 네 마음이 편해지면 좋겠어.",
+  "sr": 24000,
+  "seed": 1000,
+  "metrics": {
+    "dur": 6.34,
+    "speech_dur": 4.36,
+    "syl_per_sec": 6.88,
+    "active_db": -21.0,
+    "peak": 0.736,
+    "f0_med": 233.0,
+    "f0_range": 231.2,
+    "centroid": 3102.0,
+    "clip": false
+  },
+  "sec": 122.7
+}

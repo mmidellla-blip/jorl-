@@ -1,0 +1,17 @@
+{
+  "ref_text": "먼저 이쪽 길을 이어 볼까? 그다음엔 저쪽이야. 하나씩 연결하면 길이 완성돼!",
+  "sr": 24000,
+  "seed": 1388,
+  "metrics": {
+    "dur": 7.31,
+    "speech_dur": 5.08,
+    "syl_per_sec": 5.91,
+    "active_db": -21.0,
+    "peak": 0.752,
+    "f0_med": 289.2,
+    "f0_range": 178.0,
+    "centroid": 2605.0,
+    "clip": false
+  },
+  "sec": 105.4
+}

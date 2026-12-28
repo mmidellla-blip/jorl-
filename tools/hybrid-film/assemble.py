@@ -11,8 +11,8 @@ def probe(p):
 def video(x):return next((s for s in x['streams'] if s['codec_type']=='video'),{})
 def run(args):subprocess.run(args,check=True)
 def main():
- p=argparse.ArgumentParser();p.add_argument('subject',choices=spec['subjects']);p.add_argument('--intro',required=True,type=pathlib.Path);p.add_argument('--base',required=True,type=pathlib.Path);p.add_argument('--out',required=True,type=pathlib.Path);p.add_argument('--reviewed',action='store_true',help='Confirm the real Wan clip was reviewed for identity, artifacts and rights');p.add_argument('--test-fixture',action='store_true',help='Verify pipeline with a non-Wan test fixture; labels result TEST ONLY');a=p.parse_args()
- if a.reviewed==a.test_fixture:p.error('Select exactly --reviewed (real, inspected output) or --test-fixture (not for production).')
+ p=argparse.ArgumentParser();p.add_argument('subject',choices=spec['subjects']);p.add_argument('--intro',required=True,type=pathlib.Path);p.add_argument('--base',required=True,type=pathlib.Path);p.add_argument('--out',required=True,type=pathlib.Path);p.add_argument('--reviewed',action='store_true',help='Confirm the real Wan clip passed identity, artifact and rights review');p.add_argument('--review-only',action='store_true',help='Assemble a real Wan clip for local review without production approval');p.add_argument('--test-fixture',action='store_true',help='Verify pipeline with a non-Wan test fixture; labels result TEST ONLY');a=p.parse_args()
+ if sum([a.reviewed,a.review_only,a.test_fixture])!=1:p.error('Select exactly --reviewed, --review-only, or --test-fixture.')
  if a.intro.resolve()==a.base.resolve():p.error('Intro and base must be separate inputs.')
  if a.out.resolve() in [a.intro.resolve(),a.base.resolve()]:p.error('Output cannot overwrite input.')
  intro=probe(a.intro);base=probe(a.base);duration=spec['subjects'][a.subject]['duration'];intro_sec=spec['intro_seconds'];v=video(base);iv=video(intro)
@@ -28,6 +28,6 @@ def main():
   run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(manifest),'-c','copy','-an','-movflags','+faststart',str(a.out)])
  info=probe(a.out);outv=video(info);expected=duration+intro_sec;assert outv['width']==1280 and outv['height']==720 and outv['avg_frame_rate']=='24/1';assert abs(float(info['format']['duration'])-expected)<.07;assert int(outv['nb_frames'])==round(expected*24);assert not any(s['codec_type']=='audio' for s in info['streams'])
  cues=[[0,spec['subjects'][a.subject]['cues'][0][1]]]+[[round(t+intro_sec,3),text] for t,text in spec['subjects'][a.subject]['cues']]
- metadata={'id':a.subject,'duration':expected,'intro_seconds':intro_sec,'source':'TEST FIXTURE — DO NOT PUBLISH' if a.test_fixture else 'Reviewed Wan intro + original V18 Blender lesson','production_eligible':bool(a.reviewed),'cues':cues}
+ metadata={'id':a.subject,'duration':expected,'intro_seconds':intro_sec,'source':'TEST FIXTURE — DO NOT PUBLISH' if a.test_fixture else ('Wan intro + original V18 Blender lesson — LOCAL REVIEW ONLY' if a.review_only else 'Reviewed Wan intro + original V18 Blender lesson'),'production_eligible':bool(a.reviewed),'cues':cues}
  a.out.with_suffix('.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');print(json.dumps(metadata,ensure_ascii=False))
 if __name__=='__main__':main()

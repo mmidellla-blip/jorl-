@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잇이 · Wan + Blender 로컬 검토</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#111a20;color:#edf2ee}body{max-width:1440px;margin:auto;padding:28px}h1{font-size:26px;margin:0 0 8px}p{color:#bbc9c6;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}article{background:#1b282f;border:1px solid #34444a;border-radius:16px;padding:16px}h2{font-size:17px}video{width:100%;display:block;background:#0a0e10;border-radius:10px}button{background:#d6ecac;color:#172217;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;font:inherit;margin:4px}button.secondary{background:#34444a;color:white}input[type=range]{width:100%;margin:18px 0}output{font-variant-numeric:tabular-nums}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px}.tag{padding:6px 10px;background:#3b3922;border-radius:6px;color:#f2db91}a{color:#d6ecac}.notes{margin-top:22px}img{max-width:100%}@media(max-width:800px){.grid{grid-template-columns:1fr}body{padding:16px}}
+</style>
+<h1>잇이(seq) · 로컬 비교 미리보기</h1>
+<p>V18 원본과 실제 Wan 2.2 TI2V 5B 생성 컷을 비교합니다. 결과는 검토용이며 배포본에 반영하지 않았습니다.</p>
+<div class="grid">
+<article><h2>기존 V18 · Blender 원본 12.5초</h2><video id="base" muted playsinline preload="auto" src="seq-v18.mp4" poster="seq.webp"></video><p id="baseTime">원본 시점 0.000초</p></article>
+<article><h2>Wan 연기 2초 + Blender 전체 · 14.5초</h2><video id="hybrid" muted playsinline preload="auto" src="seq-hybrid.mp4" poster="seq.webp"></video><p><span class="tag" id="section">Wan 연기 컷</span> <output id="time">0.000 / 14.500초</output></p></article>
+</div>
+<div class="bar"><button id="play">함께 재생</button><button class="secondary" id="reset">처음으로</button><button class="secondary" id="prev">이전 프레임</button><button class="secondary" id="next">다음 프레임</button><label><input id="align" type="checkbox" checked> Blender 구간 시작을 맞춰 비교</label></div>
+<input id="seek" aria-label="비교 영상 시점" type="range" min="0" max="14.5" step="0.041666667" value="0">
+<p>시점 맞춤: 처음 2초 동안 왼쪽은 원본 첫 프레임을 유지하며, 이후 양쪽의 동일 Blender 장면을 비교합니다. 체크를 해제하면 두 영상을 처음부터 동시에 비교합니다.</p>
+<div class="notes grid"><article><h2>생성 컷만 확인</h2><video controls muted playsinline preload="metadata" src="seq-wan.mp4"></video><p>832×480 · 53프레임 · 24fps · 시드 20261225 · 20단계. 결합 시 처음 48프레임(2초)을 사용합니다.</p><a href="seq-hybrid.mp4">결합 MP4</a> · <a href="seq-wan.mp4">Wan 원본 MP4</a> · <a href="review.json">검증 기록</a></article><article><h2>캐릭터와 움직임 검토</h2><p id="verdict">검증 기록을 불러오는 중입니다.</p><img src="contact-sheet.jpg" alt="Wan 생성 컷의 시간별 프레임"><p>색상·실루엣·팔다리·타일 3개·별의 위치·깜박임·손짓·착지·화면 흔들림을 확인합니다.</p></article></div>
+<script>
+const base=document.querySelector('#base'),hybrid=document.querySelector('#hybrid'),seek=document.querySelector('#seek'),play=document.querySelector('#play'),align=document.querySelector('#align');
+let running=false;
+function target(){return Math.max(0,Math.min(base.duration||12.5,hybrid.currentTime-(align.checked?2:0)))}
+function sync(force=false){let t=target();if(force||Math.abs(base.currentTime-t)>.09)base.currentTime=t;const hold=align.checked&&hybrid.currentTime<2;if(running&&!hold&&!base.ended)base.play().catch(()=>{});else base.pause();seek.value=hybrid.currentTime;document.querySelector('#time').value=hybrid.currentTime.toFixed(3)+' / 14.500초';document.querySelector('#baseTime').textContent='원본 시점 '+base.currentTime.toFixed(3)+'초';document.querySelector('#section').textContent=hybrid.currentTime<2?'Wan 연기 컷':'기존 Blender 시범';}
+function stop(){running=false;hybrid.pause();base.pause();play.textContent='함께 재생'}
+play.onclick=()=>{if(running){stop();return}if(hybrid.ended)hybrid.currentTime=0;running=true;play.textContent='일시 정지';hybrid.play().catch(stop);sync(true)};
+seek.oninput=()=>{stop();hybrid.currentTime=Number(seek.value);sync(true)};
+document.querySelector('#reset').onclick=()=>{stop();hybrid.currentTime=0;sync(true)};
+function step(d){stop();hybrid.currentTime=Math.max(0,Math.min(14.5,hybrid.currentTime+d/24));sync(true)}
+document.querySelector('#prev').onclick=()=>step(-1);document.querySelector('#next').onclick=()=>step(1);align.onchange=()=>sync(true);
+hybrid.onended=stop;hybrid.onseeked=()=>sync(true);hybrid.ontimeupdate=()=>sync();
+fetch('review.json').then(r=>r.json()).then(r=>document.querySelector('#verdict').textContent=r.visual_summary).catch(()=>document.querySelector('#verdict').textContent='검증 기록을 불러오지 못했습니다.');
+</script></html>

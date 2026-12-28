@@ -1,0 +1,17 @@
+{
+  "ref_text": "우와, 이것 봐! 반짝반짝 빛나! 내가 새로운 색을 찾았어, 얼른 와서 봐!",
+  "sr": 24000,
+  "seed": 1291,
+  "metrics": {
+    "dur": 5.5,
+    "speech_dur": 4.14,
+    "syl_per_sec": 6.28,
+    "active_db": -21.0,
+    "peak": 0.366,
+    "f0_med": 328.8,
+    "f0_range": 236.7,
+    "centroid": 2631.0,
+    "clip": false
+  },
+  "sec": 20.9
+}

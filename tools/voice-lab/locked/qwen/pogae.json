@@ -1,0 +1,17 @@
+{
+  "ref_text": "하나, 둘, 셋! 규칙을 찾았다! 동그라미, 네모, 동그라미, 네모, 다음은 뭘까?",
+  "sr": 24000,
+  "seed": 1097,
+  "metrics": {
+    "dur": 6.53,
+    "speech_dur": 4.36,
+    "syl_per_sec": 6.19,
+    "active_db": -21.0,
+    "peak": 0.528,
+    "f0_med": 289.2,
+    "f0_range": 182.6,
+    "centroid": 2682.0,
+    "clip": false
+  },
+  "sec": 30.9
+}

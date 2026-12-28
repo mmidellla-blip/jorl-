@@ -1,0 +1,17 @@
+{
+  "ref_text": "안녕, 나는 틈이야! 오늘은 어떤 신기한 걸 발견해 볼까? 같이 가 보자!",
+  "sr": 24000,
+  "seed": 1194,
+  "metrics": {
+    "dur": 6.13,
+    "speech_dur": 4.59,
+    "syl_per_sec": 5.66,
+    "active_db": -21.0,
+    "peak": 0.428,
+    "f0_med": 258.1,
+    "f0_range": 190.0,
+    "centroid": 2440.0,
+    "clip": false
+  },
+  "sec": 211.3
+}

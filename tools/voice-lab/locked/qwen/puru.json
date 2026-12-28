@@ -1,0 +1,17 @@
+{
+  "ref_text": "옛날 옛적에, 별빛 아래 작은 배 한 척이 있었어요. 그 배는 어디로 떠났을까요?",
+  "sr": 24000,
+  "seed": 1000,
+  "metrics": {
+    "dur": 6.25,
+    "speech_dur": 4.03,
+    "syl_per_sec": 7.44,
+    "active_db": -21.0,
+    "peak": 0.762,
+    "f0_med": 238.8,
+    "f0_range": 106.1,
+    "centroid": 2125.0,
+    "clip": false
+  },
+  "sec": 119.7
+}

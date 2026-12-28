@@ -1,0 +1,17 @@
+{
+  "ref_text": "이 부품을 여기에 끼우면 어떨까? 한 번 시험해 보자. 천천히, 차근차근 해 보면 돼.",
+  "sr": 24000,
+  "seed": 1000,
+  "metrics": {
+    "dur": 9.36,
+    "speech_dur": 7.57,
+    "syl_per_sec": 4.1,
+    "active_db": -21.0,
+    "peak": 0.497,
+    "f0_med": 279.1,
+    "f0_range": 205.8,
+    "centroid": 2466.0,
+    "clip": false
+  },
+  "sec": 159.6
+}
