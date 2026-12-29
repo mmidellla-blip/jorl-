@@ -1,7 +1,7 @@
 'use strict';
 /* Small, tangible interactions. Audio names the child's action; a wrong choice
    remains an experiment, never a score or a developmental assessment. */
-const DISCOVERY_COUNTS=['','하나!','둘!','셋!','넷!','다섯!','여섯!','일곱!'];
+const DISCOVERY_COUNTS=['','하나!','둘!','셋!','넷!','다섯!','여섯!','일곱!','여덟!','아홉!','열!'];
 function discoveryDock(current){return '<nav class="discovery-dock" aria-label="친구를 골라 바로 놀이하기">'+FOCUS_TOPICS.map(t=>'<button data-discovery-topic="'+t.id+'" class="'+(t.id===current?'recommended':'')+'" aria-label="'+esc(t.name)+' 시작">'+worldSprite(t.host)+'<span>'+esc(t.domain)+'</span></button>').join('')+'</nav>';}
 function discoveryCount(value,max){return Math.max(0,Math.min(max,Number.isFinite(value)?Math.trunc(value):0));}
 function discoveryEffect(round,prop){

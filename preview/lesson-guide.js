@@ -40,7 +40,7 @@ let courseIdleTimer=0,courseIdleCount=0;
 
 function courseGuideLine(unit,phase){
  if(phase==='write')return COURSE_GUIDE.write;
- const base=unit.type+':'+phase;
+ const base=(unit.type==='vocab'?'word':unit.type)+':'+phase;
  if(unit.type==='compare')return COURSE_GUIDE['compare:'+unit.relation];
  if(unit.type==='pattern')return COURSE_GUIDE.pattern;
  if(unit.type==='route'&&phase==='learn'&&unit.blocks)return COURSE_GUIDE[unit.initial?'route:debug':'route:puddle'];
@@ -55,7 +55,7 @@ function courseGuideScript(){
 }
 function courseGuideSay(line,follow=[]){say([[line,K],...follow]);}
 function courseGuideFor(c){return courseGuideLine(c.unit,c.item.phase);}
-function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence'].includes(c.unit.type):c.unit.type==='word'&&c.item.phase==='learn';}
+function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence'].includes(c.unit.type):['word','vocab'].includes(c.unit.type)&&c.item.phase==='learn';}
 
 /* Called once per activity, after it has drawn itself: instruction first, then whatever the activity said. */
 function courseGuideOpen(){
@@ -94,6 +94,7 @@ function courseNudgeTarget(unit,phase){
   return pick(sentence?'sentence-tile':'learning-tile',tiles.findIndex((t,i)=>t===want[chosen.length]&&!chosen.includes(i)));
  }
  if(unit.type==='symbol')return pick('course-answer',unit.letter);
+ if(unit.type==='vocab')return pick('course-answer',unit.word);
  if(unit.type==='compare')return pick('course-answer',courseCompareQuestion(unit,false).target);
  if(unit.type==='pattern')return pick('course-answer',coursePatternQuestion(unit,false).answer);
  if(unit.type==='case')return pick('case-letter',unit.letter);

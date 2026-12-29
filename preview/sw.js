@@ -23,7 +23,8 @@ async function ranged(request,response){
  return new Response(body.slice(start,end+1),{status:206,headers:{'Content-Type':response.headers.get('Content-Type')||'audio/mpeg','Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':String(end-start+1),'Accept-Ranges':'bytes'}});
 }
 async function page(request){
- try{return await fetch(request);}catch(e){
+ /* Ask the server every time, so a new release is not hidden by the browser's own page cache. */
+ try{const fresh=await fetch(request.url,{cache:'no-cache'});return fresh.redirected?await fetch(request):fresh;}catch(e){
   const path=new URL(request.url).pathname,home=new URL('./',self.registration.scope).pathname;
   const hit=path===home||path===home+'index.html'?await caches.match('./',{cacheName:CACHE}):null;if(hit)return hit;throw e;
  }

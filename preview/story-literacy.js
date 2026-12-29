@@ -4,7 +4,7 @@ function storySyllable(item,done,back,draft={},persist=()=>{},options={}){
  const c=LEARNING_CHAPTERS[item.chapter],[initial,vowel,target]=options.jamo||storyUnit(item.chapter).jamo,state={initial:null,vowel:null,tries:0,finished:false,...draft},initials=[...new Set([initial,'ㄴ','ㅅ','ㅂ'])],vowels=[...new Set([vowel,'ㅏ','ㅓ','ㅐ'])];
  function render(msg=''){
   storySaveState(state,persist);const made=storyCompose(state.initial,state.vowel);
-  const scene='<h2>'+esc(c.word)+'에서 만난 '+target+'</h2><div class="mission-jamo-equation"><span>'+initial+'</span><i>+</i><span>'+vowel+'</span><i>=</i><strong>'+target+'</strong></div><div class="mission-composed" aria-live="polite">'+(made||'·')+'</div>';
+  const scene='<h2>'+esc(options.heading||c.word+'에서 만난 '+target)+'</h2><div class="mission-jamo-equation"><span>'+initial+'</span><i>+</i><span>'+vowel+'</span><i>=</i><strong>'+target+'</strong></div><div class="mission-composed" aria-live="polite">'+(made||'·')+'</div>';
   const controls='<p>자음과 모음을 골라 '+target+' 모양을 만들어봐요.</p><div class="mission-jamo-tray">'+initials.map(letter=>'<button data-jamo-initial="'+letter+'" class="'+(state.initial===letter?'chosen':'')+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div><div class="mission-jamo-tray">'+vowels.map(letter=>'<button data-jamo-vowel="'+letter+'" class="'+(state.vowel===letter?'chosen':'')+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div><button id="missionCheck" class="focus-main">'+(state.finished?'만든 글자로 이어가기':'글자를 만나게 해요')+'</button>';
   storyMissionShell(item,scene,controls,msg||options.hint||'글자가 합쳐지면 새 모양이 돼요.',back);
   for(const part of ['initial','vowel'])app.querySelectorAll('[data-jamo-'+part+']').forEach(b=>b.onclick=()=>{if(state.finished)return;state[part]=b.dataset[part==='initial'?'jamoInitial':'jamoVowel'];render();});
@@ -12,11 +12,13 @@ function storySyllable(item,done,back,draft={},persist=()=>{},options={}){
  }render();
 }
 function storyLetter(item,done,back,draft={},persist=()=>{},options={}){
- const c=LEARNING_CHAPTERS[item.chapter],target=options.letter||c.word[0],upper=target.toUpperCase(),choices=[...new Set([target,'a','o','c'])].slice(0,3),state={tries:0,finished:false,...draft};
+ /* A subject lesson may bring its own picture word and look-alike letters; the answer is not always first.
+    Letter names that end in a consonant sound (엘·엠·엔·알) take 과/은/이에요. */
+ const c=LEARNING_CHAPTERS[item.chapter],target=options.letter||c.word[0],upper=target.toUpperCase(),word=options.plain?'':options.word||c.word,closed='lmnr'.includes(target),turn=options.choices?target.charCodeAt(0)%3:0,list=options.choices||[...new Set([target,'a','o','c'])].slice(0,3),choices=[...list.slice(turn),...list.slice(0,turn)],state={tries:0,finished:false,...draft};
  function render(msg=''){
-  storySaveState(state,persist);const scene='<div class="learning-object">'+pic(c.object)+'</div><h2>'+esc(c.word)+'</h2><div class="mission-jamo-equation"><strong>'+upper+'</strong><i>↔</i><strong>'+(state.finished?target:'?')+'</strong></div>';
-  storyMissionShell(item,scene,'<p>'+upper+(target==='n'?'과':'와')+' 같은 글자의 작은 모양을 골라요.</p><div class="mission-letter-choices">'+choices.map(letter=>'<button data-case-letter="'+letter+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div>'+(state.finished?'<button id="missionNext" class="focus-main">낱말 속 글자로 이어가기</button>':'<button id="missionLetterHear" class="focus-small">글자 이름 듣기</button>'),msg,back);
-  app.querySelectorAll('[data-case-letter]').forEach(b=>b.onclick=()=>{if(state.finished)return;state.tries++;state.finished=b.dataset.caseLetter===target;render(state.finished?upper+(target==='n'?'과 n은':'와 '+target+'는')+' 같은 글자의 다른 모양이에요.':upper+'의 작은 모양은 '+target+(target==='n'?'이에요. ':'예요. ')+'모양을 비교해봐요.');});
+  storySaveState(state,persist);const scene=(word?'<div class="learning-object">'+pic(options.word||c.object)+'</div><h2>'+esc(word)+'</h2>':'<h2>큰 글자와 작은 글자</h2>')+'<div class="mission-jamo-equation"><strong>'+upper+'</strong><i>↔</i><strong>'+(state.finished?target:'?')+'</strong></div>';
+  storyMissionShell(item,scene,'<p>'+upper+(closed?'과':'와')+' 같은 글자의 작은 모양을 골라요.</p><div class="mission-letter-choices">'+choices.map(letter=>'<button data-case-letter="'+letter+'" '+(state.finished?'disabled':'')+'>'+letter+'</button>').join('')+'</div>'+(state.finished?'<button id="missionNext" class="focus-main">낱말 속 글자로 이어가기</button>':'<button id="missionLetterHear" class="focus-small">글자 이름 듣기</button>'),msg,back);
+  app.querySelectorAll('[data-case-letter]').forEach(b=>b.onclick=()=>{if(state.finished)return;state.tries++;state.finished=b.dataset.caseLetter===target;render(state.finished?upper+(closed?'과 '+target+'은':'와 '+target+'는')+' 같은 글자의 다른 모양이에요.':upper+'의 작은 모양은 '+target+(closed?'이에요. ':'예요. ')+'모양을 비교해봐요.');});
   if(state.finished)$('#missionNext').onclick=()=>done({type:'letter-case',upper,lower:target},state.tries,{guided:true});else $('#missionLetterHear').onclick=()=>say([[upper,E]],{forceRecorded:true});
  }render();say([[upper,E]],{forceRecorded:true});
 }

@@ -831,20 +831,23 @@ function adult() {
     <div class="field"><label>아이 이름</label><input type="text" id="name" maxlength="10" value="${esc(S.name)}"></div>
     <div class="field"><label>추천 놀이 연령</label>${opt("age", [[3,"만 3세"],[4,"만 4세"],[5,"만 5세 이상"]])}<p class="note">연령은 추천의 시작점이에요. 아이가 원하는 활동은 자유롭게 선택할 수 있어요.</p></div>
     <div class="field"><label>아이 그림</label>${opt("girl", [[false, "짧은 머리"], [true, "긴 머리"]])}</div>
-    <div class="field"><label>나만의 학습 영상 테스트</label><button class="linkbtn" id="privateFilmLab">이 기기에서 영상 비교하기</button><p class="note">내가 가진 영상 파일을 서버로 전송하지 않고 재생해요. 공개 학습 영상은 변경되지 않아요.</p></div><div class="field"><label>창의력 성장 기록</label><button class="linkbtn" id="growthDashboard">최근 7일 생각 기록 · 종이 놀이 카드</button><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><button class="linkbtn" id="projectReport">12가지 프로젝트 성장 보고서</button><button class="linkbtn" id="studioReport">상상 공방 성장 기록</button><p class="note">실제 놀이에서 보인 여러 생각과 설명을 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
-    <div class="field"><label>어디까지 했나</label>${SUBS.map(s => `<div class="stepper"><b>${SUBJ[s].name}</b><button data-p="${s}" data-d="-1">−</button><span>${Math.min((S.prog[s] || 0) + 1, SUBJ[s].lessons.length)}번 / ${SUBJ[s].lessons.length}</span><button data-p="${s}" data-d="1">+</button></div>`).join("")}
-      <p class="note">끝낸 놀이는 하루, 사흘, 이레 뒤에 "다시 보기"로 짧게 한 번씩 다시 나와요. 모든 놀이는 처음부터 열려 있어서 아무거나 눌러서 할 수 있어요. 노란 칸은 "다음에 할 차례"를 알려 주는 표시일 뿐이에요. 그 표시를 여기서 옮길 수 있어요.</p></div>
+    <div class="field"><label>아이가 한 것</label><span id="adultMainReport"></span><details class="adult-more"><summary>다른 기록 더 보기</summary><button class="linkbtn" id="growthDashboard">최근 7일 생각 기록 · 종이 놀이 카드</button><button class="linkbtn" id="creativityReport">탐험 기록 · 부모 관찰 노트</button><button class="linkbtn" id="projectReport">12가지 프로젝트 성장 보고서</button><button class="linkbtn" id="studioReport">상상 공방 성장 기록</button></details><p class="note">실제로 한 활동만 기록해요. 발달 점수나 진단을 제공하지 않아요.</p></div>
+    <details class="field adult-more" id="adultAdvanced"><summary>예전 놀이 설정 · 영상 비교</summary><label>나만의 학습 영상 테스트</label><button class="linkbtn" id="privateFilmLab">이 기기에서 영상 비교하기</button><p class="note">내가 가진 영상 파일을 서버로 전송하지 않고 재생해요. 공개 학습 영상은 변경되지 않아요.</p><label>예전 놀이 어디까지 했나</label>${SUBS.map(s => `<div class="stepper"><b>${SUBJ[s].name}</b><button data-p="${s}" data-d="-1">−</button><span>${Math.min((S.prog[s] || 0) + 1, SUBJ[s].lessons.length)}번 / ${SUBJ[s].lessons.length}</span><button data-p="${s}" data-d="1">+</button></div>`).join("")}
+      <p class="note">끝낸 놀이는 하루, 사흘, 이레 뒤에 "다시 보기"로 짧게 한 번씩 다시 나와요. 모든 놀이는 처음부터 열려 있어서 아무거나 눌러서 할 수 있어요. 노란 칸은 "다음에 할 차례"를 알려 주는 표시일 뿐이에요. 그 표시를 여기서 옮길 수 있어요.</p></details>
     <div class="field"><label>목소리와 속도</label>${opt("voiceMode",[["recorded","기존 음원"],["device","기기 목소리"]])}${opt("voiceRate",[[.95,"차분하게"],[1.12,"자연스럽게"],[1.25,"경쾌하게"]])}
       ${["ko-KR","en-US"].map(l=>'<label class="voice-label">'+(l===K?'한국어':'영어')+' 기기 목소리</label><select class="voice-select" data-voice="'+(l===K?'voiceKo':'voiceEn')+'"><option value="">추천 목소리</option>'+deviceVoices(l).map(v=>'<option value="'+esc(v.voiceURI)+'" '+((l===K?S.voiceKo:S.voiceEn)===v.voiceURI?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>').join('')}
       <div class="voice-test"><button class="linkbtn" id="testKo">한국어 미리 듣기</button><button class="linkbtn" id="testEn">영어 미리 듣기</button></div><p class="note">기존 음원을 빠르게 읽거나 기기에 설치된 목소리를 선택해요. 기기별 지원 음성이 다르고 직접 녹음한 낱말은 원래 속도로 재생돼요.</p><button class="linkbtn" id="tovoice">엄마 아빠 목소리 녹음하기 (${Object.keys(VOICE).length}개 녹음됨)</button></div>
     <div class="field"><label>하루 놀이 시간</label>${opt("limit", [[10, "10분"], [15, "15분"], [20, "20분"], [0, "끄기"]])}<p class="note">오늘 논 시간: ${Math.round((S.used[today()] || 0)/60)}분. 놀이 도중에는 끊지 않고, 하던 놀이를 끝낸 뒤 다음 놀이로 넘어가려 할 때만 “오늘은 여기까지”가 나와요. ${S.strict ? "하루 제한을 넘으면 다음 활동은 어른의 5분 연장으로 시작할 수 있어요." : "부드러운 안내 모드에서는 과목에서 직접 놀이를 선택할 수 있어요."}</p><div class="field"><label>놀이 시간 안내 방식</label>${opt("strict", [[true,"다음 놀이 제한"],[false,"부드러운 안내만"]])}</div><button class="linkbtn" id="zero">오늘 논 시간 0으로 돌리기</button></div>
-    <p class="note">그림, 목소리, 기록은 이 기기 안에만 저장되고 밖으로 보내지 않아요. 브라우저 기록을 지우거나 기기를 바꾸면 사라져요.</p>
+    <div class="field"><label>기록 보관 · 다른 기기로 옮기기</label><button class="linkbtn" id="backupSave">기록 파일로 저장하기</button><button class="linkbtn" id="backupLoad">저장한 기록 파일 불러오기</button><input type="file" id="backupFile" accept="application/json,.json" hidden><p class="note" id="backupNote" role="status">진도·수업 기록·쓴 글자·설정을 파일 하나로 저장해요. 새 기기에서 그 파일을 불러오면 이어서 할 수 있어요. 그림 작품과 녹음한 목소리는 파일에 담기지 않아요.</p></div>
+    <div class="field"><label>앱처럼 쓰기</label><p class="note">크롬·엣지는 주소창 오른쪽의 설치 단추, 아이폰·아이패드 사파리는 공유 단추 → “홈 화면에 추가”를 누르면 주소창 없이 열려요. 한 번 연 뒤에는 인터넷이 없어도 수업이 열려요(영상은 인터넷이 필요해요).</p></div>
+    <p class="note">그림, 목소리, 기록은 이 기기 안에만 저장되고 밖으로 보내지 않아요. 브라우저 기록을 지우거나 기기를 바꾸면 사라져요. <a href="privacy.html">개인정보 안내 보기</a></p>
     <button class="danger" id="wipe">꾹 눌러서 작품, 기록, 진도, 스티커 모두 지우기 (녹음한 목소리는 남아요)</button></div>`);
   $("#home").onclick = home; $("#tovoice").onclick = voices;
   $("#creativityReport").onclick=missionReport;
   $("#projectReport").onclick=projectParentReport;
   $("#studioReport").onclick=studioParentReport;
-  $("#growthDashboard").onclick=growthDashboard;if(typeof courseReport==='function'){$("#growthDashboard").insertAdjacentHTML("afterend",'<button class="linkbtn" id="courseParentReport">과목별 진도 · 복습 기록</button>');$("#courseParentReport").onclick=()=>courseReport(adult);}if(typeof learningReport==='function'){$("#growthDashboard").insertAdjacentHTML("afterend",'<button class="linkbtn" id="learningParentReport">이전 이야기 기록</button>');$("#learningParentReport").onclick=()=>learningReport(adult);}$("#privateFilmLab").onclick=()=>privateFilmLab(adult);
+  $("#growthDashboard").onclick=growthDashboard;if(typeof courseReport==='function'){$("#adultMainReport").outerHTML='<button class="linkbtn adult-main" id="courseParentReport">과목별 진도 · 복습 기록</button>';$("#courseParentReport").onclick=()=>courseReport(adult);}
+  $("#backupSave").onclick=backupSave;$("#backupLoad").onclick=()=>$("#backupFile").click();$("#backupFile").onchange=e=>backupLoad(e.target.files&&e.target.files[0]);if(typeof learningReport==='function'){$("#growthDashboard").insertAdjacentHTML("afterend",'<button class="linkbtn" id="learningParentReport">이전 이야기 기록</button>');$("#learningParentReport").onclick=()=>learningReport(adult);}$("#privateFilmLab").onclick=()=>privateFilmLab(adult);
   $("#testKo").onclick=()=>say([["같이 만들어 줄래?",K]],{test:true});
   $("#testEn").onclick=()=>say([["A big ball.",E]]);
   app.querySelectorAll("[data-voice]").forEach(el=>el.onchange=()=>{S[el.dataset.voice]=el.value;save();});
@@ -853,6 +856,30 @@ function adult() {
   $("#zero").onclick = () => { S.used = {}; S.allow = null; save(); adult(); };
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const s = b.dataset.p; S.prog[s] = Math.max(0, Math.min(SUBJ[s].lessons.length - 1, (S.prog[s] || 0) + (+b.dataset.d))); save(); adult(); });
   hold($("#wipe"), 2500, () => { Object.assign(S, {log: [], prog: {}, rev: {}, done: {}, stk: [], weak: {}, missionDone:{}, creativeNotes:{}, labRecords:[], projectNotes:{}, studioWorks:[], studioNotes:{}, dayPlans:{}, comparisons:[], growthNotes:{}, missionEvents:[], lessonEvents:[], focusRecords:[], writingRecords:[], writingProgress:{}, learningSession:null, learningRecords:[], learningSkills:{}, learningPosition:{}, learningCompleted:{}, learningEvidenceVersion:0, courseSubject:"ko", courseSessions:{}, coursePositions:{}, courseCompleted:{}, courseRecords:[], courseSkills:{}}); save(); DB.all().then(all => Promise.all(all.filter(w => w.kind !== "voice").map(w => DB.del(w.id)))).then(adult, adult); });
+}
+/* One file holds everything save() writes, so a family can move to a new device. Drawings and
+   recordings live in IndexedDB as binary data and stay behind. Nothing leaves the device. */
+function backupSave() {
+  const blob = new Blob([JSON.stringify({schema:"jorl-backup-v1", key:KEY, exportedAt:new Date().toISOString(), state:S})], {type:"application/json"}), url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "우리집놀이터-기록-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const note = $("#backupNote"); if (note) note.textContent = "기록 파일을 저장했어요. 내려받기 폴더에서 찾을 수 있어요.";
+}
+function backupRead(text) {
+  let data; try { data = JSON.parse(text); } catch (e) { return null; }
+  const state = data && data.schema === "jorl-backup-v1" && data.key === KEY && data.state;
+  return state && typeof state === "object" && !Array.isArray(state) && [3,4,5].includes(state.age) ? state : null;
+}
+function backupLoad(file) {
+  const note = $("#backupNote"), tell = t => { if (note) note.textContent = t; };
+  if (!file) return;
+  if (file.size > 20e6) return tell("이 앱에서 저장한 기록 파일이 아니에요.");
+  file.text().then(text => {
+    const state = backupRead(text); if (!state) return tell("이 앱에서 저장한 기록 파일이 아니에요. 바뀐 것은 없어요.");
+    tell("불러오면 지금 이 기기의 기록이 파일의 기록으로 바뀌어요. 아래 단추를 꾹 눌러 주세요.");
+    if ($("#backupApply")) return;
+    note.insertAdjacentHTML("afterend", '<button class="danger" id="backupApply">꾹 눌러서 파일의 기록으로 바꾸기</button>');
+    hold($("#backupApply"), 1500, () => { for (const k in DEF) if (state[k] != null) S[k] = state[k]; S.prog = Object.assign({}, state.prog); S.rev = Object.assign({}, state.rev); if (save()) { adult(); const n = $("#backupNote"); if (n) n.textContent = "기록을 불러왔어요."; } else tell("기기에 저장하지 못했어요. 저장 공간을 확인해 주세요."); });
+  }, () => tell("파일을 읽지 못했어요."));
 }
 function voices() {
   const groups = [["한글 낱말", WORDS.map(w => w.ko)], ["수", NAT.slice(1)], ["모음 소리", "아 야 어 여 오 요 우 유 으 이".split(" ")], ["자음 이름", "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".split(" ")],

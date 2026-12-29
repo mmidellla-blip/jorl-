@@ -3,34 +3,64 @@
    Every queue, review and next action is constrained to its selected subject. */
 const COURSE_VERSION=1;
 const COURSE_TRACKS={
- ko:{id:'ko',name:'한글',host:'puru',color:'#627aa0',art:'letters',summary:'선과 기본 글자부터 자모를 합치고 낱말로 이어가요.',stages:[['준비','선과 모양','손으로 선을 그리고 모양을 구별해요.'],['기본','자음과 모음','기본 글자의 모양과 이름을 만나요.'],['합치기','한 글자 만들기','자음과 모음이 만나 만드는 글자를 비교해요.'],['낱말','이름 읽고 만들기','그림과 이름을 연결하고 낱말을 조립해요.']]},
- en:{id:'en',name:'영어',host:'bandi',color:'#ba8c37',art:'english',summary:'알파벳의 모양을 익힌 뒤 낱말과 짧은 문장으로 이어가요.',stages:[['알파벳','큰 글자·작은 글자','같은 글자의 대·소문자를 연결하고 써봐요.'],['낱말','듣고 만들기','익힌 글자가 들어간 낱말을 듣고 조립해요.'],['문장','짧은 문장 듣기','배운 낱말이 들어간 문장을 듣고 뜻을 연결해요.']]},
- num:{id:'num',name:'수학',host:'pogae',color:'#b97d55',art:'share',summary:'하나씩 대응해 세고, 비교·규칙을 거쳐 생활 속 수로 이어가요.',stages:[['수량','하나씩 세기','물건과 수를 하나씩 대응해요.'],['관계','비교와 규칙','많고 같음을 비교하고 반복되는 묶음을 찾아요.'],['활용','나누기와 주문','배운 수량을 나누기와 주문에 사용해요.']]},
- seq:{id:'seq',name:'코딩',host:'iti',color:'#748759',art:'bridge',summary:'한 칸의 방향부터 순서·도착 예측·길 고치기로 이어가요.',stages:[['방향','한 칸 움직이기','네 방향 화살표와 한 칸의 움직임을 연결해요.'],['순서','명령 이어가기','화살표를 순서대로 놓고 도착할 곳을 예상해요.'],['해결','피하고 고치기','장애물을 피하고 잘못된 명령을 고쳐요.']]}
+ ko:{id:'ko',name:'한글',host:'puru',color:'#627aa0',art:'letters',summary:'선과 기본 글자부터 자모를 합치고 낱말 읽기로 이어가요.',stages:[['준비','선과 모양','손으로 선을 그리고 모양을 구별해요.'],['기본','자음과 모음','기본 글자의 모양과 이름을 만나요.'],['합치기','한 글자 만들기','자음과 모음이 만나 만드는 글자를 비교해요.'],['낱말','이름 읽고 만들기','그림과 이름을 연결하고 낱말을 조립해요.'],['넓히기','자음과 모음 더 만나기','남은 자음과 모음의 모양과 이름을 만나요.'],['읽기','새 낱말 읽기','그림과 이름을 연결하며 새 낱말을 읽어요.']]},
+ en:{id:'en',name:'영어',host:'bandi',color:'#ba8c37',art:'english',summary:'알파벳의 모양을 익힌 뒤 낱말과 짧은 문장으로 이어가요.',stages:[['알파벳','큰 글자·작은 글자','같은 글자의 대·소문자를 연결하고 써봐요.'],['낱말','듣고 만들기','익힌 글자가 들어간 낱말을 듣고 조립해요.'],['문장','짧은 문장 듣기','배운 낱말이 들어간 문장을 듣고 뜻을 연결해요.'],['넓히기','알파벳 더 만나기','남은 알파벳의 대·소문자를 연결하고 써봐요.'],['읽기','새 낱말 듣고 읽기','새 낱말을 듣고 그림을 찾은 뒤 글자로 다시 만나요.']]},
+ num:{id:'num',name:'수학',host:'pogae',color:'#b97d55',art:'share',summary:'하나씩 대응해 열까지 세고, 비교·규칙을 거쳐 생활 속 수로 이어가요.',stages:[['수량','하나씩 세기','물건과 수를 하나씩 대응해요.'],['관계','비교와 규칙','많고 같음을 비교하고 반복되는 묶음을 찾아요.'],['활용','나누기와 주문','배운 수량을 나누기와 주문에 사용해요.']]},
+ seq:{id:'seq',name:'코딩',host:'iti',color:'#748759',art:'bridge',summary:'한 칸의 방향부터 순서·도착 예측·길 고치기로 이어가요.',stages:[['방향','한 칸 움직이기','네 방향 화살표와 한 칸의 움직임을 연결해요.'],['순서','명령 이어가기','화살표를 순서대로 놓고 도착할 곳을 예상해요.'],['해결','피하고 고치기','장애물을 피하고 잘못된 명령을 고쳐요.'],['넓히기','넓은 길 가기','더 넓은 판에서 긴 길을 계획하고 고쳐요.']]}
 };
 const COURSE_UNITS=[];
 function courseAdd(track,stage,id,title,goal,type,extra={}){const unit={id:track+'-'+id,track,stage,title,goal,type,...extra};COURSE_UNITS.push(unit);return unit;}
 [['line','가로선','옆으로 쭉'],['down','세로선','위에서 아래로'],['round','동그라미','둥글게 한 바퀴']].forEach(([letter,title,goal])=>courseAdd('ko',0,letter,title,goal+' 그려봐요.','symbol',{group:'warmup',letter,spoken:title}));
-[['ㅣ','이'],['ㅏ','아'],['ㅗ','오'],['ㅜ','우'],['ㅐ','애'],['ㄴ','니은'],['ㅁ','미음'],['ㅂ','비읍'],['ㅅ','시옷'],['ㄱ','기역']].forEach(([letter,spoken],i)=>courseAdd('ko',1,'symbol-'+i,letter+' 모양과 이름',letter+'의 모양을 구별하고 직접 써요.','symbol',{group:'ㅣㅏㅗㅜㅐ'.includes(letter)?'ko-vowel':'ko-consonant',letter,spoken}));
-[['나','ㄴ','ㅏ',2],['무','ㅁ','ㅜ',2],['바','ㅂ','ㅏ',4],['사','ㅅ','ㅏ',0],['과','ㄱ','ㅘ',0],['배','ㅂ','ㅐ',6]].forEach(([letter,initial,vowel,chapter])=>courseAdd('ko',2,'join-'+letter,letter+' 만들기',initial+' + '+vowel+'를 합쳐 '+letter+'를 만들어요.','join',{chapter,group:'ko-syllable',letter,spoken:letter,jamo:[initial,vowel,letter],guide:letter==='과'?'ㅗ와 ㅏ가 만나 ㅘ가 돼요. ㄱ과 ㅘ를 합쳐 과를 만들어봐요.':null}));
+/* letter: [spoken name, two look-alikes offered beside it]. The first ten keep the ids families already have saved. */
+const COURSE_VOWELS='ㅣㅡㅏㅓㅗㅜㅐㅑㅕㅛㅠ',COURSE_SYMBOL_IDS={ㅣ:0,ㅏ:1,ㅗ:2,ㅜ:3,ㅐ:4,ㄴ:5,ㅁ:6,ㅂ:7,ㅅ:8,ㄱ:9};
+const COURSE_JAMO={ㅣ:['이','ㅡ','ㅏ'],ㅡ:['으','ㅣ','ㅗ'],ㅏ:['아','ㅓ','ㅑ'],ㅓ:['어','ㅏ','ㅕ'],ㅗ:['오','ㅜ','ㅛ'],ㅜ:['우','ㅗ','ㅠ'],ㅐ:['애','ㅏ','ㅓ'],ㅑ:['야','ㅏ','ㅕ'],ㅕ:['여','ㅓ','ㅑ'],ㅛ:['요','ㅗ','ㅠ'],ㅠ:['유','ㅜ','ㅛ'],
+ ㄱ:['기역','ㄴ','ㅋ'],ㄴ:['니은','ㄱ','ㄷ'],ㄷ:['디귿','ㄴ','ㅌ'],ㄹ:['리을','ㄷ','ㅁ'],ㅁ:['미음','ㅂ','ㅇ'],ㅂ:['비읍','ㅁ','ㅍ'],ㅅ:['시옷','ㅈ','ㅇ'],ㅇ:['이응','ㅁ','ㅎ'],ㅈ:['지읒','ㅅ','ㅊ'],ㅊ:['치읓','ㅈ','ㅎ'],ㅋ:['키읔','ㄱ','ㅌ'],ㅌ:['티읕','ㄷ','ㅋ'],ㅍ:['피읖','ㅂ','ㅁ'],ㅎ:['히읗','ㅇ','ㅊ']};
+function courseAddJamo(stage,letters){for(const letter of letters){const [spoken,...near]=COURSE_JAMO[letter],vowel=COURSE_VOWELS.includes(letter);courseAdd('ko',stage,'symbol-'+(COURSE_SYMBOL_IDS[letter]??letter),letter+' 모양과 '+(vowel?'소리':'이름'),letter+'의 모양을 구별하고 직접 써요.','symbol',{group:vowel?'ko-vowel':'ko-consonant',letter,spoken,choices:[letter,...near]});}}
+courseAddJamo(1,'ㅣㅏㅗㅜㅐㄴㅁㅂㅅㄱㅇㅈ');
+/* [syllable, consonant, vowel, story chapter | null, word it comes from, look-alikes for the check] */
+[['나','ㄴ','ㅏ',2],['가','ㄱ','ㅏ',null,'가방',['나','바']],['바','ㅂ','ㅏ',4],['사','ㅅ','ㅏ',0],['아','ㅇ','ㅏ',null,null,['가','사']],['자','ㅈ','ㅏ',null,'자동차',['사','가']],['무','ㅁ','ㅜ',2],['과','ㄱ','ㅘ',0],['배','ㅂ','ㅐ',6]].forEach(([letter,initial,vowel,chapter,from,near])=>courseAdd('ko',2,'join-'+letter,letter+' 만들기',initial+' + '+vowel+'를 합쳐 '+letter+'를 만들어요.','join',{...(chapter==null?{heading:from?from+'에서 만난 '+letter:letter+' 글자를 만들어요',choices:[letter,...near]}:{chapter}),group:'ko-syllable',letter,spoken:letter,jamo:[initial,vowel,letter],guide:letter==='과'?'ㅗ와 ㅏ가 만나 ㅘ가 돼요. ㄱ과 ㅘ를 합쳐 과를 만들어봐요.':null}));
 [2,4,0,6].forEach(chapter=>{const c=LEARNING_CHAPTERS[chapter];courseAdd('ko',3,'word-'+chapter,c.word+' 이름 만들기',c.word+'를 보고 만들고, 그림 도움 없이 다시 골라봐요.','word',{chapter});});
-[['c',1],['a',1],['t',1],['s',3],['u',3],['n',3],['d',5],['o',5],['g',5],['h',7]].forEach(([letter,chapter])=>courseAdd('en',0,'letter-'+letter,letter.toUpperCase()+(letter==='n'?'과 ':'와 ')+letter+' 만나기','대문자 '+letter.toUpperCase()+(letter==='n'?'과':'와')+' 소문자 '+letter+(letter==='n'?'을':'를')+' 연결하고 써요.','case',{chapter,group:'en-lower',letter,spoken:letter.toUpperCase()}));
+courseAddJamo(4,'ㅡㅓㄷㄹㅑㅕㅊㅋㅛㅠㅌㅍㅎ');
+/* New words only use pictures and recordings the app already ships. `near` are the two other choices. */
+function courseAddVocab(track,stage,words,title,goal){words.forEach((word,i)=>{const name=track==='ko'?W(word).ko:word;courseAdd(track,stage,'vocab-'+word,title(name),goal(name),'vocab',{word,near:[words[(i+1)%words.length],words[(i+2)%words.length]]});});}
+courseAddVocab('ko',5,['cow','duck','milk','butterfly','hat','pants','lion','train','grape','rabbit','ant','bag'],name=>name+' 읽기',name=>name+': 그림의 이름을 찾고, 글자만 보고 다시 골라요.');
+/* Lower-case look-alikes offered beside each letter. Names ending in a consonant sound (엘·엠·엔·알) take 과/을. */
+const COURSE_LETTERS={a:'oe',b:'dp',c:'oe',d:'bq',e:'ca',f:'tl',g:'qy',h:'nb',i:'lj',j:'ig',k:'hx',l:'it',m:'nw',n:'mh',o:'ca',p:'qb',q:'pg',r:'nv',s:'zc',t:'fl',u:'nv',v:'wu',w:'vm',x:'kz',y:'vg',z:'sx'};
+function courseAddLetter(stage,letter,extra){const upper=letter.toUpperCase(),closed='lmnr'.includes(letter);courseAdd('en',stage,'letter-'+letter,upper+(closed?'과 ':'와 ')+letter+' 만나기','대문자 '+upper+(closed?'과':'와')+' 소문자 '+letter+(closed?'을':'를')+' 연결하고 써요.','case',{...extra,group:'en-lower',letter,spoken:upper,choices:[letter,...COURSE_LETTERS[letter]]});}
+[['c',1],['a',1],['t',1],['s',3],['u',3],['n',3],['d',5],['o',5],['g',5],['h',7]].forEach(([letter,chapter])=>courseAddLetter(0,letter,{chapter}));
 [1,3,5,7].forEach(chapter=>{const c=LEARNING_CHAPTERS[chapter];courseAdd('en',1,'word-'+chapter,c.word+' 듣고 만들기',c.word+'을 듣고 글자로 조립한 뒤 다시 찾아요.','word',{chapter});});
 [1,3,5,7].forEach(chapter=>{const c=LEARNING_CHAPTERS[chapter];courseAdd('en',2,'sentence-'+chapter,'I see '+(c.word==='sun'?'the ':'a ')+c.word+'.','배운 낱말이 들어간 문장을 듣고 만들어요.','sentence',{chapter});});
-for(let n=1;n<=6;n++)courseAdd('num',0,'count-'+n,n+'개를 하나씩',n+'개를 직접 담고 수와 수량을 연결해요.','count',{target:n});
+/* [letter, picture word that starts with it]; letters without a shipped picture show the letter pair alone. */
+[['b','ball'],['e','egg'],['f','fish'],['i'],['j'],['k','key'],['l','lion'],['m','moon'],['p','pig'],['q'],['r','rabbit'],['v'],['w','wheel'],['x'],['y'],['z']].forEach(([letter,word])=>courseAddLetter(3,letter,{word:word||null}));
+courseAddVocab('en',4,['ball','bus','egg','fish','pig','cup','bed','bag','key','duck','milk','book'],name=>name+' 듣고 읽기',name=>'영어 낱말 '+name+': 듣고 그림을 찾고, 글자를 보고 다시 골라요.');
+for(let n=1;n<=10;n++)courseAdd('num',0,'count-'+n,n+'개를 하나씩',n+'개를 직접 담고 수와 수량을 연결해요.','count',{target:n});
 courseAdd('num',1,'more','어느 쪽이 더 많을까?','물건의 수를 하나씩 비교해요.','compare',{relation:'more'});
+courseAdd('num',1,'more-big','더 많은 쪽을 다시 찾아요','수가 커져도 하나씩 짝지어 비교해요.','compare',{relation:'more',counts:[[5,3],[5,6]]});
 courseAdd('num',1,'equal','같은 수를 찾아요','놓인 모양이 달라도 수가 같은지 살펴봐요.','compare',{relation:'equal'});
+courseAdd('num',1,'equal-big','더 큰 수에서 같은 수 찾기','놓인 모양이 달라도 수가 같은 접시를 찾아요.','compare',{relation:'equal',targets:[3,5]});
 courseAdd('num',1,'ab','하나씩 번갈아','두 모양이 번갈아 반복되는 묶음을 찾아요.','pattern',{patternAge:3});
 courseAdd('num',1,'aab','두 개·한 개의 반복','세 모양으로 이뤄진 반복 묶음을 찾아요.','pattern',{patternAge:5});
+courseAdd('num',1,'abb','한 개·두 개의 반복','하나와 둘이 이어지는 반복 묶음을 찾아요.','pattern',{pattern:[['star','flower','flower'],['flower','ball','ball']]});
+courseAdd('num',1,'abc','세 가지가 차례대로','세 모양이 차례대로 반복되는 묶음을 찾아요.','pattern',{pattern:[['flower','star','ball'],['ball','flower','star']]});
 courseAdd('num',2,'share','세 친구에게 똑같이','접시마다 같은 수로 나누고 결과를 비교해요.','share',{chapter:0});
 courseAdd('num',2,'order','주문서대로 담아요','종류와 개수가 맞는 바구니를 만들어요.','order',{chapter:4});
 const COURSE_DIRS={right:'오른쪽',up:'위',left:'왼쪽',down:'아래'};
 Object.entries(COURSE_DIRS).forEach(([dir,name])=>courseAdd('seq',0,dir,name+(dir==='up'||dir==='down'?'로':'으로')+' 한 칸',name+' 화살표 하나와 한 칸 이동을 연결해요.','route',{n:3,start:4,goalCell:{right:5,up:1,left:3,down:7}[dir],commands:[dir],predictStart:4,predict:[dir]}));
+/* Cells count from the top-left, row by row. `commands` is the way the helping hand shows; `predict` is the check. */
 courseAdd('seq',1,'two','두 명령을 차례대로','같은 방향을 두 번 이어 움직여요.','route',{n:3,start:6,goalCell:8,commands:['right','right'],predictStart:0,predict:['down','down']});
+courseAdd('seq',1,'two-up','위로 두 번','위쪽 화살표를 두 번 이어 움직여요.','route',{n:3,start:7,goalCell:1,commands:['up','up'],predictStart:2,predict:['left','left']});
 courseAdd('seq',1,'turn','방향을 바꿔요','서로 다른 두 방향의 순서를 확인해요.','route',{n:3,start:6,goalCell:4,commands:['up','right'],predictStart:8,predict:['left','up']});
+courseAdd('seq',1,'three','세 명령을 차례대로','세 화살표를 순서대로 놓고 도착을 예상해요.','route',{n:3,start:0,goalCell:7,commands:['down','down','right'],predictStart:2,predict:['down','left','down']});
 courseAdd('seq',1,'four','여러 명령의 도착점','여러 명령을 순서대로 실행하고 도착을 예상해요.','route',{n:3,start:6,goalCell:2,commands:['up','up','right','right'],predictStart:8,predict:['up','left','up']});
+courseAdd('seq',1,'around','빙 돌아가는 길','가장자리를 따라 돌아가는 길을 만들어요.','route',{n:3,start:0,goalCell:8,commands:['right','right','down','down'],predictStart:6,predict:['up','right','right']});
 courseAdd('seq',2,'puddle','물웅덩이를 피해요','갈 수 없는 칸을 피해 길을 계획해요.','route',{n:3,start:6,goalCell:2,blocks:[4],commands:['up','up','right','right'],predictStart:6,predict:['right','right','up'],predictBlocks:[4]});
+courseAdd('seq',2,'puddle-two','물웅덩이가 둘이에요','막힌 칸 두 곳을 모두 피해 길을 계획해요.','route',{n:3,start:6,goalCell:2,blocks:[3,4],commands:['right','right','up','up'],predictStart:0,predict:['down','down','right'],predictBlocks:[4]});
 courseAdd('seq',2,'debug','잘못된 길 고치기','미리 놓인 명령에서 잘못된 곳을 찾아 고쳐요.','route',{n:3,start:6,goalCell:2,blocks:[4],initial:['right','up','up'],commands:['up','up','right','right'],predictStart:6,predict:['right','up'],predictBlocks:[4]});
+courseAdd('seq',2,'debug-two','막힌 길을 다시 짜요','처음부터 막힌 명령을 지우고 새 길을 만들어요.','route',{n:3,start:6,goalCell:2,blocks:[7],initial:['right','right','up','up'],commands:['up','up','right','right'],predictStart:8,predict:['up','left','left'],predictBlocks:[4]});
+courseAdd('seq',3,'wide','넓은 길을 건너요','더 넓은 판에서 여섯 칸을 이어 움직여요.','route',{n:4,start:12,goalCell:3,commands:['up','up','up','right','right','right'],predictStart:0,predict:['right','right','down']});
+courseAdd('seq',3,'wide-stairs','계단처럼 올라가요','두 방향을 번갈아 놓아 계단 길을 만들어요.','route',{n:4,start:12,goalCell:3,commands:['right','up','right','up','right','up'],predictStart:15,predict:['left','up','left','up']});
+courseAdd('seq',3,'wide-puddle','넓은 길의 물웅덩이','넓은 판에서 막힌 칸들을 피해 길을 계획해요.','route',{n:4,start:12,goalCell:3,blocks:[8,6,11],commands:['right','up','up','up','right','right'],predictStart:12,predict:['right','right','up','up'],predictBlocks:[9]});
+courseAdd('seq',3,'wide-debug','넓은 길을 고쳐요','넓은 판에서 잘못된 명령을 찾아 고쳐요.','route',{n:4,start:12,goalCell:3,blocks:[9,10],initial:['right','up','up'],commands:['up','up','up','right','right','right'],predictStart:3,predict:['down','down','left'],predictBlocks:[10]});
 let ACTIVE_COURSE=null,COURSE_STORAGE_FAILED=false;
 const COURSE_PHASE_LABELS={learn:'함께 만나기',practice:'직접 해보기',write:'손으로 써보기',check:'내가 확인하기'};
 function courseById(id){return COURSE_UNITS.find(u=>u.id===id)||null;}
@@ -80,10 +110,11 @@ function courseRun(s){
  if(unit.type==='word'){
   if(item.phase==='learn')learningMatch({...storyItem,kind:'match'},done,back,draft,persist);else if(item.phase==='practice')learningBuild({...storyItem,kind:'build'},done,back,draft,persist);else storyRecall({...storyItem,kind:'recall'},done,back,draft,persist);
  }else if(unit.type==='symbol')courseSymbol(unit,item.phase==='check',done,back,draft,persist);
- else if(unit.type==='join'){if(item.phase==='learn')storySyllable(storyItem,done,back,draft,persist,{jamo:unit.jamo,hint:unit.guide});else courseSymbol(unit,true,done,back,draft,persist);}
- else if(unit.type==='case'){if(item.phase==='learn')storyLetter(storyItem,done,back,draft,persist,{letter:unit.letter});else courseSymbol(unit,true,done,back,draft,persist);}
+ else if(unit.type==='join'){if(item.phase==='learn')storySyllable(storyItem,done,back,draft,persist,{jamo:unit.jamo,hint:unit.guide,heading:unit.heading});else courseSymbol(unit,true,done,back,draft,persist);}
+ else if(unit.type==='case'){if(item.phase==='learn')storyLetter(storyItem,done,back,draft,persist,{letter:unit.letter,choices:unit.choices,word:unit.word,plain:unit.chapter==null&&!unit.word});else courseSymbol(unit,true,done,back,draft,persist);}
  else if(unit.type==='sentence'){if(item.phase==='learn')storySentence(storyItem,done,back,draft,persist);else if(item.phase==='practice')courseSentenceBuild(unit,done,back,draft,persist);else courseSentenceCheck(unit,done,back,draft,persist);}
- else if(unit.type==='count'){if(item.phase==='learn')discoveryTask(focusById('num'),0,done,back,{question:{target:unit.target,max:7},count:draft.count||0,tries:draft.tries||0,onChange:persist});else courseMathCheck(unit,done,back,draft,persist);}
+ else if(unit.type==='vocab')courseVocab(unit,item.phase==='check',done,back,draft,persist);
+ else if(unit.type==='count'){if(item.phase==='learn')discoveryTask(focusById('num'),0,done,back,{question:{target:unit.target,max:Math.min(10,Math.max(7,unit.target+1))},count:draft.count||0,tries:draft.tries||0,onChange:persist});else courseMathCheck(unit,done,back,draft,persist);}
  else if(unit.type==='compare')courseCompare(unit,item.phase==='check',done,back,draft,persist);
  else if(unit.type==='pattern')coursePattern(unit,item.phase==='check',done,back,draft,persist);
  else if(unit.type==='share'){if(item.phase==='learn')storyShare(storyItem,done,back,draft,persist);else courseMathCheck(unit,done,back,draft,persist);}
@@ -96,8 +127,8 @@ function courseFinish(s){
 }
 function courseResultSummary(r){const check=[...r.results].reverse().find(x=>x.phase==='check'&&!x.review);return check?.evidence==='independent-check'?'도움 없이 첫 선택으로 확인한 기록':'함께 연습하고 다시 확인한 기록';}
 function courseResult(record,back=()=>courseHome(record.track),fresh=false){
- ACTIVE_COURSE=null;const unit=courseById(record.unit),track=courseTrack(record.track),next=courseNextUnit(unit),writing=record.results.find(r=>r.phase==='write'&&!r.skipped)?.answer;
- show('<main class="page course-result">'+focusHeader(track.name+' 수업 기록',3,back)+'<section>'+castPortrait(track.host)+'<small>'+track.name+' · '+(unit.stage+1)+'단계 '+esc(track.stages[unit.stage][1])+'</small><h1>‘'+esc(unit.title)+'’ 수업을 해봤어요</h1><p>'+esc(courseResultSummary(record))+'</p>'+(writing?.ink?'<div class="course-ink">'+writingThumbnail(writing)+'</div>':'')+'<ul>'+record.results.map(r=>'<li><strong>'+(r.review?'복습 · ':'')+COURSE_PHASE_LABELS[r.phase]+'</strong><span>'+(r.skipped?'다음에 하기로 했어요.':r.phase==='check'?(r.evidence==='independent-check'?'도움 없이 첫 응답으로 연결했어요.':'도움 또는 재시도와 함께 확인했어요.'):'이 과목의 내용을 직접 연습했어요.')+'</span></li>').join('')+'</ul><div class="course-result-actions"><button id="courseBack" class="focus-small">'+track.name+' 단계표</button>'+(next?'<button id="courseNext" class="focus-main">다음 '+track.name+' · '+esc(next.title)+' '+ic(I.next)+'</button>':'<button id="courseNext" class="focus-main">'+track.name+'에서 다시 연습하기</button>')+'</div><p id="courseStorageStatus" class="learning-storage" role="status">'+esc(courseStorageMessage())+'</p><p class="course-note">한 번의 활동 기록이며 읽기·발달 능력 전체를 판정하지 않아요.</p></section></main>');$('#focusBack').onclick=back;$('#courseBack').onclick=back;$('#courseNext').onclick=()=>next?courseStart(next.id):courseHome(track.id);
+ ACTIVE_COURSE=null;const unit=courseById(record.unit),track=courseTrack(record.track),next=courseNextUnit(unit),writing=record.results.find(r=>r.phase==='write'&&!r.skipped)?.answer,done=Math.max(1,record.results.filter(r=>!r.skipped).length);
+ show('<main class="page course-result">'+focusHeader(track.name+' 수업 기록',3,back)+'<section><div class="course-done'+(fresh?' course-done-fresh':'')+'">'+castPortrait(track.host)+(writing?.ink?'<div class="course-ink">'+writingThumbnail(writing)+'</div>':'')+'</div><h1>‘'+esc(unit.title)+'’ 다 했어요!</h1><div class="course-done-stars" role="img" aria-label="활동 '+done+'개를 했어요">'+COURSE_STAR.repeat(done)+'</div><div class="course-result-actions">'+(next?'<button id="courseNext" class="focus-main">다음 '+track.name+' · '+esc(next.title)+' '+ic(I.next)+'</button>':'<button id="courseNext" class="focus-main">'+track.name+'에서 다시 연습하기</button>')+'<button id="courseBack" class="focus-small">'+track.name+' 단계표</button></div><details class="course-result-detail"><summary>어른이 보는 기록</summary><small>'+track.name+' · '+(unit.stage+1)+'단계 '+esc(track.stages[unit.stage][1])+'</small><p>'+esc(courseResultSummary(record))+'</p><ul>'+record.results.map(r=>'<li><strong>'+(r.review?'복습 · ':'')+COURSE_PHASE_LABELS[r.phase]+'</strong><span>'+(r.skipped?'다음에 하기로 했어요.':r.phase==='check'?(r.evidence==='independent-check'?'도움 없이 첫 응답으로 연결했어요.':'도움 또는 재시도와 함께 확인했어요.'):'이 과목의 내용을 직접 연습했어요.')+'</span></li>').join('')+'</ul><p class="course-note">한 번의 활동 기록이며 읽기·발달 능력 전체를 판정하지 않아요.</p></details><p id="courseStorageStatus" class="learning-storage" role="status">'+esc(courseStorageMessage())+'</p></section></main>');$('#focusBack').onclick=back;$('#courseBack').onclick=back;$('#courseNext').onclick=()=>next?courseStart(next.id):courseHome(track.id);
  if(fresh)courseGuideSay(COURSE_GUIDE.finish);
 }
 function courseReport(back=adult){
