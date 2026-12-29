@@ -331,7 +331,9 @@ const PREMIUM_WORDS="bus car boat wheel rabbit bear duck snail apple banana grap
 function premiumPiece(id){const i=PREMIUM_WORDS.indexOf(id);if(i<0)return PIC[id]();const k=i%16,x=k%4,y=Math.floor(k/4),sheet=Math.floor(i/16)+1,clip="wordClip"+(uid++);
  return '<g class="original-word">'+PIC[id]()+'</g><defs><clipPath id="'+clip+'"><rect x="-33" y="-43" width="66" height="66" rx="3"/></clipPath></defs><g class="premium-word"><g clip-path="url(#'+clip+')"><image href="assets/word-sheet-'+sheet+'.webp" x="'+(-33-66*x)+'" y="'+(-43-66*y)+'" width="264" height="264"/></g></g>';
 }
-const pic = id => svg(VB, premiumPiece(id));
+/* In a lesson the picture stands on the scene without its printed background. */
+const cutoutPic = id => svg(VB, '<image href="assets/story/'+id+'.webp" x="-32" y="-42" width="64" height="64" preserveAspectRatio="xMidYMax meet"/>');
+const pic = id => typeof ACTIVE_COURSE!=="undefined"&&ACTIVE_COURSE&&PREMIUM_WORDS.includes(id)?cutoutPic(id):svg(VB, premiumPiece(id));
 function group(id, n) {   // 같은 그림 n개
   const cols = n <= 3 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5, rows = Math.ceil(n/cols); let s = "";
   for (let i = 0; i < n; i++) s += g(premiumPiece(id), 33 + (i % cols)*66, 43 + Math.floor(i/cols)*66);

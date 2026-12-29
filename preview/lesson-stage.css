@@ -1,0 +1,101 @@
+/* The lesson screen: a felt landscape on the left, big pieces to touch on the right.
+   Loaded after every other sheet, so it only restates what it changes. */
+.course-lesson{--stage:url(assets/world/stage-meadow.webp)}
+.course-lesson.stage-en{--stage:url(assets/world/stage-sea.webp)}
+.course-lesson.stage-num{--stage:url(assets/world/stage-autumn.webp)}
+.course-lesson.stage-seq{--stage:url(assets/stage-seq.webp)}
+.focus-page:has(.course-ribbon) .focus-top small,.course-ribbon small,.course-ribbon strong{display:none}
+/* The friend talks: one line, big enough to follow, instead of three small ones. */
+.course-ribbon{background:none;border:0;padding:0 4px;gap:14px}
+.course-ribbon>div{position:relative;background:#fffdf5;border:2px solid #dfe3cd;border-radius:22px;padding:12px 20px;justify-content:center;min-height:56px}
+.course-ribbon>div:before{content:"";position:absolute;left:-9px;top:50%;width:14px;height:14px;margin-top:-8px;background:inherit;border:solid #dfe3cd;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.course-ribbon>div>span{font-size:clamp(17px,2vw,22px);font-weight:700;color:#2f573e}
+.course-ribbon .course-buddy{width:72px;height:72px}
+
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene){background:var(--stage) center 78%/cover;border:3px solid #fffdf5;box-shadow:0 0 0 1px #d6dbc4,0 8px 22px #5b6b4426;border-radius:30px;gap:14px}
+.course-lesson :is(.mission-controls,.learning-answer-panel){background:none;border:0;padding:8px 0;gap:18px}
+/* Words sit on paper so they stay readable; things stand on the ground. */
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>h2,.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>p{background:#fffdf5;border-radius:18px;padding:8px 22px;margin:0;box-shadow:0 4px 0 #0000001a;color:#2c5340}
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>:is(.course-symbol-text,.sum-numerals,.course-number,.read-text,.course-symbol-line){background:#fffdf5;border-radius:28px;padding:10px 34px;box-shadow:0 6px 0 #0000001f}
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>.course-symbol-line{padding:18px;box-sizing:content-box}
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>:is(.course-objects,.mission-pattern-band){background:#fffdf5e8;border-radius:24px;box-shadow:0 5px 0 #0000001a}
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene) .drag-board:is(.drag-beside,.drag-under,.drag-sum){background:#fffdf5e8;border-radius:26px;padding:16px;width:auto;max-width:100%;box-shadow:0 5px 0 #0000001a}
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene) :is(.learning-object,.course-pictures,.course-listener,.course-model)>:is(svg,img),.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>img,.course-lesson .drag-cell>svg{filter:drop-shadow(0 7px 5px #2b3a1c4d)}
+.course-lesson .drag-cell>svg{height:clamp(84px,19vh,170px)}
+
+/* Speaker badge and friend stay inside their box. */
+.course-listener,.learning-listener{grid-template-rows:100%}.course-listener>img,.learning-listener>img{min-height:0;max-height:100%}
+.course-lesson .drag-sum .course-objects{background:none}
+.drag-tray:has(>:nth-child(5):last-child){max-width:440px;margin-inline:auto}
+.course-lesson :is(.learning-match-choices,.mission-recall-options) button{border-width:0;border-radius:26px;background:#fffdf5;box-shadow:0 0 0 2px #dbe0cb,0 7px 0 2px #dfe0c9}
+.course-lesson .mission-recall-options .mission-choice-correct{box-shadow:0 0 0 4px #4b7e57,0 9px 0 3px #bcd3ad}
+.course-lesson :is(.mission-sentence,.learning-model,.mission-recall-word){background:#fffdf5;border:0;border-radius:22px;padding:8px 26px;box-shadow:0 5px 0 #0000001a}
+.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>small{background:#fffdf5;border-radius:12px;padding:3px 12px}
+
+/* Bigger pieces. */
+.course-answer-grid:not(.course-predict-grid) button{border-width:0;border-radius:26px;background:#fffdf5;box-shadow:0 0 0 2px #dbe0cb,0 7px 0 2px #dfe0c9;transition:transform .12s,box-shadow .12s}
+.course-answer-grid:not(.course-predict-grid) button:active:not(:disabled){transform:translateY(5px);box-shadow:0 0 0 2px #dbe0cb,0 2px 0 2px #dfe0c9}
+.course-answer-grid .course-correct{box-shadow:0 0 0 4px #4b7e57,0 9px 0 3px #bcd3ad}
+.course-answer-grid .course-hinted{box-shadow:0 0 0 4px #e0a63c,0 9px 0 3px #edd59f}
+.course-answer-grid .course-objects{background:none}
+.focus-page .course-task-actions .focus-small{border-color:#dfe3cd;background:#fffdf5;box-shadow:none;color:#4a674b}
+@media(min-width:751px) and (min-height:700px){
+ .course-answer-grid:not(.course-predict-grid) button{min-height:clamp(180px,29vh,270px)}
+ .course-answer-grid:has(.course-objects-rows) button,.course-pair-grid button{min-height:46px}
+ .course-answer-grid:not(.course-predict-grid) button>svg{height:clamp(140px,21vh,190px)}
+ .course-answer-grid .course-symbol-text{font-size:clamp(76px,8vw,104px)}
+ .course-answer-grid button>.course-objects>svg{width:52px;height:52px}
+ .course-share-choice .course-objects>svg{width:34px!important;height:34px!important}
+ .course-lesson .mission-scene:has(.drag-final) .learning-object{height:clamp(120px,20vh,180px)}
+ .drag-sum .course-objects:not(:has(>:nth-child(4)))>svg{width:78px!important;height:78px!important}
+ .learning-match-choices button,.mission-recall-options button{min-height:clamp(170px,27vh,250px)}
+ .learning-match-choices button strong,.learning-match-choices button{font-size:36px}
+ .learning-word-slots button,.learning-letter-tray button,.course-sentence-slots button,.course-sentence-tray button{min-width:96px;min-height:96px;font-size:44px}
+ .course-sentence-slots button,.course-sentence-tray button{min-width:88px;font-size:34px}
+ .focus-page.course-lesson .drag-tile:not(.long):not(.picture),.focus-page.course-lesson .drag-beside .drag-slot,.focus-page.course-lesson .drag-under .drag-slot{min-width:120px;min-height:120px;font-size:62px}
+ .focus-page.course-lesson .drag-tile.long{min-height:96px;font-size:36px}
+ .focus-page .course-workshop :is(.drag-tile.picture){width:112px;height:112px}
+ .course-lesson .learning-object{height:clamp(200px,32vh,300px)}
+ .course-lesson .drag-final .drag-base{font-size:112px}
+ .drag-sum .course-objects>svg,.sum-minus svg{width:52px;height:52px}
+}
+
+/* Finished: the friend celebrates in the garden, with the child's own writing beside it. */
+#app .course-result.course-party{max-width:none;background:linear-gradient(#fbf8ef00 52%,#fbf8ef 82%) no-repeat,url(assets/stage-finish.webp) center top/100% auto no-repeat #fbf8ef!important}
+.course-party .focus-top>div:nth-child(2) strong{background:#fffdf5;border-radius:16px;padding:4px 18px;width:max-content;max-width:100%;margin:auto}
+.course-party .course-done{min-height:min(34vh,300px);align-items:flex-end}
+.course-party .course-done>img{width:clamp(130px,27vh,250px);height:clamp(130px,27vh,250px);filter:drop-shadow(0 9px 6px #2b3a1c55)}
+.course-party h1{background:#fffdf5;border-radius:22px;padding:8px 24px;width:max-content;max-width:100%;box-sizing:border-box;margin:12px auto;box-shadow:0 5px 0 #0000001a}
+.course-party .course-done-stars{gap:14px}.course-party .course-done-stars svg{width:clamp(50px,8vh,72px);height:clamp(50px,8vh,72px)}
+.course-party>section>details,.course-party>section>.learning-storage{background:#fffdf5}
+.party-bits{position:absolute;inset:0;overflow:hidden;pointer-events:none}.course-party{position:relative}
+.party-bits i{position:absolute;top:-24px;left:var(--x);width:14px;height:20px;border-radius:4px;background:var(--c);animation:party-fall var(--t) var(--d) ease-in both}
+@keyframes party-fall{to{transform:translate(var(--s),105vh) rotate(var(--r))}}
+
+/* Ten Hangul stages on two even rows. */
+@media(min-width:701px){.course-stage-overview:has(>:nth-child(8)){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}}
+.course-stage-overview a{word-break:keep-all}
+
+@media(max-width:750px),(max-height:500px){
+ .course-ribbon .course-buddy{width:50px;height:50px}.course-ribbon>div{min-height:44px;padding:6px 14px}.course-ribbon>div>span{font-size:16px}
+ .course-lesson :is(.mission-controls,.learning-answer-panel){padding:2px 0 6px;gap:12px}.course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>h2{padding:5px 16px}
+ .course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene)>:is(.course-symbol-text,.sum-numerals,.course-number,.read-text){padding:4px 22px;border-radius:20px}
+ .course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene) .drag-board:is(.drag-beside,.drag-under,.drag-sum){padding:10px}
+}
+@media(max-height:500px){.course-ribbon .course-buddy{width:42px;height:42px}.course-lesson .drag-cell>svg{height:76px}.course-party .course-done{min-height:0}.course-party .course-done>img{width:110px;height:110px}}
+@media(max-width:700px){#app .course-result.course-party{background-size:100% 46.5vh,auto 46vh!important}}
+.course-answer-grid:has(.course-objects-rows) button{min-height:46px!important}
+/* Upright phones have height to spare: a taller scene and taller pieces. */
+@media(orientation:portrait) and (max-width:750px) and (min-height:700px){
+ .course-lesson :is(.mission-scene,.learning-prompt-scene,.learning-word-scene){min-height:38vh}
+ .course-answer-grid:not(.course-predict-grid,.course-pair-grid) button,.learning-match-choices button,.mission-recall-options button{min-height:136px}
+ .course-lesson :is(.course-listener,.learning-listener){height:21vh}
+ .course-lesson .drag-tile:not(.long,.picture){min-width:84px;min-height:84px}
+}
+/* Sideways phones: the place to drop on must be visible without scrolling. */
+@media(max-height:500px) and (orientation:landscape){
+ .course-lesson .mission-scene:has(.drag-final){flex-direction:row}.course-lesson .mission-scene:has(.drag-final)>h2{display:none}
+ .course-lesson .mission-scene:has(.drag-final) .learning-object{width:45%}
+ .focus-page .drag-sort .drag-slot{width:46px;height:46px;min-width:46px;min-height:46px}.drag-basket{padding:6px 4px;gap:4px}.drag-basket>div{gap:4px;flex-wrap:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.party-bits{display:none}.course-answer-grid:not(.course-predict-grid) button{transition:none}}

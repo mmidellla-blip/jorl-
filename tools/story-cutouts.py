@@ -1,21 +1,20 @@
-"""낱말 그림판에서 동화용 그림을 오려 낸다: preview/assets/story/<낱말>.webp
+"""낱말 그림판의 모든 그림을 배경 없이 오려 낸다(동화와 수업 무대): preview/assets/story/<낱말>.webp
 저장소 루트에서: python tools/story-cutouts.py"""
 import re
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
+from scipy.spatial import ConvexHull
 
 src = Path('preview/app.js').read_text('utf8')
 PALE = {'cloud', 'moon', 'egg', 'milk'}     # 바탕과 색이 비슷해 그림자를 가려낼 수 없는 그림
 GREY = {'mouse', 'robot', 'spoon', 'sock'}  # 그림자와 같은 회색 그림
+# 흰색이 없는 그림: 다리나 손잡이 사이에 갇힌 바탕까지 지운다
+COLOURED = set('ant apple banana chair cup flower star sun duck tree leaf grape carrot corn cheese umbrella door pants snail'.split())
 ids = re.search(r'PREMIUM_WORDS="([^"]+)"', src).group(1).split()
-text = Path('preview/hangul-reading.js').read_text('utf8')
-quoted = set(re.findall(r"'([a-z]+)'", text))
 out = Path('preview/assets/story'); out.mkdir(exist_ok=True)
 for i, word in enumerate(ids):
-    if word not in quoted:
-        continue
     sheet = Image.open(f'preview/assets/word-sheet-{i // 16 + 1}.webp').convert('RGB')
     x, y = i % 4 * 256, i % 16 // 4 * 256
     cell = sheet.crop((x, y, x + 256, y + 256))
@@ -40,6 +39,27 @@ for i, word in enumerate(ids):
         solid = ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(solid, 40), iterations=30))[40:-40, 40:-40]
     shadow = np.zeros_like(solid) if word == 'cloud' else outside(~solid | grey) & solid
     body = ndimage.binary_opening(solid & ~shadow, iterations=1)
+    if word in COLOURED:
+        pale_px = (a.max(axis=2) - a.min(axis=2) < 48) & (a.min(axis=2) > 140)
+        pale_px[:115 if word == 'cup' else 0] = False
+        shadow |= pale_px & body & (drop.min(axis=2) > 4)
+        body &= ~pale_px
+    if word == 'ball':                                 # 바닥의 흰 자국을 빼고 둥근 공만 남긴다
+        ys, xs = np.nonzero(body & (a.max(axis=2) - a.min(axis=2) > 70))
+        cy, cx, r = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2, (xs.max() - xs.min()) / 2
+        yy, xx = np.mgrid[:256, :256]
+        body &= np.hypot(yy - cy, xx - cx) < r + 1
+    if word == 'spoon':                                # 은색 손잡이만 남기고 흰 자국은 뺀다
+        body = ndimage.binary_fill_holes(ndimage.binary_closing(a.min(axis=2) < 212, iterations=2)) & solid
+        body = ndimage.binary_opening(body, iterations=1)
+        shadow = np.zeros_like(body)
+    if word == 'milk':                                 # 바탕과 비슷한 흰 우유: 컵 바깥선을 이어 속을 채운다
+        ys, xs = np.nonzero(body)
+        pts = np.column_stack([xs, ys])
+        hull = Image.new('L', cell.size)
+        ImageDraw.Draw(hull).polygon([tuple(map(int, pts[v])) for v in ConvexHull(pts).vertices], fill=1)
+        body = np.asarray(hull) > 0
+        shadow = np.zeros_like(body)
     parts, n = ndimage.label(body)
     sizes = ndimage.sum(body, parts, range(1, n + 1))
     body = np.isin(parts, [k + 1 for k, size in enumerate(sizes) if size > 120])

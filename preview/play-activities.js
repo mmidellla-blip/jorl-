@@ -1,6 +1,7 @@
 'use strict';
 /* Shared play for subject lessons: drag to fit, hidden letters, read-along stories and the friend that reacts. */
 function courseBuddy(mood){
+ if(mood==='happy')[784,1047].forEach((f,i)=>tone(f,.22,'triangle',.05,i*.09));
  const el=$('#courseBuddy');if(!el)return;
  el.classList.remove('buddy-happy','buddy-puzzled','buddy-wave');void el.offsetWidth;el.classList.add('buddy-'+mood);
 }
@@ -129,5 +130,5 @@ function courseStory(unit,done,back,draft={},persist=()=>{}){
 }
 function courseStoryCheck(unit,done,back,draft,persist){
  const turn=1+unit.question.length%2,options=unit.answers.map(w=>({id:w,html:coursePictures([w]),label:W(w).ko}));
- courseChoiceTask(unit,true,{type:'story-question',scene:'<div class="course-listener">'+castPortrait('puru')+ic(I.spk)+'</div>'+courseReadText(unit.question),options:[...options.slice(turn),...options.slice(0,turn)],target:unit.answers[0],help:coursePictures([unit.answers[0]]),spoken:unit.question,lang:K,autoplay:true,data:{question:unit.question},onDraw:()=>courseReadAlong(unit.question)},done,back,draft,persist);
+ courseChoiceTask(unit,true,{type:'story-question',scene:'<div class="course-listener">'+worldSprite('puru')+ic(I.spk)+'</div>'+courseReadText(unit.question),options:[...options.slice(turn),...options.slice(0,turn)],target:unit.answers[0],help:coursePictures([unit.answers[0]]),spoken:unit.question,lang:K,autoplay:true,data:{question:unit.question},onDraw:()=>courseReadAlong(unit.question)},done,back,draft,persist);
 }

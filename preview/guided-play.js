@@ -33,7 +33,7 @@ function focusHeader(text,progress,back,total=3){
 }
 function focusShell(topic,progress,content,back,cls=''){
  const course=typeof courseFrame==='function'?courseFrame():null;
- if(course){topic={...topic,host:course.host};content=course.ribbon+content;}else if(typeof learningRibbon==='function')content=learningRibbon()+content;
+ if(course){topic={...topic,host:course.host};content=course.ribbon+content;cls+=' course-lesson stage-'+course.track;}else if(typeof learningRibbon==='function')content=learningRibbon()+content;
  const header=course?.header||(typeof learningActivityHeader==='function'?learningActivityHeader(topic):null);
  show('<main class="focus-page '+cls+'" style="--focus-color:'+FRIEND_CAST[topic.host].color+'">'+(header||focusHeader(topic.name,progress,back))+content+'</main>',true);
  $('#focusBack').onclick=back;
