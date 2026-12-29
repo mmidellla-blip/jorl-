@@ -23,11 +23,11 @@ for(const u of units){
   assert(root.innerHTML.includes(line),'spoken line is not shown: '+u.id+' '+phase);
   for(const t of last)assert(run('audioParts([['+JSON.stringify(t)+','+JSON.stringify(/[가-힣]/.test(t)?K:'en-US')+']]).every(([t,l])=>!!(characterAudio(t,l)||audioFile(t,l)))'),'device voice needed: '+t);
   if(phase==='check'){assert(/Help$/.test(run('courseNudgeTarget(courseById('+JSON.stringify(u.id)+'),"check")')),'check hand gives the answer: '+u.id);
-   if(u.type==='word')assert(!last.slice(1).length,'check reads the answer aloud: '+u.id);}
+   if(['word','vocab','spell','ksentence'].includes(u.type))assert(!last.slice(1).length,'check reads the answer aloud: '+u.id);}
   opened++;
  });
 }
-assert.equal(opened,357);
+assert.equal(opened,473);
 // "위으로", "선를" and similar particle slips.
 for(const u of units)assert(!/위으로|아래으로|[선]를|n[를와]/.test(u.title+u.goal),u.title+' '+u.goal);
 

@@ -135,7 +135,7 @@ function writingLesson(groupId,letter,back=()=>writingHome(),onDone){
   if(closed||e.pointerId!==active||demo)return;e.preventDefault();const p=point(e),last=trail[trail.length-1];
   if(trail.length>=1200)return;
   trail.push(p);if(unassisted&&!guidesVisible)freeWithoutGuide=true;if(!unassisted)index=writingAdvance(samples[current],index,last,p,radius);paint();
-  if(!unassisted&&index>=samples[current].length){release();current++;index=0;if(current===guide.length){finished=true;instruction.textContent='내 손으로 '+label+' 완성! 다시 써볼 수도 있어요.';say([['우와, 정말 잘했어!',K]],{forceRecorded:true});}else instruction.textContent='좋아요! 다음 초록 점에서 '+(current+1)+'번째 획을 써요.';}
+  if(!unassisted&&index>=samples[current].length){release();current++;index=0;if(current===guide.length){finished=true;instruction.textContent='내 손으로 '+label+' 완성! 다시 써볼 수도 있어요.';if(typeof courseBuddy==='function')courseBuddy('happy');say([['우와, 정말 잘했어!',K]],{forceRecorded:true});}else instruction.textContent='좋아요! 다음 초록 점에서 '+(current+1)+'번째 획을 써요.';}
   update();
  });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,e=>{if(e.pointerId===active){release();paint();update();}});

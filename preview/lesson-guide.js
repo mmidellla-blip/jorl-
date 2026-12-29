@@ -12,6 +12,16 @@ const COURSE_GUIDE={
  'symbol:check':'잘 듣고, 맞는 모양을 찾아요.',
  'join:learn':'자음과 모음을 하나씩 골라 글자를 만들어요.',
  'join:check':'잘 듣고, 맞는 글자를 찾아요.',
+ 'symbol:find':'숨어 있는 글자를 모두 찾아 눌러요.',
+ 'batchim:learn':'받침을 끌어다 글자 아래에 놓아요.',
+ 'batchim:check':'잘 듣고, 맞는 글자를 찾아요.',
+ 'spell:learn':'글자를 끌어다 이름을 만들어요.',
+ 'spell:check':'이름을 보고, 맞는 그림을 눌러요.',
+ 'ksentence:learn':'문장을 잘 듣고, 맞는 그림을 눌러요.',
+ 'ksentence:practice':'말 조각을 끌어다 문장을 만들어요.',
+ 'ksentence:check':'문장을 혼자 읽고, 맞는 그림을 눌러요.',
+ 'story:learn':'이야기를 듣고, 초록 버튼으로 넘겨요.',
+ 'story:check':'이야기를 떠올리며 그림을 골라요.',
  'word:learn:ko':'그림을 보고, 이름을 찾아 눌러요.',
  'word:learn:en':'잘 듣고, 맞는 그림을 눌러요.',
  'word:practice':'글자를 차례대로 눌러 이름을 만들어요.',
@@ -41,6 +51,7 @@ let courseIdleTimer=0,courseIdleCount=0;
 function courseGuideLine(unit,phase){
  if(phase==='write')return COURSE_GUIDE.write;
  const base=(unit.type==='vocab'?'word':unit.type)+':'+phase;
+ if(unit.play==='find'&&phase==='learn'||unit.type==='batchim'&&phase==='practice')return COURSE_GUIDE['symbol:find'];
  if(unit.type==='compare')return COURSE_GUIDE['compare:'+unit.relation];
  if(unit.type==='pattern')return COURSE_GUIDE.pattern;
  if(unit.type==='route'&&phase==='learn'&&unit.blocks)return COURSE_GUIDE[unit.initial?'route:debug':'route:puddle'];
@@ -50,12 +61,14 @@ function courseGuideLine(unit,phase){
 function courseGuideScript(){
  const seen=new Map(),add=(track,text)=>seen.set(track.host+'|'+text,{host:track.host,text});
  for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);}
- for(const unit of COURSE_UNITS){const track=COURSE_TRACKS[unit.track];for(const phase of coursePhases(unit))add(track,courseGuideLine(unit,phase));if(unit.track==='ko'&&unit.spoken&&!audioFile(unit.spoken,K))add(track,unit.spoken);}
+ for(const unit of COURSE_UNITS){const track=COURSE_TRACKS[unit.track];for(const phase of coursePhases(unit))add(track,courseGuideLine(unit,phase));if(unit.track==='ko'&&unit.spoken&&!audioFile(unit.spoken,K))add(track,unit.spoken);for(const text of courseReadings(unit))add(track,text);}
  return [...seen.values()];
 }
 function courseGuideSay(line,follow=[]){say([[line,K],...follow]);}
 function courseGuideFor(c){return courseGuideLine(c.unit,c.item.phase);}
-function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence'].includes(c.unit.type):['word','vocab'].includes(c.unit.type)&&c.item.phase==='learn';}
+/* Sentences and stories read aloud in the lesson friend's voice. */
+function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...unit.pages.map(p=>p[0]),unit.question]:[];}
+function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story'].includes(c.unit.type):['word','vocab','ksentence'].includes(c.unit.type)&&c.item.phase==='learn';}
 
 /* Called once per activity, after it has drawn itself: instruction first, then whatever the activity said. */
 function courseGuideOpen(){
@@ -74,8 +87,8 @@ function courseGuideProgress(data){
  const position=c.session.position;
  setTimeout(()=>{
   if(ACTIVE_COURSE!==c||c.session.position!==position)return;
-  if(courseGuideFinished(c)){if(!lastSpeech.length)say([['우와, 정말 잘했어!',K]],{forceRecorded:true});return;}
-  c.misses=(c.misses||0)+1;
+  if(courseGuideFinished(c)){courseBuddy('happy');if(!lastSpeech.length)say([['우와, 정말 잘했어!',K]],{forceRecorded:true});return;}
+  c.misses=(c.misses||0)+1;courseBuddy('puzzled');
   if(c.misses>=2&&c.item.phase!=='check'&&courseNudgeShow()){courseGuideSay(COURSE_GUIDE.help);return;}
   if(c.misses>=2)courseNudgeShow();
   courseGuideSay(COURSE_GUIDE.retry,courseGuideListening(c)?c.follow:[]);
@@ -87,6 +100,10 @@ function courseNudgeTarget(unit,phase){
  const d=ACTIVE_COURSE?.session.draft||{},pick=(attr,value)=>'[data-'+attr+'="'+value+'"]',c=LEARNING_CHAPTERS[unit.chapter];
  if(phase==='write')return '#writingMarker circle';
  if(phase==='check')return unit.type==='word'?'#recallHelp':'#courseActivityHelp';
+ if(unit.type==='story')return '#courseStoryTurn';
+ if(unit.type==='ksentence'&&phase==='learn')return pick('course-answer','0');
+ if(unit.play==='find'||unit.type==='batchim'&&phase==='practice'){const q=courseFindQuestion(unit);return pick('find-item',q.items.findIndex((x,i)=>x.text===q.target&&!(d.found||[]).includes(i)));}
+ if(['batchim','spell','ksentence','join'].includes(unit.type))return pick('drag-tile',courseDragNext(courseDragQuestion(unit,phase),d.placed||[]));
  if(phase==='practice'){
   const sentence=unit.type==='sentence',want=sentence?courseSentence(unit).slice(0,-1).split(' '):[...c.word],tiles=[...want].reverse(),chosen=d.chosen||[],bad=chosen.findIndex((id,i)=>tiles[id]!==want[i]);
   if(bad>=0)return pick(sentence?'sentence-slot':'learning-slot',bad);
@@ -100,7 +117,6 @@ function courseNudgeTarget(unit,phase){
  if(unit.type==='case')return pick('case-letter',unit.letter);
  if(unit.type==='word')return pick('learning-choice',c.id);
  if(unit.type==='sentence')return d.heard?pick('sentence-choice',c.id):'#sentenceListen';
- if(unit.type==='join')return d.initial!==unit.jamo[0]?pick('jamo-initial',unit.jamo[0]):d.vowel!==unit.jamo[1]?pick('jamo-vowel',unit.jamo[1]):'#missionCheck';
  if(unit.type==='count'){const n=d.count||0;return n<unit.target?'#focusAdd':n>unit.target?'#focusTake':'#focusCheck';}
  if(unit.type==='share'){const each=S.age===3?1:2,counts=d.counts||[0,0,0],over=counts.findIndex(n=>n>each),under=counts.findIndex(n=>n<each);return over>=0?pick('share-take',over):under>=0?pick('share-add',under):'#missionCheck';}
  if(unit.type==='order'){for(const [word,n] of Object.entries(storyOrder())){if((d[word]||0)<n)return pick('shop-add',word);if(d[word]>n)return pick('shop-take',word);}return '#missionCheck';}
@@ -125,7 +141,7 @@ function courseIdleStart(){
  courseIdleTimer=setTimeout(()=>{
   if(ACTIVE_COURSE!==c||c.session.position!==position||c.walking&&!courseGuideFinished(c))return;
   if(document.hidden||courseSpeaking())return courseIdleStart();
-  courseIdleCount++;const shown=courseNudgeShow(),phase=c.item.phase,done=phase==='write'?!$('#writingDone')?.disabled:courseGuideFinished(c);
+  courseIdleCount++;courseBuddy('wave');const shown=courseNudgeShow(),phase=c.item.phase,done=phase==='write'?!$('#writingDone')?.disabled:courseGuideFinished(c);
   if(done)courseGuideSay(COURSE_GUIDE.next);
   else if(phase==='write'||phase==='check'||!shown)courseGuideSay(courseGuideFor(c),courseGuideListening(c)?c.follow:[]);
   else courseGuideSay(COURSE_GUIDE.help);

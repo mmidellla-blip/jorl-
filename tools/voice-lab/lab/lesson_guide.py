@@ -28,8 +28,8 @@ def key(text):                                         # app.js 의 audioKey 와
 
 
 def heard(text):
-    """소리가 같은 표기 차이(예요/에요, 애/에, 사/4)는 오류로 세지 않는다."""
-    return text.replace('예요', '에요').replace('4', '사').replace('애', '에')
+    """소리가 같은 표기 차이(예요/에요, 애/에, 사/4, 곰아/고마, 데굴/대굴)는 오류로 세지 않는다."""
+    return text.replace('예요', '에요').replace('4', '사').replace('애', '에').replace('곰아', '고마').replace('대굴', '데굴')
 
 
 def synth(takes):
@@ -54,8 +54,13 @@ def synth(takes):
 
 def check():
     from asr_eval import ASR, score
+    # 이미 정확했던 줄은 다시 듣지 않는다
+    good = {b['id']: b for b in load_json(WORK / 'best.json', []) if b['cer'] == 0}
     asr, best = ASR(), []
     for r in rows():
+        if r['id'] in good:
+            best.append(good[r['id']])
+            continue
         cands = []
         for f in sorted(WORK.glob(f"{r['id']}-*.wav")):
             meta = load_json(f.with_suffix('.json'))

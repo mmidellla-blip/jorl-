@@ -14,7 +14,7 @@ function courseChoiceTask(unit,check,question,done,back,draft={},persist=()=>{})
   if(state.finished)$('#courseActivityNext').onclick=()=>done({type:question.type,selected:question.target,firstResponseCorrect:state.firstResponseCorrect,question:question.data||null},state.tries,{hints:state.hints,guided:!check||state.hints>0});
   else $('#courseActivityHelp').onclick=()=>{state.hints++;render('같이 볼까요? 이거랑 똑같은 걸 찾아요.');const heard=question.spoken||question.helpSpoken;if(heard)say([[heard,question.lang||K]],{forceRecorded:true});};
   if(question.spoken)$('#courseActivityHear').onclick=()=>say([[question.spoken,question.lang||K]],{forceRecorded:true});
-  if(state.hints&&question.onHelp)question.onHelp();
+  if(state.hints&&question.onHelp)question.onHelp();if(question.onDraw)question.onDraw();
  }render();if(question.autoplay&&question.spoken)say([[question.spoken,question.lang||K]],{forceRecorded:true});
 }
 function courseSymbol(unit,check,done,back,draft,persist){

@@ -1,5 +1,5 @@
 /* Real Chrome check of every lesson activity: layout problems, script errors, spoken-guide hand and offline reopening.
-   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play] [--shots=dir]
+   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play|drag] [--shots=dir]
    Parts are independent, so they can run at the same time. */
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{spawn}=require('child_process');
 const root=path.resolve(__dirname,'../..'),chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -63,6 +63,26 @@ server.listen(0,'127.0.0.1',async()=>{
    if(!hand[0]||!hand[1])problems.push(unit+' '+phase+' · hand not visible');
    const kind=await run('courseById("'+unit+'").type')+'-'+phase+(['num-more','num-equal','num-ab','num-aab','seq-puddle','seq-debug'].includes(unit)?'-'+unit:'');if(!seen.has(kind)){seen.add(kind);await shoot(kind);}
    await run('courseNudgeHide()');
+  }
+  if(!only||only==='drag'){
+   // Pieces are really dragged with the pointer; stories are turned to the last page.
+   const mouse=(type,x,y)=>call('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
+   const at=async sel=>JSON.parse(await run('(()=>{const e=app.querySelector(\''+sel+'\');e.scrollIntoView({block:"nearest"});const r=e.getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()'));
+   for(const [unit,i] of [['ko-final-달',0],['ko-join-나',0],['ko-spell-bike',0],['ko-read-turtle-flower',1]]){
+    await run('S.courseSessions={};S.courseSkills={};courseStart("'+unit+'");ACTIVE_COURSE.session.position='+i+';courseRun(ACTIVE_COURSE.session)');
+    for(let k=0;k<6&&!await run('!!$("#courseActivityNext")');k++){
+     const want=await run('courseNudgeTarget(ACTIVE_COURSE.unit,"'+(i?'practice':'learn')+'")'),slot=await run('ACTIVE_COURSE.session.draft.placed.indexOf(null)');
+     const to=await at('[data-drag-slot="'+slot+'"]'),from=await at(want);
+     await mouse('mousePressed',...from);await mouse('mouseMoved',(from[0]+to[0])/2,(from[1]+to[1])/2);await mouse('mouseMoved',...to);if(!k)await shoot('drag-'+unit+'-moving');await mouse('mouseReleased',...to);await pause(350);
+    }
+    if(!await run('!!$("#courseActivityNext")'))problems.push(unit+' · dragging did not finish');await inspect(unit+' dragged');await pause(300);await shoot('drag-'+unit+'-done');
+   }
+   for(const id of await run('courseUnits("ko").filter(u=>u.type==="story").map(u=>u.id)')){await run('S.courseSessions={};S.courseSkills={};courseStart("'+id+'")');for(let p=0;p<6;p++){await pause(900);await inspect(id+' page '+(p+1));await shoot(id+'-'+(p+1));if(p<5)await run('$("#courseStoryTurn").click()');}}
+   await run('S.courseSessions={};courseStart("ko-final-곰");ACTIVE_COURSE.session.position=1;courseRun(ACTIVE_COURSE.session);app.querySelector("[data-find-item]:not([aria-label=곰])").click()');await inspect('hidden letters');await shoot('find-missed');
+   // Words light up in order while the recording plays.
+   await run('S.courseSessions={};S.courseSkills={};courseStart("ko-story-ball")');const lit=[];for(let k=0;k<120&&!lit.includes(2);k++){await pause(80);const n=await run('[...app.querySelectorAll("[data-read-word]")].findIndex(e=>e.classList.contains("reading"))');if(n>=0&&lit.at(-1)!==n)lit.push(n);}
+   if(lit.join()!=='0,1,2')problems.push('read-along order: '+lit);
+   for(const mood of ['happy','puzzled','wave']){await run('courseBuddy("'+mood+'")');if(!await run('getComputedStyle($("#courseBuddy")).animationName.startsWith("buddy")'))problems.push('friend does not react: '+mood);}
   }
   // Second visit with the network gone.
   if(!only||only==='offline'){
