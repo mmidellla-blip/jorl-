@@ -7,7 +7,7 @@ from PIL import Image, ImageFilter
 from scipy import ndimage
 
 src = Path('preview/app.js').read_text('utf8')
-PALE = {'cloud', 'moon', 'egg'}     # 바탕과 색이 비슷해 그림자를 가려낼 수 없는 그림
+PALE = {'cloud', 'moon', 'egg', 'milk'}     # 바탕과 색이 비슷해 그림자를 가려낼 수 없는 그림
 GREY = {'mouse', 'robot', 'spoon', 'sock'}  # 그림자와 같은 회색 그림
 ids = re.search(r'PREMIUM_WORDS="([^"]+)"', src).group(1).split()
 text = Path('preview/hangul-reading.js').read_text('utf8')

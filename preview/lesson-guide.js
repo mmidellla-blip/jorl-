@@ -12,6 +12,13 @@ const COURSE_GUIDE={
  'symbol:check':'잘 듣고, 맞는 모양을 찾아요.',
  'join:learn':'자음과 모음을 하나씩 골라 글자를 만들어요.',
  'join:check':'잘 듣고, 맞는 글자를 찾아요.',
+ 'case:find':'작은 글자 짝을 모두 찾아 눌러요.',
+ 'vocab:learn':'이름을 끌어다 맞는 그림에 놓아요.',
+ 'sum:learn':'알맞은 수를 끌어다 빈칸에 놓아요.',
+ 'sum:check':'잘 듣고, 맞는 수를 눌러요.',
+ 'onset:learn':'첫소리가 같은 그림끼리 모아요.',
+ 'onset:check':'잘 듣고, 첫소리가 같은 그림을 골라요.',
+ 'placement:done':'여기서부터 시작해요!',
  'symbol:find':'숨어 있는 글자를 모두 찾아 눌러요.',
  'batchim:learn':'받침을 끌어다 글자 아래에 놓아요.',
  'batchim:check':'잘 듣고, 맞는 글자를 찾아요.',
@@ -50,8 +57,8 @@ let courseIdleTimer=0,courseIdleCount=0;
 
 function courseGuideLine(unit,phase){
  if(phase==='write')return COURSE_GUIDE.write;
- const base=(unit.type==='vocab'?'word':unit.type)+':'+phase;
- if(unit.play==='find'&&phase==='learn'||unit.type==='batchim'&&phase==='practice')return COURSE_GUIDE['symbol:find'];
+ const base=(unit.type==='vocab'&&phase==='check'?'word':unit.type)+':'+phase;
+ if(unit.play==='find'&&phase==='learn'||unit.type==='batchim'&&phase==='practice')return COURSE_GUIDE[unit.type==='case'?'case:find':'symbol:find'];
  if(unit.type==='compare')return COURSE_GUIDE['compare:'+unit.relation];
  if(unit.type==='pattern')return COURSE_GUIDE.pattern;
  if(unit.type==='route'&&phase==='learn'&&unit.blocks)return COURSE_GUIDE[unit.initial?'route:debug':'route:puddle'];
@@ -60,15 +67,15 @@ function courseGuideLine(unit,phase){
 /* All [host, text] pairs to record: also the input of tools/voice-lab/lab/lesson_guide.py. */
 function courseGuideScript(){
  const seen=new Map(),add=(track,text)=>seen.set(track.host+'|'+text,{host:track.host,text});
- for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);}
+ for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish','placement:done'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);}
  for(const unit of COURSE_UNITS){const track=COURSE_TRACKS[unit.track];for(const phase of coursePhases(unit))add(track,courseGuideLine(unit,phase));if(unit.track==='ko'&&unit.spoken&&!audioFile(unit.spoken,K))add(track,unit.spoken);for(const text of courseReadings(unit))add(track,text);}
  return [...seen.values()];
 }
 function courseGuideSay(line,follow=[]){say([[line,K],...follow]);}
 function courseGuideFor(c){return courseGuideLine(c.unit,c.item.phase);}
 /* Sentences and stories read aloud in the lesson friend's voice. */
-function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...unit.pages.map(p=>p[0]),unit.question]:[];}
-function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story'].includes(c.unit.type):['word','vocab','ksentence'].includes(c.unit.type)&&c.item.phase==='learn';}
+function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...unit.pages.map(p=>p[0]),unit.question]:unit.type==='sum'?[unit.prompt]:[];}
+function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset'].includes(c.unit.type):['word','vocab','ksentence','sum'].includes(c.unit.type)&&c.item.phase==='learn';}
 
 /* Called once per activity, after it has drawn itself: instruction first, then whatever the activity said. */
 function courseGuideOpen(){
@@ -103,7 +110,7 @@ function courseNudgeTarget(unit,phase){
  if(unit.type==='story')return '#courseStoryTurn';
  if(unit.type==='ksentence'&&phase==='learn')return pick('course-answer','0');
  if(unit.play==='find'||unit.type==='batchim'&&phase==='practice'){const q=courseFindQuestion(unit);return pick('find-item',q.items.findIndex((x,i)=>x.text===q.target&&!(d.found||[]).includes(i)));}
- if(['batchim','spell','ksentence','join'].includes(unit.type))return pick('drag-tile',courseDragNext(courseDragQuestion(unit,phase),d.placed||[]));
+ if(['batchim','spell','ksentence','join','vocab','sum','onset'].includes(unit.type))return pick('drag-tile',courseDragNext(courseDragQuestion(unit,phase),d.placed||[]));
  if(phase==='practice'){
   const sentence=unit.type==='sentence',want=sentence?courseSentence(unit).slice(0,-1).split(' '):[...c.word],tiles=[...want].reverse(),chosen=d.chosen||[],bad=chosen.findIndex((id,i)=>tiles[id]!==want[i]);
   if(bad>=0)return pick(sentence?'sentence-slot':'learning-slot',bad);
@@ -111,7 +118,6 @@ function courseNudgeTarget(unit,phase){
   return pick(sentence?'sentence-tile':'learning-tile',tiles.findIndex((t,i)=>t===want[chosen.length]&&!chosen.includes(i)));
  }
  if(unit.type==='symbol')return pick('course-answer',unit.letter);
- if(unit.type==='vocab')return pick('course-answer',unit.word);
  if(unit.type==='compare')return pick('course-answer',courseCompareQuestion(unit,false).target);
  if(unit.type==='pattern')return pick('course-answer',coursePatternQuestion(unit,false).answer);
  if(unit.type==='case')return pick('case-letter',unit.letter);

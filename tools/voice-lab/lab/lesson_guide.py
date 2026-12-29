@@ -28,7 +28,9 @@ def key(text):                                         # app.js 의 audioKey 와
 
 
 def heard(text):
-    """소리가 같은 표기 차이(예요/에요, 애/에, 사/4, 곰아/고마, 데굴/대굴)는 오류로 세지 않는다."""
+    """소리가 같은 표기 차이(예요/에요, 애/에, 사/4, 곰아/고마, 데굴/대굴, 세 개/3개)는 오류로 세지 않는다."""
+    for n, word in enumerate('한 두 세 네 다섯 여섯 일곱 여덟 아홉'.split(), 1):
+        text = text.replace(f'{n}개', f'{word} 개')
     return text.replace('예요', '에요').replace('4', '사').replace('애', '에').replace('곰아', '고마').replace('대굴', '데굴')
 
 
