@@ -1,5 +1,5 @@
 self.__OFFLINE={
- "release": "bc1b898a2d81",
+ "release": "52b35f0f9671",
  "shell": [
   "./",
   "assets/font/round-extra-bold.woff2",
@@ -14,7 +14,7 @@ self.__OFFLINE={
   "story-missions.css?v=20261228-fit1",
   "subject-curriculum.css?v=20261229-more4",
   "play-activities.css?v=20261229-read1",
-  "responsive.css?v=20261228-fit1",
+  "responsive.css?v=20261229-adult1",
   "../voice/index.js?v=20261228-fit1",
   "app.js?v=20261229-paid1",
   "story-art.js?v=3",

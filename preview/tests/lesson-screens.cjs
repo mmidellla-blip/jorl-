@@ -38,7 +38,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const inspect=async name=>{await pause(60);for(const x of JSON.parse(await run(measure)))problems.push(name+' · '+x);};
   for(const track of ['ko','en','num','seq'].filter(t=>!only||t===only)){await run('courseHome("'+track+'")');await inspect('home '+track);await shoot('home-'+track);}
   if(!only||only==='pages'){
-   const pages={start:'home()',preview:'coursePreview("ko-word-2")',explore:'exploreHome()',writing:'writingHome(()=>courseHome("ko"),"ko-vowel","ko")',adult:'adult()',report:'courseReport()',
+   const pages={start:'home()',preview:'coursePreview("ko-word-2")',explore:'exploreHome()',writing:'writingHome(()=>courseHome("ko"),"ko-vowel","ko")',adult:'adult();app.querySelectorAll("details").forEach(d=>d.open=true)',report:'courseReport()',
     result:'S.courseSessions={};courseStart("num-more");ACTIVE_COURSE.session.queue.forEach((q,i)=>{if(i<ACTIVE_COURSE.session.queue.length)ACTIVE_COURSE.session.results[i]={unit:q.unit,phase:q.phase,tries:1,hints:0,evidence:"practice",answer:{}}});courseFinish(ACTIVE_COURSE.session)'};
    for(const [name,code] of Object.entries(pages)){await run(code+';0');await inspect('page '+name);
     for(let k=0;k<4;k++){const more=await run('(()=>{const m=[...app.querySelectorAll("*")].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight+20&&e.clientHeight>innerHeight*.5);if(!m)return '+(k?'false':'true')+';m.scrollTop='+k+'*m.clientHeight*.92;return m.scrollTop>='+k+'*m.clientHeight*.5})()');if(!more)break;await pause(60);await shoot('page-'+name+'-'+k);}}

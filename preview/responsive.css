@@ -14,6 +14,8 @@
 .voice-test{display:flex;flex-wrap:wrap;gap:10px}
 .opts button,.field .linkbtn{min-height:46px;margin:0;line-height:1.35}.opts{gap:10px}
 .stepper{gap:10px}.stepper button{width:46px;height:46px;flex:none}
+/* Folded adult tools: details content ignores the .field gap, so space the buttons here. */
+.adult-more>.stepper{margin:10px 0}.adult-more>.linkbtn{margin:0 10px 10px 0}.adult-more>.note{margin:4px 0 12px}
 .home .mission-open,.home .linkbtn,.home .parent-pill,#app #focusReturn,.home .hero-basic,.page .danger{min-height:46px}
 
 /* A finger that lands on a button or board must still be able to scroll the lesson. */
