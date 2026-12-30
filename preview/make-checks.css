@@ -49,3 +49,14 @@
 /* The finished board stays bright, and the main button keeps one line */
 .focus-page .kind-trace button:disabled,.kind-trace .make-strip .past{opacity:1}.kind-trace .make-strip .past{background:#ffe79a}
 #makeDone{white-space:nowrap}@media(min-width:901px),(orientation:landscape){.course-task-actions:has(#makeDone)>:nth-child(3){grid-column:auto}.course-task-actions:has(#makeDone):has(>:nth-child(3)) #makeDone{grid-column:1/-1;flex-basis:100%}}
+/* Sentences, amounts, sharing and orders */
+.make-face svg{width:clamp(120px,24vh,230px);height:clamp(120px,24vh,230px)}.make-face.small svg{width:clamp(56px,10vh,90px);height:clamp(56px,10vh,90px)}
+.make-board.make-words{flex-wrap:wrap}.focus-page .make-words .drag-slot{width:auto;min-width:clamp(62px,11vh,104px);padding:4px 10px;font-size:clamp(22px,4.4vh,36px)}
+.make-shown{padding:12px 16px;border-radius:24px;background:#fffdf5e8}
+.make-card{display:flex;gap:18px;padding:12px 20px;border-radius:24px;background:#fffdf5e8}.make-card span{display:flex;align-items:center;gap:8px;font-size:38px}.make-card svg{width:68px;height:68px}
+.make-left{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:46px;max-width:340px;padding:8px 14px;border-radius:20px;background:#fffdf5e8}.make-left svg{width:32px;height:32px}
+.make-friends{display:flex;justify-content:center;gap:8px;width:100%}.make-friends>div{flex:1;min-width:0;max-width:120px;display:grid;justify-items:center;gap:6px}.make-friends>div>svg{width:min(100%,84px);height:auto;aspect-ratio:1}.make-friends span{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:2px;width:100%;min-height:62px;padding:6px;border-radius:18px;background:#fffdf5;box-shadow:0 0 0 2px #dbe0cb}.make-friends span svg{width:26px;height:26px}
+@media(max-height:500px){.make-left{min-height:34px;padding:4px 10px}.make-left svg,.make-friends span svg{width:20px;height:20px}.make-friends>div>svg{width:44px}.make-friends span{min-height:34px}.make-face svg{width:90px;height:90px}.make-card svg{width:46px;height:46px}}
+.make-plate{display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:2px;width:min(100%,84px);aspect-ratio:1;margin:auto;pointer-events:none}.focus-page .make-plate svg,.make-pairs .make-plate svg{width:100%;height:auto;aspect-ratio:1;min-width:0}
+@media(max-height:500px){.make-plate{width:min(100%,62px)}}
+@media(max-width:700px) and (orientation:portrait){.make-page-tray .make-plate,.make-amounts .make-plate{width:min(100%,48px)}}

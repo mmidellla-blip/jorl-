@@ -54,6 +54,16 @@ const COURSE_GUIDE={
  'shape:check':'모양 조각을 제자리에 놓아요.',
  'length:learn':'짧은 것부터 차례대로 놓아요.',
  'length:check':'블록을 놓아 길이를 맞춰요.',
+ 'esentence:learn':'그림을 보고, 영어 문장을 만들어요.',
+ 'esentence:check':'문장을 잘 듣고, 똑같이 만들어요.',
+ 'amount:learn':'적은 것부터 차례대로 놓아요.',
+ 'amount:same':'보기와 똑같은 수만큼 담아요.',
+ 'amount:more':'보기보다 하나 더 많이 담아요.',
+ 'amount:less':'보기보다 하나 적게 담아요.',
+ 'deal:learn':'친구들에게 사과를 똑같이 나눠 줘요.',
+ 'deal:check':'잘 듣고, 숫자를 눌러 답을 써요.',
+ 'basket:learn':'주문서를 보고, 똑같이 담아요.',
+ 'basket:check':'주문을 잘 듣고, 똑같이 담아요.',
  'phrase:learn':'말 조각을 순서대로 놓아요.',
  'phrase:check':'잘 듣고, 들은 만큼 담아요.',
  'story:learn':'이야기를 듣고, 초록 버튼으로 넘겨요.',
@@ -90,6 +100,7 @@ function courseGuideLine(unit,phase){
  if(phase==='write')return COURSE_GUIDE.write;
  const base=unit.type+':'+phase;
  if(unit.play==='find'&&phase==='learn'||unit.type==='batchim'&&phase==='practice')return COURSE_GUIDE[unit.type==='case'?'case:find':'symbol:find'];
+ if(unit.type==='amount'&&phase==='check')return COURSE_GUIDE['amount:'+unit.rel];
  if(unit.type==='compare')return COURSE_GUIDE['compare:'+unit.relation];
  if(unit.type==='pattern'&&phase==='learn')return COURSE_GUIDE.pattern;
  if(unit.group==='warmup'&&phase==='check')return COURSE_GUIDE['symbol:check:warmup'];
@@ -106,8 +117,8 @@ function courseGuideScript(){
 function courseGuideSay(line,follow=[]){say([[line,K],...follow]);}
 function courseGuideFor(c){return courseGuideLine(c.unit,c.item.phase);}
 /* Sentences and stories read aloud in the lesson friend's voice. */
-function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...(unit.track==='ko'?unit.pages.map(p=>p[0]):[]),unit.question]:['sum','bond'].includes(unit.type)?[unit.prompt]:unit.type==='teen'?[unit.prompt,unit.spoken]:unit.type==='clock'?[unit.spoken]:[];}
-function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset','syllable','clock','teen','bond','rhyme','spell','espell','phrase'].includes(c.unit.type):['word','vocab','ksentence','sum','syllable','teen','bond','espell','rhyme'].includes(c.unit.type)&&c.item.phase==='learn';}
+function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...(unit.track==='ko'?unit.pages.map(p=>p[0]):[]),unit.question]:['sum','bond','deal'].includes(unit.type)?[unit.prompt]:unit.type==='basket'?[unit.card,unit.prompt]:unit.type==='teen'?[unit.prompt,unit.spoken]:unit.type==='clock'?[unit.spoken]:[];}
+function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset','syllable','clock','teen','bond','rhyme','spell','espell','phrase','esentence','deal','basket'].includes(c.unit.type):['word','vocab','ksentence','sum','syllable','teen','bond','espell','rhyme','esentence','basket'].includes(c.unit.type)&&c.item.phase==='learn';}
 
 /* Called once per activity, after it has drawn itself: instruction first, then whatever the activity said. */
 function courseGuideOpen(){
@@ -140,7 +151,7 @@ function courseNudgeTarget(unit,phase){
  if(phase==='write')return '#writingMarker circle';
  if(phase==='check')return unit.type==='word'?'#recallHelp':'#courseActivityHelp';
  if(unit.type==='story')return phase==='practice'?courseMakeNudge(unit,phase,d):'#courseStoryTurn';
- if(['shape','length'].includes(unit.type))return courseMakeNudge(unit,phase,d);
+ if(['shape','length'].includes(unit.type)||MAKE_MORE[unit.type])return courseMakeNudge(unit,phase,d);
  if(unit.type==='ksentence'&&phase==='learn')return pick('course-answer','0');
  const skill=courseSkillNudge(unit,phase,d);if(skill)return skill;
  if(unit.play==='find'||unit.type==='batchim'&&phase==='practice'){const q=courseFindQuestion(unit);return pick('find-item',q.items.findIndex((x,i)=>x.text===q.target&&!(d.found||[]).includes(i)));}
