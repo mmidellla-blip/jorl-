@@ -9,61 +9,71 @@ const COURSE_GUIDE={
  finish:'수업을 마쳤어요. 참 잘했어요!',
  home:{ko:'한글 놀이예요. 초록 버튼을 눌러요.',en:'영어 놀이예요. 초록 버튼을 눌러요.',num:'수학 놀이예요. 초록 버튼을 눌러요.',seq:'코딩 놀이예요. 초록 버튼을 눌러요.'},
  'symbol:learn':'같은 모양을 찾아 눌러요.',
- 'symbol:check':'잘 듣고, 맞는 모양을 찾아요.',
+ 'symbol:check':'잘 듣고, 맞는 글자를 모두 찾아요.',
+ 'symbol:check:warmup':'잘 듣고, 맞는 모양을 찾아요.',
  'join:learn':'자음과 모음을 하나씩 골라 글자를 만들어요.',
- 'join:check':'잘 듣고, 맞는 글자를 찾아요.',
+ 'join:check':'잘 듣고, 글자를 만들어요.',
  'syllable:learn':'풍선에서 같은 글자를 찾아 톡 눌러요.',
  'syllable:practice':'자음과 모음을 하나씩 골라 글자를 만들어요.',
- 'syllable:check':'잘 듣고, 맞는 글자를 찾아요.',
+ 'syllable:check':'잘 듣고, 글자를 만들어요.',
  'pairs:learn':'카드를 뒤집어 같은 짝을 찾아요.',
- 'pairs:check':'이름을 보고, 맞는 그림을 눌러요.',
- 'pairs:check:num':'숫자만큼 사과가 있는 칸을 골라요.',
+ 'pairs:check':'이름을 혼자 읽고, 그림에 놓아요.',
+ 'pairs:check:num':'숫자만큼 사과를 담아요.',
  'dots:learn':'순서대로 눌러 점을 이어요.',
- 'dots:check':'다음에 올 것을 골라요.',
+ 'dots:check':'빈칸에 순서대로 놓아요.',
  'espell:learn':'글자를 끌어다 이름을 만들어요.',
- 'espell:check':'이름을 보고, 맞는 그림을 눌러요.',
+ 'espell:check':'잘 듣고, 이름을 만들어요.',
  'rhyme:learn':'끝소리가 같은 그림을 짝지어요.',
  'rhyme:check':'잘 듣고, 끝소리가 같은 그림을 골라요.',
  'teen:learn':'알맞은 수를 끌어다 빈칸에 놓아요.',
- 'teen:check':'잘 듣고, 맞는 수를 눌러요.',
+ 'teen:check':'잘 듣고, 숫자를 눌러 답을 써요.',
  'bond:learn':'알맞은 수를 끌어다 빈칸에 놓아요.',
- 'bond:check':'잘 듣고, 맞는 수를 눌러요.',
+ 'bond:check':'잘 듣고, 남은 사과를 담아요.',
  'clock:learn':'시계를 보고, 몇 시인지 골라요.',
- 'clock:check':'잘 듣고, 맞는 시계를 골라요.',
+ 'clock:check':'잘 듣고, 짧은바늘을 돌려요.',
  'loop:learn':'몇 번 반복할지 골라 별까지 가요.',
- 'loop:check':'화살표를 따라가면 어디에 도착할까요?',
+ 'loop:check':'화살표를 따라 한 칸씩 눌러요.',
  garden:'스티커를 눌러 정원을 꾸며요.',
  'case:find':'작은 글자 짝을 모두 찾아 눌러요.',
  'vocab:learn':'이름을 끌어다 맞는 그림에 놓아요.',
+ 'vocab:check':'이름을 혼자 읽고, 그림에 놓아요.',
  'sum:learn':'알맞은 수를 끌어다 빈칸에 놓아요.',
- 'sum:check':'잘 듣고, 맞는 수를 눌러요.',
+ 'sum:check':'잘 듣고, 숫자를 눌러 답을 써요.',
  'onset:learn':'첫소리가 같은 그림끼리 모아요.',
  'onset:check':'잘 듣고, 첫소리가 같은 그림을 골라요.',
  'placement:done':'여기서부터 시작해요!',
  'symbol:find':'숨어 있는 글자를 모두 찾아 눌러요.',
  'batchim:learn':'받침을 끌어다 글자 아래에 놓아요.',
- 'batchim:check':'잘 듣고, 맞는 글자를 찾아요.',
+ 'batchim:check':'잘 듣고, 글자를 만들어요.',
  'spell:learn':'글자를 끌어다 이름을 만들어요.',
- 'spell:check':'이름을 보고, 맞는 그림을 눌러요.',
+ 'spell:check':'잘 듣고, 이름을 만들어요.',
  'ksentence:learn':'문장을 잘 듣고, 맞는 그림을 눌러요.',
  'ksentence:practice':'말 조각을 끌어다 문장을 만들어요.',
- 'ksentence:check':'문장을 혼자 읽고, 맞는 그림을 눌러요.',
+ 'ksentence:check':'문장을 혼자 읽고, 맞는 그림을 놓아요.',
+ 'shape:learn':'같은 모양을 모두 찾아 눌러요.',
+ 'shape:check':'모양 조각을 제자리에 놓아요.',
+ 'length:learn':'짧은 것부터 차례대로 놓아요.',
+ 'length:check':'블록을 놓아 길이를 맞춰요.',
+ 'phrase:learn':'말 조각을 순서대로 놓아요.',
+ 'phrase:check':'잘 듣고, 들은 만큼 담아요.',
  'story:learn':'이야기를 듣고, 초록 버튼으로 넘겨요.',
+ 'story:practice':'이야기 순서대로 그림을 놓아요.',
  'story:check':'이야기를 떠올리며 그림을 골라요.',
  'word:learn:ko':'그림을 보고, 이름을 찾아 눌러요.',
  'word:learn:en':'잘 듣고, 맞는 그림을 눌러요.',
  'word:practice':'글자를 차례대로 눌러 이름을 만들어요.',
  'word:check':'이름을 보고, 맞는 그림을 눌러요.',
  'case:learn':'작은 글자 짝을 찾아 눌러요.',
- 'case:check':'큰 글자를 보고, 작은 글자 짝을 찾아요.',
+ 'case:check':'큰 글자 아래에 작은 글자 짝을 놓아요.',
  'sentence:learn':'스피커를 눌러 문장을 듣고, 그림을 골라요.',
  'sentence:practice':'말 조각을 차례대로 눌러 문장을 만들어요.',
  'sentence:check':'문장을 잘 듣고, 맞는 그림을 눌러요.',
  'count:learn':'사과를 하나씩 눌러 담아요.',
- 'count:check':'숫자만큼 사과가 있는 칸을 골라요.',
+ 'count:check':'숫자만큼 사과를 담아요.',
  'compare:more':'사과가 더 많은 쪽을 눌러요.',
  'compare:equal':'보기와 사과 수가 같은 것을 골라요.',
  pattern:'다음에 올 모양을 골라요.',
+ 'pattern:check':'규칙에 맞게 빈칸을 채워요.',
  'share:learn':'세 접시에 사과를 똑같이 나눠요.',
  'share:check':'똑같이 나눈 접시를 골라요.',
  'order:learn':'주문서를 보고 과일을 담아요.',
@@ -71,17 +81,18 @@ const COURSE_GUIDE={
  'route:learn':'화살표를 눌러 별까지 가는 길을 만들어요.',
  'route:puddle':'막힌 칸을 피해서 별까지 가요.',
  'route:debug':'길이 잘못됐어요. 화살표를 고쳐 별까지 가요.',
- 'route:check':'화살표를 따라가면 어디에 도착할까요?'
+ 'route:check':'화살표를 따라 한 칸씩 눌러요.'
 };
 const COURSE_IDLE_MS=[12000,20000];
 let courseIdleTimer=0,courseIdleCount=0;
 
 function courseGuideLine(unit,phase){
  if(phase==='write')return COURSE_GUIDE.write;
- const base=(unit.type==='vocab'&&phase==='check'?'word':unit.type)+':'+phase;
+ const base=unit.type+':'+phase;
  if(unit.play==='find'&&phase==='learn'||unit.type==='batchim'&&phase==='practice')return COURSE_GUIDE[unit.type==='case'?'case:find':'symbol:find'];
  if(unit.type==='compare')return COURSE_GUIDE['compare:'+unit.relation];
- if(unit.type==='pattern')return COURSE_GUIDE.pattern;
+ if(unit.type==='pattern'&&phase==='learn')return COURSE_GUIDE.pattern;
+ if(unit.group==='warmup'&&phase==='check')return COURSE_GUIDE['symbol:check:warmup'];
  if(unit.type==='route'&&phase==='learn'&&unit.blocks)return COURSE_GUIDE[unit.initial?'route:debug':'route:puddle'];
  return COURSE_GUIDE[base+':'+unit.track]||COURSE_GUIDE[base];
 }
@@ -95,8 +106,8 @@ function courseGuideScript(){
 function courseGuideSay(line,follow=[]){say([[line,K],...follow]);}
 function courseGuideFor(c){return courseGuideLine(c.unit,c.item.phase);}
 /* Sentences and stories read aloud in the lesson friend's voice. */
-function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...unit.pages.map(p=>p[0]),unit.question]:['sum','bond'].includes(unit.type)?[unit.prompt]:unit.type==='teen'?[unit.prompt,unit.spoken]:unit.type==='clock'?[unit.spoken]:[];}
-function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset','syllable','clock','teen','bond','rhyme'].includes(c.unit.type):['word','vocab','ksentence','sum','syllable','teen','bond','espell','rhyme'].includes(c.unit.type)&&c.item.phase==='learn';}
+function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...(unit.track==='ko'?unit.pages.map(p=>p[0]):[]),unit.question]:['sum','bond'].includes(unit.type)?[unit.prompt]:unit.type==='teen'?[unit.prompt,unit.spoken]:unit.type==='clock'?[unit.spoken]:[];}
+function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset','syllable','clock','teen','bond','rhyme','spell','espell','phrase'].includes(c.unit.type):['word','vocab','ksentence','sum','syllable','teen','bond','espell','rhyme'].includes(c.unit.type)&&c.item.phase==='learn';}
 
 /* Called once per activity, after it has drawn itself: instruction first, then whatever the activity said. */
 function courseGuideOpen(){
@@ -128,11 +139,12 @@ function courseNudgeTarget(unit,phase){
  const d=ACTIVE_COURSE?.session.draft||{},pick=(attr,value)=>'[data-'+attr+'="'+value+'"]',c=LEARNING_CHAPTERS[unit.chapter];
  if(phase==='write')return '#writingMarker circle';
  if(phase==='check')return unit.type==='word'?'#recallHelp':'#courseActivityHelp';
- if(unit.type==='story')return '#courseStoryTurn';
+ if(unit.type==='story')return phase==='practice'?courseMakeNudge(unit,phase,d):'#courseStoryTurn';
+ if(['shape','length'].includes(unit.type))return courseMakeNudge(unit,phase,d);
  if(unit.type==='ksentence'&&phase==='learn')return pick('course-answer','0');
  const skill=courseSkillNudge(unit,phase,d);if(skill)return skill;
  if(unit.play==='find'||unit.type==='batchim'&&phase==='practice'){const q=courseFindQuestion(unit);return pick('find-item',q.items.findIndex((x,i)=>x.text===q.target&&!(d.found||[]).includes(i)));}
- if(['batchim','spell','ksentence','join','vocab','sum','onset','syllable','espell','rhyme','teen','bond'].includes(unit.type))return pick('drag-tile',courseDragNext(courseDragQuestion(unit,phase),d.placed||[]));
+ if(['batchim','spell','ksentence','join','vocab','sum','onset','syllable','espell','rhyme','teen','bond','phrase'].includes(unit.type))return pick('drag-tile',courseDragNext(courseDragQuestion(unit,phase),d.placed||[]));
  if(phase==='practice'){
   const sentence=unit.type==='sentence',want=sentence?courseSentence(unit).slice(0,-1).split(' '):[...c.word],tiles=[...want].reverse(),chosen=d.chosen||[],bad=chosen.findIndex((id,i)=>tiles[id]!==want[i]);
   if(bad>=0)return pick(sentence?'sentence-slot':'learning-slot',bad);

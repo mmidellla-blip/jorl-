@@ -23,7 +23,7 @@ open('seq-loop-corner');id('loopRun');id('focusBack');drain();assert(!root.inner
 // The hand points at a real button for every new activity.
 for(const u of units.filter(u=>['syllable','pairs','dots','loop','clock','espell','rhyme','teen','bond'].includes(u.type))){open(u.id);const t=run('courseNudgeTarget(courseById('+JSON.stringify(u.id)+'),"learn")'),m=t&&t.match(/data-([\w-]+)="(.*)"\]/);assert(m,u.id+' '+t);assert(root.innerHTML.includes('data-'+m[1]+'="'+m[2]+'"'),u.id+' '+t);}
 // A choice that was wrong cannot be pressed again.
-open('num-clock-3',1);attr('course-answer','9');assert.equal(root.querySelectorAll('[data-course-answer]').length,3);assert(/data-course-answer="9"[^>]*disabled/.test(root.innerHTML));
+open('num-clock-3');attr('course-answer','9');assert.equal(root.querySelectorAll('[data-course-answer]').length,3);assert(/data-course-answer="9"[^>]*disabled/.test(root.innerHTML));
 // Sticker only for the first time; the garden keeps places.
 const finish=u=>{run('S.courseSessions={};courseStart('+JSON.stringify(u)+');ACTIVE_COURSE.session.results=coursePhases(courseById('+JSON.stringify(u)+')).map(phase=>({phase,evidence:"independent-check",tries:1,hints:0}));ACTIVE_COURSE.session.queue=coursePhases(courseById('+JSON.stringify(u)+')).map(phase=>({unit:'+JSON.stringify(u)+',phase,review:false}));courseFinish(ACTIVE_COURSE.session)');};
 run('S.courseStickers=[];S.courseRecords=[];S.courseCompleted={};S.courseSkills={}');finish('num-count-1');assert.equal(run('S.courseStickers.length'),1);assert(root.innerHTML.includes('새 스티커'));finish('num-count-1');assert.equal(run('S.courseStickers.length'),1);assert(!root.innerHTML.includes('새 스티커'));
@@ -36,7 +36,7 @@ run('S.courseRecords[1].results.at(-1).evidence="supported"');assert.equal(run('
 // Daily review: hardest first, own subject only, clears what is now known.
 run('S.courseSessions={};S.courseSkills={};for(const u of ["num-teen-11","num-bond-3-1","num-clock-3","ko-syllable-나"])courseObserve(courseById(u),{phase:"check",tries:u==="num-clock-3"?3:1,hints:0},false,1)');
 const r=json('courseRefreshItems("num")');assert.equal(r.length,3);assert.equal(r[0].unit,'num-clock-3');run('courseHome("num")');id('refreshStart');assert.equal(run('courseSession("num").refresh'),true);
-const recordsBefore=run('S.courseRecords.length');for(const [i,item] of r.entries()){const u=units.find(x=>x.id===item.unit);assert.equal(pos(),i);attr('course-answer',u.answer??u.hour);id('courseActivityNext');}
+const recordsBefore=run('S.courseRecords.length');for(const [i,item] of r.entries()){const u=units.find(x=>x.id===item.unit);assert.equal(pos(),i);make(u.id);id('courseActivityNext');}
 assert.equal(run('S.courseRecords.length'),recordsBefore+1);assert(root.innerHTML.includes('복습을 다 했어요'));assert.equal(run('courseSession("num")'),null);assert.equal(run('courseRefreshItems("num").length'),0);assert.equal(run('courseRefreshItems("ko").length'),1);
 assert.equal(json('courseWeek()').length,7);assert(json('courseWeek()').at(-1).lessons>0);run('insightHTML()');
 console.log(JSON.stringify({newKinds:9,units:units.length,garden:true,refresh:true,ahead:true}));

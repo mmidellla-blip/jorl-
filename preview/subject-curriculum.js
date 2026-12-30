@@ -23,7 +23,7 @@ courseAddJamo(1,'ㅣㅏㅗㅜㅐㄴㅁㅂㅅㄱㅇㅈ');
 courseAddJamo(4,'ㅡㅓㄷㄹㅑㅕㅊㅋㅛㅠㅌㅍㅎ','find');
 /* New words only use pictures and recordings the app already ships. `near` are the two other choices. */
 function courseAddVocab(track,stage,words,title,goal){words.forEach((word,i)=>{const name=track==='ko'?W(word).ko:word;courseAdd(track,stage,'vocab-'+word,title(name),goal(name),'vocab',{word,near:[words[(i+1)%words.length],words[(i+2)%words.length]]});});}
-courseAddVocab('ko',5,['cow','duck','milk','butterfly','hat','pants','lion','train','grape','rabbit','ant','bag'],name=>name+' 읽기',name=>name+': 그림의 이름을 찾고, 글자만 보고 다시 골라요.');
+courseAddVocab('ko',5,['cow','duck','milk','butterfly','hat','pants','lion','train','grape','rabbit','ant','bag'],name=>name+' 읽기',name=>name+': 그림의 이름을 찾고, 혼자 읽어서 이름표를 달아요.');
 /* Lower-case look-alikes offered beside each letter. Names ending in a consonant sound (엘·엠·엔·알) take 과/을. */
 const COURSE_LETTERS={a:'oe',b:'dp',c:'oe',d:'bq',e:'ca',f:'tl',g:'qy',h:'nb',i:'lj',j:'ig',k:'hx',l:'it',m:'nw',n:'mh',o:'ca',p:'qb',q:'pg',r:'nv',s:'zc',t:'fl',u:'nv',v:'wu',w:'vm',x:'kz',y:'vg',z:'sx'};
 function courseAddLetter(stage,letter,extra){const upper=letter.toUpperCase(),closed='lmnr'.includes(letter);courseAdd('en',stage,'letter-'+letter,upper+(closed?'과 ':'와 ')+letter+' 만나기','대문자 '+upper+(closed?'과':'와')+' 소문자 '+letter+(closed?'을':'를')+' 연결하고 써요.','case',{...extra,play:stage===3?'find':undefined,group:'en-lower',letter,spoken:upper,choices:[letter,...COURSE_LETTERS[letter]]});}
@@ -32,7 +32,7 @@ function courseAddLetter(stage,letter,extra){const upper=letter.toUpperCase(),cl
 [1,3,5,7].forEach(chapter=>{const c=LEARNING_CHAPTERS[chapter];courseAdd('en',2,'sentence-'+chapter,'I see '+(c.word==='sun'?'the ':'a ')+c.word+'.','배운 낱말이 들어간 문장을 듣고 만들어요.','sentence',{chapter});});
 /* [letter, picture word that starts with it]; letters without a shipped picture show the letter pair alone. */
 [['b','ball'],['e','egg'],['f','fish'],['i'],['j'],['k','key'],['l','lion'],['m','moon'],['p','pig'],['q'],['r','rabbit'],['v'],['w','wheel'],['x'],['y'],['z']].forEach(([letter,word])=>courseAddLetter(3,letter,{word:word||null}));
-courseAddVocab('en',4,['ball','bus','egg','fish','pig','cup','bed','bag','key','duck','milk','book'],name=>name+' 듣고 읽기',name=>'영어 낱말 '+name+': 듣고 그림을 찾고, 글자를 보고 다시 골라요.');
+courseAddVocab('en',4,['ball','bus','egg','fish','pig','cup','bed','bag','key','duck','milk','book'],name=>name+' 듣고 읽기',name=>'영어 낱말 '+name+': 듣고 그림을 찾고, 혼자 읽어서 이름표를 달아요.');
 for(let n=1;n<=10;n++)courseAdd('num',0,'count-'+n,n+'개를 하나씩',n+'개를 직접 담고 수와 수량을 연결해요.','count',{target:n});
 courseAdd('num',1,'more','어느 쪽이 더 많을까?','물건의 수를 하나씩 비교해요.','compare',{relation:'more'});
 courseAdd('num',1,'more-big','더 많은 쪽을 다시 찾아요','수가 커져도 하나씩 짝지어 비교해요.','compare',{relation:'more',counts:[[5,3],[5,6]]});
@@ -67,7 +67,7 @@ function courseById(id){return COURSE_UNITS.find(u=>u.id===id)||null;}
 function courseTrack(id=S.courseSubject){return COURSE_TRACKS[id]||COURSE_TRACKS.ko;}
 function courseUnits(track){return COURSE_UNITS.filter(u=>u.track===track);}
 function courseKey(track){return S.age+':'+track;}
-function coursePhases(unit){return ['batchim','ksentence','syllable'].includes(unit.type)?['learn','practice','check']:unit.type==='word'?['learn','practice','write','check']:['symbol','join','case'].includes(unit.type)?['learn','write','check']:unit.type==='sentence'?['learn','practice','check']:['learn','check'];}
+function coursePhases(unit){return ['batchim','ksentence','syllable','story'].includes(unit.type)?['learn','practice','check']:unit.type==='word'?['learn','practice','write','check']:['symbol','join','case'].includes(unit.type)?['learn','write','check']:unit.type==='sentence'?['learn','practice','check']:['learn','check'];}
 function courseRecords(track){return (Array.isArray(S.courseRecords)?S.courseRecords:[]).filter(r=>r.age===S.age&&(!track||r.track===track));}
 function courseCompleted(track){return new Set([...(S.courseCompleted?.[courseKey(track)]||[]),...courseRecords(track).map(r=>r.unit)]);}
 function courseSession(track){const s=S.courseSessions?.[courseKey(track)];return s&&s.version===COURSE_VERSION&&s.age===S.age&&s.track===track&&courseById(s.unit)?.track===track&&Array.isArray(s.queue)&&s.queue.length>=2&&(s.placement?s.queue.length<=24:s.queue.length<=6)&&s.queue.every(x=>courseById(x.unit)?.track===track&&coursePhases(courseById(x.unit)).includes(x.phase))&&Number.isInteger(s.position)&&s.position>=0&&s.position<s.queue.length&&Array.isArray(s.results)&&s.results.length===s.position?s:null;}
@@ -107,28 +107,25 @@ function courseRun(s){
  if(item.phase==='write'){
   const group=unit.group||LEARNING_CHAPTERS[unit.chapter].trace[0],letter=unit.letter||LEARNING_CHAPTERS[unit.chapter].trace[1];writingLesson(group,letter,back,r=>done({letter:r.letter,group:r.group,ink:r.ink},1,{guided:true}));context.skip=()=>done(null,1,{skipped:true});courseBindControls();courseGuideOpen();return;
  }
- if(unit.type==='word'){
+ if(courseMakeRun(unit,item.phase,done,back,draft,persist)){/* drawn by make-checks.js */}
+ else if(unit.type==='word'){
   if(item.phase==='learn')learningMatch({...storyItem,kind:'match'},done,back,draft,persist);else if(item.phase==='practice')learningBuild({...storyItem,kind:'build'},done,back,draft,persist);else storyRecall({...storyItem,kind:'recall'},done,back,draft,persist);
  }else if(courseSkillRun(unit,item.phase,done,back,draft,persist)){/* drawn by skill-play.js */}
- else if(unit.type==='batchim'){if(item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);else if(item.phase==='practice')courseFind(unit,done,back,draft,persist);else courseSymbol(unit,true,done,back,draft,persist);}
- else if(unit.type==='spell'){if(item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);else courseVocab(unit,true,done,back,draft,persist);}
- else if(unit.type==='ksentence'){if(item.phase==='practice')courseDrag(unit,item.phase,done,back,draft,persist);else courseReadSentence(unit,item.phase==='check',done,back,draft,persist);}
+ else if(unit.type==='batchim'){if(item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);else courseFind(unit,done,back,draft,persist);}
+ else if(['spell','sum','join','vocab','phrase'].includes(unit.type))courseDrag(unit,item.phase,done,back,draft,persist);
+ else if(unit.type==='ksentence'){if(item.phase==='practice')courseDrag(unit,item.phase,done,back,draft,persist);else courseReadSentence(unit,done,back,draft,persist);}
  else if(unit.type==='story'){if(item.phase==='learn')courseStory(unit,done,back,draft,persist);else courseStoryCheck(unit,done,back,draft,persist);}
- else if(unit.type==='sum'){if(item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);else courseSumCheck(unit,done,back,draft,persist);}
  else if(unit.type==='onset'){if(item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);else courseSoundCheck(unit,done,back,draft,persist);}
- else if(unit.type==='vocab'&&item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);
  else if(unit.play==='find'&&item.phase==='learn')courseFind(unit,done,back,draft,persist);
  else if(unit.type==='symbol')courseSymbol(unit,item.phase==='check',done,back,draft,persist);
- else if(unit.type==='join'){if(item.phase==='learn')courseDrag(unit,item.phase,done,back,draft,persist);else courseSymbol(unit,true,done,back,draft,persist);}
- else if(unit.type==='case'){if(item.phase==='learn')storyLetter(storyItem,done,back,draft,persist,{letter:unit.letter,choices:unit.choices,word:unit.word,plain:unit.chapter==null&&!unit.word});else courseSymbol(unit,true,done,back,draft,persist);}
+ else if(unit.type==='case')storyLetter(storyItem,done,back,draft,persist,{letter:unit.letter,choices:unit.choices,word:unit.word,plain:unit.chapter==null&&!unit.word});
  else if(unit.type==='sentence'){if(item.phase==='learn')storySentence(storyItem,done,back,draft,persist);else if(item.phase==='practice')courseSentenceBuild(unit,done,back,draft,persist);else courseSentenceCheck(unit,done,back,draft,persist);}
- else if(unit.type==='vocab')courseVocab(unit,item.phase==='check',done,back,draft,persist);
- else if(unit.type==='count'){if(item.phase==='learn')discoveryTask(focusById('num'),0,done,back,{question:{target:unit.target,max:Math.min(10,Math.max(7,unit.target+1))},count:draft.count||0,tries:draft.tries||0,onChange:persist});else courseMathCheck(unit,done,back,draft,persist);}
+ else if(unit.type==='count')discoveryTask(focusById('num'),0,done,back,{question:{target:unit.target,max:Math.min(10,Math.max(7,unit.target+1))},count:draft.count||0,tries:draft.tries||0,onChange:persist});
  else if(unit.type==='compare')courseCompare(unit,item.phase==='check',done,back,draft,persist);
- else if(unit.type==='pattern')coursePattern(unit,item.phase==='check',done,back,draft,persist);
+ else if(unit.type==='pattern')coursePattern(unit,done,back,draft,persist);
  else if(unit.type==='share'){if(item.phase==='learn')storyShare(storyItem,done,back,draft,persist);else courseMathCheck(unit,done,back,draft,persist);}
  else if(unit.type==='order'){if(item.phase==='learn')storyShop(storyItem,done,back,draft,persist);else courseMathCheck(unit,done,back,draft,persist);}
- else if(unit.type==='route'){if(item.phase==='learn')focusCodeTask(focusById('seq'),1,done,back,{setup:courseRouteBoard(unit),water:!!unit.blocks,commands:draft.commands||unit.initial||[],tries:draft.tries||0,onChange:(commands,tries)=>persist({commands,tries}),title:unit.title});else coursePredict(unit,done,back,draft,persist);}
+ else if(unit.type==='route')focusCodeTask(focusById('seq'),1,done,back,{setup:courseRouteBoard(unit),water:!!unit.blocks,commands:draft.commands||unit.initial||[],tries:draft.tries||0,onChange:(commands,tries)=>persist({commands,tries}),title:unit.title});
  courseGuideOpen();
 }
 function courseFinish(s){

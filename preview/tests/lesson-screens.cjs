@@ -1,5 +1,5 @@
 /* Real Chrome check of every lesson activity: layout problems, script errors, spoken-guide hand and offline reopening.
-   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play|drag|skill] [--shots=dir]
+   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play|drag|skill|make] [--shots=dir]
    Parts are independent, so they can run at the same time. */
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{spawn}=require('child_process');
 const root=path.resolve(__dirname,'../..'),chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -27,7 +27,7 @@ server.listen(0,'127.0.0.1',async()=>{
     if(r.left<-1||r.right>w+1)bad.push('off screen: '+tag);if(el.tagName==='BUTTON'){if(Math.min(el.offsetWidth,el.offsetHeight)<43.5)bad.push('small target '+Math.round(r.width)+'x'+Math.round(r.height)+': '+tag);if(el.scrollWidth>el.clientWidth+2)bad.push('clipped: '+tag);}
     if(el.tagName==='IMG'&&el.complete&&!el.naturalWidth)bad.push('missing image: '+el.src);}
    // Separate blocks must not cover each other, rows must stay rows, centred friends must be centred.
-   const blocks=[...app.querySelectorAll('button,h1,h2,p,.robot-board,.focus-code-strip,.course-objects,.mission-pattern-band,.discovery-basket,.discovery-goal,.writing-paper,.learning-object,.course-listener')].filter(e=>e.getBoundingClientRect().width&&!e.closest('details:not([open])')&&!e.closest('.course-hand,.world-stage')&&!(e.matches('.pop-balloon')&&(()=>{const s=e.parentElement.getBoundingClientRect(),q=e.getBoundingClientRect();return q.top<s.top||q.bottom>s.bottom;})())).map(e=>[e,e.getBoundingClientRect()]);
+   const blocks=[...app.querySelectorAll('button,h1,h2,p,.robot-board,.focus-code-strip,.course-objects,.mission-pattern-band,.discovery-basket,.discovery-goal,.writing-paper,.learning-object,.course-listener,.make-basket,.make-number,.make-clock,.make-trace,.make-strip')].filter(e=>e.getBoundingClientRect().width&&!e.closest('details:not([open])')&&!e.closest('.course-hand,.world-stage')&&!(e.matches('.pop-balloon')&&(()=>{const s=e.parentElement.getBoundingClientRect(),q=e.getBoundingClientRect();return q.top<s.top||q.bottom>s.bottom;})())).map(e=>[e,e.getBoundingClientRect()]);
    blocks.forEach(([a,r],i)=>blocks.slice(i+1).forEach(([b,q])=>{if(a.contains(b)||b.contains(a)||a.closest('.bar')||b.closest('.bar'))return;const x=Math.min(r.right,q.right)-Math.max(r.left,q.left),y=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top),t=e=>(e.id||e.className||e.tagName)+' '+e.textContent.trim().slice(0,12);if(x>4&&y>4)bad.push('overlap: '+t(a)+' / '+t(b));else if(a.tagName==='BUTTON'&&b.tagName==='BUTTON'&&(x>4&&y>-3||y>4&&x>-3))bad.push('buttons touch: '+t(a)+' / '+t(b));}));
    for(const row of app.querySelectorAll('.mission-pattern-band'))if(new Set([...row.children].map(e=>Math.round(e.getBoundingClientRect().top/8))).size>1)bad.push('pattern row is broken');
    for(const e of app.querySelectorAll('.course-preview section>img,.course-result section>img')){const r=e.getBoundingClientRect(),q=e.parentElement.getBoundingClientRect();if(Math.abs(r.left+r.right-q.left-q.right)>4)bad.push('friend is off centre');}
@@ -88,6 +88,20 @@ server.listen(0,'127.0.0.1',async()=>{
    await run('S.courseStickers=[{w:"cat",x:30,y:60}];courseGarden();0');await pause(100);const c=JSON.parse(await run('(()=>{const r=app.querySelector("[data-garden-sticker]").getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()'));
    for(const [type,x,y] of [['mousePressed',c[0],c[1]],['mouseMoved',c[0]+40,c[1]-20],['mouseMoved',c[0]+90,c[1]-40],['mouseReleased',c[0]+90,c[1]-40]])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
    if(!(await run('S.courseStickers[0].x')>32))problems.push('sticker did not move');
+  }
+  // Every kind of made answer: a miss, the help, then the right answer; each screen is measured.
+  if(!only||only==='make'){
+   await run(fs.readFileSync(path.join(root,'preview/tests/make-steps.js'),'utf8'));
+   for(const unit of ['ko-syllable-가','ko-syllable-무','ko-final-공','ko-final-달','ko-spell-bike','ko-spell-turtle','ko-vocab-butterfly','ko-pairs-snail','ko-symbol-ㄷ','ko-dots-ㅏ','ko-read-turtle-flower','ko-story-rain','ko-story-apple','en-letter-g','en-espell-milk','en-vocab-duck','num-count-10','num-count-1','num-add-6-3','num-sub-9-5','num-bond-10-5','num-teen-19','num-clock-10','num-dots-20','num-dots-5','num-aab','num-abc','num-add-9-9','num-shape-house','num-shape-rocket','num-shape-train','num-length-1','num-length-6','en-story-hat','en-phrase-4-duck','en-phrase-1-star','seq-loop-snake','seq-maze-cave','seq-puddle','seq-wide-puddle','seq-loop-three-blocks','seq-loop-corner']){
+    for(const phase of JSON.parse(await run('JSON.stringify(coursePhases(courseById("'+unit+'")).filter(p=>makeQuestion(courseById("'+unit+'"),p)))'))){const steps=JSON.parse(await run('S.courseSessions={};S.courseSkills={};courseStart("'+unit+'");ACTIVE_COURSE.session.position=coursePhases(ACTIVE_COURSE.unit).indexOf("'+phase+'");courseRun(ACTIVE_COURSE.session);JSON.stringify(makeSteps(ACTIVE_COURSE.unit,"'+phase+'"))'));
+    await inspect('make '+unit);await shoot('make-'+unit+'-0'+(phase==='learn'?'-learn':''));await run('$("#courseActivityHelp").click()');await inspect('make '+unit+' help');await shoot('make-'+unit+'-1help');
+    for(const [k,v] of steps){const sel=k==='#'?'#'+v:'[data-'+k+'="'+v+'"]';if(!await run('(()=>{const b=app.querySelector(`'+sel+'`);if(!b||b.disabled)return false;b.click();return true})()'))problems.push(unit+' · cannot touch '+sel);await inspect('make '+unit+' '+sel);}
+    if(!await run('!!app.querySelector("#courseActivityNext")'))problems.push(unit+' · did not finish');await pause(350);await inspect('make '+unit+' finished');await shoot('make-'+unit+'-2done'+(phase==='learn'?'-learn':''));}
+   }
+   // The short hand is really turned with the pointer.
+   await run('S.courseSessions={};S.courseSkills={};courseStart("num-clock-3");ACTIVE_COURSE.session.position=1;courseRun(ACTIVE_COURSE.session);0');const f=JSON.parse(await run('(()=>{const r=$("#makeClock").getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2,r.width])})()'));
+   for(const [type,x,y] of [['mousePressed',f[0],f[1]-f[2]*.3],['mouseMoved',f[0]+f[2]*.2,f[1]-f[2]*.2],['mouseMoved',f[0]+f[2]*.3,f[1]],['mouseReleased',f[0]+f[2]*.3,f[1]]])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
+   if(await run('ACTIVE_COURSE.session.draft.value')!==3)problems.push('clock hand did not follow the pointer');
   }
   if(!only||only==='drag'){
    // Pieces are really dragged with the pointer; stories are turned to the last page.

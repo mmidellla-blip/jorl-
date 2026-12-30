@@ -59,8 +59,6 @@ function courseDots(unit,done,back,draft={},persist=()=>{}){
  }
  render();
 }
-function courseDotsQuestion(unit){const at=1+courseSeed(unit.id)%(unit.items.length-3),shown=unit.items.slice(at-1,at+1),answer=unit.items[at+1],others=[unit.items[at+2]??unit.items[0],unit.items[at-1]];return {shown,answer,options:courseTurn([answer,...others],at)};}
-function courseDotsCheck(unit,done,back,draft,persist){const q=courseDotsQuestion(unit),text=x=>'<strong class="course-symbol-text">'+esc(x)+'</strong>';courseChoiceTask(unit,true,{type:'next-in-order',scene:'<h2>다음에 올 것은?</h2><div class="order-row">'+[...q.shown,'?'].map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>',options:q.options.map(x=>({id:x,html:text(x)})),target:q.answer,help:'<p>'+unit.items.map(esc).join(' · ')+'</p>',data:q},done,back,draft,persist);}
 
 /* ---- Repeat blocks: choose how many times. ---- */
 const loopStrip=loops=>loops.map(([dir,t])=>'<div class="loop-block">'+focusGlyph(dir)+'<b>'+t+'번</b></div>').join('');
@@ -86,16 +84,12 @@ function courseLoop(unit,done,back,draft={},persist=()=>{}){
 
 /* ---- Clock, bonds, teens and rhymes ---- */
 function courseClock(hour){const a=hour%12*30,mark=Array.from({length:12},(_,i)=>{const r=(i+1)*Math.PI/6;return '<text x="'+(50+35*Math.sin(r)).toFixed(1)+'" y="'+(50-35*Math.cos(r)+4).toFixed(1)+'">'+(i+1)+'</text>';}).join('');return '<svg class="clock-face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/>'+mark+'<line class="clock-long" x1="50" y1="50" x2="50" y2="20"/><line class="clock-short" x1="50" y1="50" x2="50" y2="31" transform="rotate('+a+' 50 50)"/><circle class="clock-pin" cx="50" cy="50" r="4"/></svg>';}
-function courseClockTask(unit,check,done,back,draft,persist){
- const h=unit.hour,wrap=x=>(x+11)%12+1,values=courseTurn([h,wrap(h+(check?6:1)),wrap(h+(check?2:10))],h);
- courseChoiceTask(unit,check,{type:check?'spoken-hour-to-clock':'clock-to-hour',scene:check?'<h2>듣고, 맞는 시계를 찾아요</h2><div class="course-listener">'+worldSprite('pogae')+ic(I.spk)+'</div>':'<h2>몇 시일까요?</h2>'+courseClock(h),options:values.map(v=>({id:String(v),html:check?courseClock(v):'<strong class="course-word-text">'+v+'시</strong>',label:v+'시'})),target:String(h),help:check?courseClock(h):'<p>짧은바늘이 '+h+'을 가리켜요.</p>',spoken:unit.spoken,lang:K,autoplay:check,data:{hour:h}},done,back,draft,persist);
+function courseClockTask(unit,done,back,draft,persist){
+ const h=unit.hour,wrap=x=>(x+11)%12+1,values=courseTurn([h,wrap(h+6),wrap(h+10)],h);
+ courseChoiceTask(unit,false,{type:'clock-to-hour',scene:'<h2>몇 시일까요?</h2>'+courseClock(h),options:values.map(v=>({id:String(v),html:'<strong class="course-word-text">'+v+'시</strong>',label:v+'시'})),target:String(h),help:'<p>짧은바늘이 '+h+'을 가리켜요.</p>',spoken:unit.spoken,lang:K,data:{hour:h}},done,back,draft,persist);
 }
 function courseTeenPicture(unit){return '<div class="ten-frame" aria-label="사과 10개 묶음">'+Array.from({length:10},()=>pic('apple')).join('')+'</div><b class="sum-sign">+</b>'+courseObjects(unit.ones);}
 function courseBondPicture(unit){return '<div class="course-objects bond-whole">'+Array.from({length:unit.whole},(_,i)=>'<i class="'+(i<unit.a?'mine':'')+'">'+pic('apple')+'</i>').join('')+'</div>';}
-function courseNumberCheck(unit,done,back,draft,persist){
- const teen=unit.type==='teen',n=unit.answer,values=teen?[n,n===20?12:n+1,n===11?12+1:n-1]:[n,n+1,n<=1?n+2:n-1];
- courseChoiceTask(unit,true,{type:teen?'spoken-teen-number':'number-bond',scene:teen?'<h2>듣고, 맞는 수를 찾아요</h2><div class="course-listener">'+worldSprite('pogae')+ic(I.spk)+'</div>':'<h2>몇 개일까요?</h2><div class="sum-numerals">'+unit.whole+' = '+unit.a+' + ?</div>',options:courseTurn(values,n).map(v=>({id:String(v),html:'<strong class="course-symbol-text">'+v+'</strong>'})),target:String(n),help:'<div class="sum-help">'+(teen?courseTeenPicture(unit):courseBondPicture(unit))+'</div>',spoken:teen?unit.spoken:unit.prompt,lang:K,autoplay:true,data:{answer:n}},done,back,draft,persist);
-}
 function courseRhymeQuestion(unit){const [[model,same],[b],[c]]=unit.pairs;return {model,same,options:courseTurn([same,b,c],courseSeed(unit.id))};}
 function courseRhymeCheck(unit,done,back,draft,persist){const q=courseRhymeQuestion(unit);courseChoiceTask(unit,true,{type:'rhyme-choice',scene:'<h2>이 낱말과 끝소리가 같은 것은?</h2><div class="learning-object">'+pic(q.model)+'</div>',options:q.options.map(w=>({id:w,html:pic(w),label:W(w).ko})),target:q.same,help:'<p>'+q.model+' · '+q.same+'</p>',spoken:q.model,lang:E,autoplay:true,data:q},done,back,draft,persist);}
 /* Drag questions for the new kinds; courseDragQuestion asks here first. */
@@ -109,15 +103,16 @@ function courseSkillDrag(unit){
 }
 /* One place that knows which play each new kind uses. Returns false for the kinds subject-curriculum.js already draws. */
 function courseSkillRun(unit,phase,done,back,draft,persist){
- const args=[done,back,draft,persist],check=phase==='check';
- if(unit.type==='syllable'){if(check)courseSymbol(unit,true,...args);else if(phase==='practice')courseDrag(unit,phase,...args);else coursePop(unit,...args);}
- else if(unit.type==='pairs'){if(!check)coursePairs(unit,...args);else if(unit.numbers)courseMathCheck({...unit,type:'count'},...args);else courseVocab(unit,true,...args);}
- else if(unit.type==='dots')(check?courseDotsCheck:courseDots)(unit,...args);
- else if(unit.type==='loop')(check?coursePredict:courseLoop)(unit,...args);
- else if(unit.type==='clock')courseClockTask(unit,check,...args);
- else if(unit.type==='espell'){if(check)courseVocab(unit,true,...args);else courseDrag(unit,phase,...args);}
- else if(unit.type==='rhyme'){if(check)courseRhymeCheck(unit,...args);else courseDrag(unit,phase,...args);}
- else if(['teen','bond'].includes(unit.type)){if(check)courseNumberCheck(unit,...args);else courseDrag(unit,phase,...args);}
+ /* Rhymes are the only kind here whose check is still a choice; make-checks.js draws the others. */
+ const args=[done,back,draft,persist];
+ if(unit.type==='syllable'){if(phase==='practice')courseDrag(unit,phase,...args);else coursePop(unit,...args);}
+ else if(unit.type==='pairs')coursePairs(unit,...args);
+ else if(unit.type==='dots')courseDots(unit,...args);
+ else if(unit.type==='loop')courseLoop(unit,...args);
+ else if(unit.type==='clock')courseClockTask(unit,...args);
+ else if(unit.type==='espell')courseDrag(unit,phase,...args);
+ else if(unit.type==='rhyme'){if(phase==='check')courseRhymeCheck(unit,...args);else courseDrag(unit,phase,...args);}
+ else if(['teen','bond'].includes(unit.type))courseDrag(unit,phase,...args);
  else return false;
  return true;
 }

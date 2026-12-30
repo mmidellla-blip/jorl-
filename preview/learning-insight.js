@@ -19,13 +19,13 @@ function placementFinish(s){
 /* ---- For the parent ---- */
 function insightUnitWord(unit){return unit.type==='batchim'?'받침 글자 ‘'+unit.letter+'’':['symbol','join','case','syllable'].includes(unit.type)&&unit.group!=='warmup'?'글자 ‘'+unit.letter+'’':['vocab','spell','espell'].includes(unit.type)?'낱말 ‘'+(unit.track==='ko'?W(unit.word).ko:unit.word)+'’':'‘'+unit.title+'’';}
 /* What to call a wrong pick; ids that are only positions say nothing to a parent. */
-function insightPick(unit,id){return ['symbol','join','case','batchim','syllable'].includes(unit.type)&&unit.group!=='warmup'?id:['vocab','spell','espell'].includes(unit.type)&&W(id)?(unit.track==='ko'?W(id).ko:id):['sum','bond'].includes(unit.type)?id:null;}
+function insightPick(unit,id){return ['symbol','join','case','batchim','syllable'].includes(unit.type)&&unit.group!=='warmup'?id:['vocab','spell','espell'].includes(unit.type)?(W(id)?(unit.track==='ko'?W(id).ko:id):unit.type==='vocab'?null:id):['sum','bond','teen'].includes(unit.type)?id:null;}
 function insightSummary(now=Date.now(),age=S.age){
  const all=(Array.isArray(S.courseRecords)?S.courseRecords:[]).filter(r=>r.age===age&&courseById(r.unit)),week=all.filter(r=>now-r.time<7*86400000),byUnit=new Map(),mixed=new Map();
  for(const record of [...all].reverse())for(const r of record.results||[]){
   const unit=courseById(r.unit);if(!unit||r.phase!=='check'||r.skipped)continue;
   const row=byUnit.get(unit.id)||{unit,tries:0,helped:0,last:false};row.tries++;row.last=!placementIndependent(r);if(row.last)row.helped++;byUnit.set(unit.id,row);
-  for(const id of r.answer?.missed||[]){const picked=insightPick(unit,id);if(picked==null)continue;const number=['sum','bond'].includes(unit.type),right=number?null:insightPick(unit,['vocab','spell','espell'].includes(unit.type)?unit.word:unit.letter)??unit.letter,name=number?unit.title:right,key=unit.id+'|'+picked,m=mixed.get(key)||{unit,name,picked,times:0};m.times++;mixed.set(key,m);}
+  for(const id of r.answer?.missed||[]){const picked=insightPick(unit,id);if(picked==null)continue;const number=['sum','bond','teen'].includes(unit.type),right=number?null:insightPick(unit,['vocab','spell','espell'].includes(unit.type)?unit.word:unit.letter)??unit.letter,name=number?unit.title:right,key=unit.id+'|'+picked,m=mixed.get(key)||{unit,name,picked,times:0};m.times++;mixed.set(key,m);}
  }
  const rows=[...byUnit.values()];
  return {days:new Set(week.map(r=>new Date(r.time).toDateString())).size,lessons:week.length,checked:rows.length,alone:rows.filter(r=>!r.last).length,
@@ -35,6 +35,6 @@ function insightHTML(){
  const s=insightSummary();if(!s.checked)return '<section class="insight"><h2>한눈에 보기</h2><p>수업을 한 번 마치면 잘하는 것과 더 연습할 것을 여기에서 알려 드려요.</p></section>';
  return '<section class="insight"><h2>한눈에 보기</h2><div class="insight-numbers"><p><strong>'+s.days+'일</strong>최근 7일 동안 배운 날</p><p><strong>'+s.lessons+'개</strong>최근 7일 수업</p><p><strong>'+s.alone+' / '+s.checked+'</strong>최근 확인을 혼자 맞힌 내용</p></div>'+courseWeekHTML()+
   '<h3>더 연습하면 좋아요</h3>'+(s.weak.length?'<ul>'+s.weak.map((w,i)=>'<li><span>'+courseTrack(w.unit.track).name+' '+esc(insightUnitWord(w.unit))+'<small>확인 '+w.tries+'번 중 '+w.helped+'번 도움이나 재시도가 있었어요.</small></span><button class="focus-small" data-insight-unit="'+i+'">다시 연습</button></li>').join('')+'</ul>':'<p>최근 확인은 모두 혼자 맞혔어요.</p>')+
-  (s.mixed.length?'<h3>헷갈린 짝</h3><ul>'+s.mixed.map(m=>'<li><span>'+(['sum','bond'].includes(m.unit.type)?esc(m.name)+'의 답으로 '+esc(m.picked)+' 고름':'‘'+esc(m.name)+'’ 자리에서 ‘'+esc(m.picked)+'’ 고름')+'<small>'+m.times+'번</small></span></li>').join('')+'</ul>':'')+'<p class="course-note">이 기기에서 실제로 고른 답만 모았어요. 적은 횟수로는 우연일 수 있어요.</p></section>';
+  (s.mixed.length?'<h3>헷갈린 짝</h3><ul>'+s.mixed.map(m=>'<li><span>'+(['sum','bond','teen'].includes(m.unit.type)?'‘'+esc(m.name)+'’의 답으로 '+esc(m.picked)+' 고름':'‘'+esc(m.name)+'’ 자리에서 ‘'+esc(m.picked)+'’ 고름')+'<small>'+m.times+'번</small></span></li>').join('')+'</ul>':'')+'<p class="course-note">이 기기에서 실제로 고른 답만 모았어요. 적은 횟수로는 우연일 수 있어요.</p></section>';
 }
 function insightBind(){const weak=insightSummary().weak;app.querySelectorAll('[data-insight-unit]').forEach(b=>b.onclick=()=>courseStart(weak[+b.dataset.insightUnit].unit.id));}

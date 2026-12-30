@@ -16,7 +16,8 @@ function courseDragQuestion(unit,phase){
  if(unit.type==='spell'){const name=W(unit.word).ko,slots=[...name],extra=unit.near.flatMap(w=>[...W(w).ko]).find(x=>!slots.includes(x));return {type:'word-build',layout:'row',slots,tiles:[...slots.slice(1),extra,slots[0]],title:'이 그림의 이름을 만들어요',picture:unit.word,spoken:name,whole:name};}
  if(unit.type==='vocab'){const ko=unit.track==='ko',name=w=>ko?W(w).ko:w,words=[unit.near[0],unit.word,unit.near[1]];return {type:'name-to-picture',layout:'match',lang:ko?K:E,slots:words.map(name),faces:words.map(w=>pic(w)),tiles:[words[2],words[0],words[1]].map(name),title:'이름표를 달아 줘요',spoken:name(unit.word),whole:name(unit.word),speakTiles:true};}
  if(unit.type==='onset'){const [a,b]=unit.pair,[a1,a2]=SOUND_WORDS[a],[b1,b2]=SOUND_WORDS[b],words=[b1,a1,b2,a2];return {type:'first-sound-sort',layout:'sort',lang:E,slots:[a,a,b,b],tiles:words.map(w=>w[0]),pictures:words,groups:[a,b],title:'첫소리가 같은 그림끼리',spoken:a1,whole:a+', '+b,speakTiles:true};}
- if(unit.type==='sum'){const n=unit.answer,near=n<=1?[2,3]:n>=10?[9,8]:[n-1,n+1],tiles=[near[0],n,near[1]].map(String),turn=unit.a%3;return {type:unit.minus?'subtraction':'addition',layout:'sum',slots:[String(n)],tiles:[...tiles.slice(turn),...tiles.slice(0,turn)],title:unit.a+(unit.minus?' 빼기 ':' 더하기 ')+unit.b,equation:courseSumPicture(unit),spoken:unit.prompt,praise:DISCOVERY_COUNTS[n],whole:String(n),retry:'그림 속 사과를 하나씩 세어봐요.'};}
+ if(unit.type==='sum'){const n=unit.answer,near=n<=1?[2,3]:n===10?[9,8]:[n-1,n+1],tiles=[near[0],n,near[1]].map(String),turn=unit.a%3;return {type:unit.minus?'subtraction':'addition',layout:'sum',slots:[String(n)],tiles:[...tiles.slice(turn),...tiles.slice(0,turn)],title:unit.a+(unit.minus?' 빼기 ':' 더하기 ')+unit.b,equation:courseSumPicture(unit),spoken:unit.prompt,praise:n>10?TEEN_WORDS[n-10]:DISCOVERY_COUNTS[n],whole:String(n),retry:'그림 속 사과를 하나씩 세어봐요.'};}
+ if(unit.type==='phrase'){const slots=unit.phrase.slice(0,-1).split(' '),n=EN_NUMBERS[unit.n%4+1],other=unit.n===1?unit.other:COUNT_PHRASES[unit.other];return {type:'number-phrase',layout:'row',lang:E,slots,tiles:courseTurn([slots[1],n,other,slots[0]],courseSeed(unit.id)%3),title:'몇 개인지 말을 만들어요',equation:courseObjects(unit.n,unit.word),spoken:unit.phrase,whole:unit.phrase};}
  const words=unit.sentence.split(' ');return {type:'sentence-order',layout:'words',slots:words,tiles:[...words.slice(2),...words.slice(0,2)],title:'들은 순서대로 놓아요',pair:unit.pairs[0],spoken:unit.sentence,whole:unit.sentence};
 }
 function courseSumPicture(unit){return unit.minus?'<div class="course-objects sum-minus">'+Array.from({length:unit.a},(_,i)=>'<i class="'+(i>=unit.a-unit.b?'gone':'')+'">'+pic('apple')+'</i>').join('')+'</div>':courseObjects(unit.a)+'<b class="sum-sign">+</b>'+courseObjects(unit.b);}
@@ -40,7 +41,7 @@ function courseDrag(unit,phase,done,back,draft={},persist=()=>{}){
   persist({placed:[...state.placed],tries:state.tries,finished:state.finished});
   const slot=i=>{const t=state.placed[i];return '<button data-drag-slot="'+i+'" class="drag-slot'+(t==null?'':' filled')+'" '+(state.finished?'disabled':'')+' aria-label="'+(t==null?'빈 자리 '+(i+1):esc(tileName(t))+' 빼기')+'">'+(t==null?'':face(t))+'</button>';},face=t=>q.pictures?pic(q.pictures[t]):esc(q.tiles[t]);
   const cells=q.faces?q.slots.map((_,i)=>'<div class="drag-cell">'+q.faces[i]+slot(i)+'</div>').join(''):q.groups?q.groups.map((g,k)=>'<div class="drag-basket"><strong>'+g.toUpperCase()+' '+g+'</strong><div>'+slot(k*2)+slot(k*2+1)+'</div></div>').join(''):q.slots.map((_,i)=>slot(i)).join(''),wide=['words','match','sort'].includes(q.layout);
-  const board=state.finished&&q.made?'<div class="drag-whole">'+q.whole+'</div>':'<div class="drag-board drag-'+q.layout+'">'+(q.base?'<span class="drag-base">'+q.base+'</span>':'')+(q.equation?q.equation+'<b class="sum-sign">'+(q.type==='number-bond'?'→':'=')+'</b>':'')+cells+'</div>';
+  const board=state.finished&&q.made?'<div class="drag-whole">'+q.whole+'</div>':'<div class="drag-board drag-'+q.layout+'">'+(q.base?'<span class="drag-base">'+q.base+'</span>':'')+(q.equation?q.equation+'<b class="sum-sign">'+(['number-bond','number-phrase'].includes(q.type)?'→':'=')+'</b>':'')+cells+'</div>';
   const scene=(q.pair?coursePictures(q.pair):q.picture?'<div class="learning-object">'+pic(q.picture)+'</div>':'')+'<h2>'+esc(q.title)+'</h2>'+(q.layout==='words'?'':board);
   const controls=(q.layout==='words'?board:'')+(state.finished?courseCheer(unit.track):'<div class="drag-tray">'+q.tiles.map((t,i)=>'<button data-drag-tile="'+i+'" class="drag-tile'+(q.pictures?' picture':['words','match'].includes(q.layout)?' long':'')+'" '+(state.placed.includes(i)?'disabled':'')+' aria-label="'+esc(tileName(i))+'">'+face(i)+'</button>').join('')+'</div>')+'<div class="course-task-actions">'+(state.finished?'<button id="courseActivityNext" class="focus-main">다음으로 '+ic(I.next)+'</button>':'')+'<button id="courseActivityHear" class="focus-small">'+ic(I.spk)+' 다시 듣기</button></div>';
   courseTaskShell(unit,scene,controls,msg||(state.finished?'':q.hint),back);
@@ -63,11 +64,7 @@ function courseDragBind(tile,place,firstEmpty){
  tile.onpointercancel=reset;
 }
 
-/* ---- Checks for sums and first sounds: numerals or a spoken word, no model on screen. ---- */
-function courseSumCheck(unit,done,back,draft,persist){
- const n=unit.answer,[a,b]=unit.minus?[unit.a,unit.b]:[unit.b,unit.a],values=[n+1,n,n<=1?n+2:n-1],turn=unit.b%3;
- courseChoiceTask(unit,true,{type:unit.minus?'subtraction-numeral':'addition-numeral',scene:'<h2>몇 개일까요?</h2><div class="sum-numerals">'+a+' '+(unit.minus?'−':'+')+' '+b+'</div>',options:[...values.slice(turn),...values.slice(0,turn)].map(v=>({id:String(v),html:'<strong class="course-symbol-text">'+v+'</strong>'})),target:String(n),help:'<div class="sum-help">'+courseSumPicture(unit)+'</div>',spoken:unit.prompt,lang:K,autoplay:true,data:{a,b,minus:!!unit.minus}},done,back,draft,persist);
-}
+/* ---- Check for first sounds: a spoken word, no model on screen. ---- */
 function courseSoundCheck(unit,done,back,draft,persist){
  const [a,b]=unit.pair,model=SOUND_WORDS[b][0],same=SOUND_WORDS[b].at(-1),options=[SOUND_WORDS[a][0],same,SOUND_WORDS[a][1]],turn=a.charCodeAt(0)%3;
  courseChoiceTask(unit,true,{type:'first-sound-choice',scene:'<h2>이 낱말과 첫소리가 같은 것은?</h2><div class="learning-object">'+pic(model)+'</div>',options:[...options.slice(turn),...options.slice(0,turn)].map(w=>({id:w,html:pic(w),label:W(w).ko})),target:same,help:'<p>'+esc(model)+' · '+esc(same)+'</p>',spoken:model,lang:E,autoplay:true,data:{sound:b}},done,back,draft,persist);
@@ -100,9 +97,9 @@ function courseWideShell(unit,content,finished,hear,back,before=''){
 
 /* ---- Sentences and stories: words light up while the recording plays. ----
    Timing is shared out by syllable count over the recording, not measured per word. */
-function courseReadText(text){return '<p class="read-text">'+text.split(' ').map(w=>'<span data-read-word="'+w.replace(/[^가-힣]/g,'').length+'">'+esc(w)+'</span>').join(' ')+'</p>';}
+function courseReadText(text){return '<p class="read-text">'+text.split(' ').map(w=>'<span data-read-word="'+w.replace(/[^가-힣a-z]/gi,'').length+'">'+esc(w)+'</span>').join(' ')+'</p>';}
 function courseReadAlong(text){
- const words=[...app.querySelectorAll('[data-read-word]')],file=characterAudio(text,K);if(!words.length||!file)return;
+ const words=[...app.querySelectorAll('[data-read-word]')],lang=/[가-힣]/.test(text)?K:E,file=(characterAudio(text,lang)||audioFile(text,lang)||'').split('/').pop();if(!words.length||!file)return;
  const sizes=words.map(w=>+w.dataset.readWord||1),total=sizes.reduce((a,b)=>a+b,0);
  const timer=setInterval(()=>{
   const playing=sayAu&&!sayAu.paused&&sayAu.duration>0&&sayAu.src.endsWith(file);let now=-1;
@@ -110,15 +107,15 @@ function courseReadAlong(text){
   words.forEach((w,i)=>w.classList.toggle('reading',i===now));
  },80);cleanup.push(()=>clearInterval(timer));
 }
-function courseReadSentence(unit,check,done,back,draft,persist){
- const turn=(unit.sentence.charCodeAt(0)+(check?1:0))%3,options=unit.pairs.map((pair,i)=>({id:String(i),html:coursePictures(pair),label:pair.map(w=>W(w).ko).join(', ')}));
- courseChoiceTask(unit,check,{type:check?'printed-sentence-to-picture':'spoken-sentence-to-picture',grid:'course-pair-grid',scene:'<h2>'+(check?'혼자 읽어봐요':'듣고 읽어봐요')+'</h2>'+courseReadText(unit.sentence),options:[...options.slice(turn),...options.slice(0,turn)],target:'0',help:coursePictures(unit.pairs[0]),...(check?{helpSpoken:unit.sentence}:{spoken:unit.sentence,autoplay:true}),lang:K,data:{sentence:unit.sentence},onDraw:()=>courseReadAlong(unit.sentence)},done,back,draft,persist);
+function courseReadSentence(unit,done,back,draft,persist){
+ const turn=unit.sentence.charCodeAt(0)%3,options=unit.pairs.map((pair,i)=>({id:String(i),html:coursePictures(pair),label:pair.map(w=>W(w).ko).join(', ')}));
+ courseChoiceTask(unit,false,{type:'spoken-sentence-to-picture',grid:'course-pair-grid',scene:'<h2>듣고 읽어봐요</h2>'+courseReadText(unit.sentence),options:[...options.slice(turn),...options.slice(0,turn)],target:'0',help:coursePictures(unit.pairs[0]),spoken:unit.sentence,autoplay:true,lang:K,data:{sentence:unit.sentence},onDraw:()=>courseReadAlong(unit.sentence)},done,back,draft,persist);
 }
 const COURSE_SKY=['cloud','rain','moon','star','sun','rainbow'];
 function courseStory(unit,done,back,draft={},persist=()=>{}){
  const last=unit.pages.length-1,state={page:Math.min(last,Math.max(0,draft.page||0))};
  function render(){
-  persist({page:state.page});const [text,actors,mood]=unit.pages[state.page],hear=()=>say([[text,K]],{forceRecorded:true});
+  persist({page:state.page});const [text,actors,mood]=unit.pages[state.page],hear=()=>say([[text,unit.track==='en'?E:K]],{forceRecorded:true});
   courseWideShell(unit,'<div class="story-scene'+(mood?' story-'+mood:'')+'" style="background-image:url(assets/'+unit.stageArt+'.webp)">'+actors.map((w,i)=>'<button data-story-actor="'+i+'" class="'+(COURSE_SKY.includes(w)?'sky':'')+'" aria-label="'+esc(W(w).ko)+'"><img src="assets/story/'+w+'.webp" alt="" draggable="false"></button>').join('')+'<span class="story-page">'+(state.page+1)+' / '+(last+1)+'</span></div>'+courseReadText(text),state.page===last,hear,back,state.page?'<button id="courseStoryBack" class="focus-small">'+ic(I.back)+' 앞 쪽</button>':'');
   if(state.page<last)$('.course-task-actions').insertAdjacentHTML('beforeend','<button id="courseStoryTurn" class="focus-main">다음 쪽 '+ic(I.next)+'</button>');
   const go=n=>{state.page=n;render();};
@@ -131,5 +128,5 @@ function courseStory(unit,done,back,draft={},persist=()=>{}){
 }
 function courseStoryCheck(unit,done,back,draft,persist){
  const turn=1+unit.question.length%2,options=unit.answers.map(w=>({id:w,html:coursePictures([w]),label:W(w).ko}));
- courseChoiceTask(unit,true,{type:'story-question',scene:'<div class="course-listener">'+worldSprite('puru')+ic(I.spk)+'</div>'+courseReadText(unit.question),options:[...options.slice(turn),...options.slice(0,turn)],target:unit.answers[0],help:coursePictures([unit.answers[0]]),spoken:unit.question,lang:K,autoplay:true,data:{question:unit.question},onDraw:()=>courseReadAlong(unit.question)},done,back,draft,persist);
+ courseChoiceTask(unit,true,{type:'story-question',scene:'<div class="course-listener">'+worldSprite(courseTrack(unit.track).host)+ic(I.spk)+'</div>'+courseReadText(unit.question),options:[...options.slice(turn),...options.slice(0,turn)],target:unit.answers[0],help:coursePictures([unit.answers[0]]),spoken:unit.question,lang:K,autoplay:true,data:{question:unit.question},onDraw:()=>courseReadAlong(unit.question)},done,back,draft,persist);
 }
