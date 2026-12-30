@@ -3,7 +3,7 @@ const fs=require('fs'),assert=require('assert');
 const base=fs.readFileSync('preview/tests/subject-curriculum.test.cjs','utf8'),harness=base.slice(0,base.indexOf('const units='));
 const {run,json,attr,id,root}=new Function('require',harness+';return {run,json,attr,id,root};')(require);
 const ko=json('courseUnits("ko")'),of=type=>ko.filter(u=>u.type===type);
-assert.equal(ko.length,179);assert.deepEqual(['batchim','spell','ksentence','story'].map(t=>of(t).length),[12,20,20,20]);
+assert.equal(ko.length,210);assert.deepEqual(['batchim','spell','ksentence','story'].map(t=>of(t).length),[12,20,20,20]);
 const FINALS=[...' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'],finalOf=c=>FINALS[(c.charCodeAt(0)-0xac00)%28];
 const SOUND={ㄱ:'ㄱ',ㄴ:'ㄴ',ㄷ:'ㄷ',ㅊ:'ㄷ',ㄹ:'ㄹ',ㅁ:'ㅁ',ㅂ:'ㅂ',ㅇ:'ㅇ'};
 assert.equal(new Set(of('batchim').map(u=>SOUND[u.final])).size,7,'all seven final sounds');
