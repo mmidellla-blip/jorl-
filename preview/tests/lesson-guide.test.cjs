@@ -27,7 +27,7 @@ for(const u of units){
   opened++;
  });
 }
-assert.equal(opened,1378);
+assert.equal(opened,1580);
 // "위으로", "선를" and similar particle slips.
 for(const u of units)assert(!/위으로|아래으로|[선]를|n[를와]/.test(u.title+u.goal),u.title+' '+u.goal);
 

@@ -135,8 +135,8 @@ const MAKE_AGAIN='한 번 더 살펴볼까요?';
 const makeApples=(n,remove)=>'<div class="make-basket" aria-label="담은 사과 '+n+'개">'+Array.from({length:n},(_,i)=>remove?'<button data-make-take="'+i+'" aria-label="사과 하나 빼기">'+pic('apple')+'</button>':'<span>'+pic('apple')+'</span>').join('')+'</div>';
 const MAKE_VIEW={
  slots(q,s){
-  const draw=q.draw||esc,label=q.label||(x=>x),box=i=>{const t=s.value[i];return '<button data-drag-slot="'+i+'" class="drag-slot'+(t==null?'':' filled')+'" '+(q.spots?'style="left:'+q.spots[i][0]+'%;top:'+q.spots[i][1]+'%;width:'+q.spots[i][2]+'%;height:'+q.spots[i][3]+'%" ':'')+(s.finished?'disabled':'')+' aria-label="'+(t==null?'빈 자리 '+(i+1):esc(label(q.tiles[t]))+' 빼기')+'">'+(t==null?(q.blank?q.blank(q.slots[i]):/pages|bars/.test(q.layout)?'<b>'+(i+1)+'</b>':''):draw(q.tiles[t]))+'</button>';};
-  const all=q.slots.map((_,i)=>box(i)),board=s.finished&&q.type==='hear-and-build-syllable'?'<div class="drag-whole">'+q.whole+'</div>':'<div class="drag-board make-board make-'+q.layout+'">'+(q.faces?q.faces.map((f,i)=>'<div class="drag-cell">'+f+all[i]+'</div>').join(''):q.layout.includes('with-final')?'<div class="make-top">'+all[0]+all[1]+'</div>'+all[2]:all.join(''))+'</div>';
+  const draw=q.draw||esc,label=q.label||(x=>x),box=i=>{const t=s.value[i];return '<button data-drag-slot="'+i+'" class="drag-slot'+(t==null?'':' filled')+'" '+(q.spots?'style="left:'+q.spots[i][0]+'%;top:'+q.spots[i][1]+'%;width:'+q.spots[i][2]+'%;height:'+q.spots[i][3]+'%" ':'')+(s.finished?'disabled':'')+' aria-label="'+(t==null?'빈 자리 '+(i+1):esc(label(q.tiles[t]))+' 빼기')+'">'+(t==null?(q.blank?q.blank(q.slots[i]):/pages|bars|numbered/.test(q.layout)?'<b>'+(i+1)+'</b>':''):draw(q.tiles[t]))+'</button>';};
+  const all=q.slots.map((_,i)=>box(i)),board=s.finished&&q.type==='hear-and-build-syllable'?'<div class="drag-whole">'+q.whole+'</div>':'<div class="drag-board make-board make-'+q.layout+'">'+(q.faces?q.faces.map((f,i)=>'<div class="drag-cell">'+f+(q.around?'<div class="day-word"><b>'+q.around[i][0]+'</b>'+all[i]+'<b>'+q.around[i][1]+'</b></div>':all[i])+'</div>').join(''):q.layout.includes('with-final')?'<div class="make-top">'+all[0]+all[1]+'</div>'+all[2]:all.join(''))+'</div>';
   return {scene:(q.face?q.face:q.spoken&&!s.finished?'<div class="course-listener">'+worldSprite(ACTIVE_COURSE?courseTrack(ACTIVE_COURSE.unit.track).host:'puru')+ic(I.spk)+'</div>':'')+(q.above||'')+(q.lead?'<div class="order-row '+(q.leadClass||'')+'">'+q.lead+'</div>':'')+board,
    controls:'<div class="drag-tray'+(q.layout.includes('pages')?' make-page-tray':q.layout==='bars'?' make-bar-tray':'')+'">'+q.tiles.map((t,i)=>'<button data-drag-tile="'+i+'" class="drag-tile'+(q.draw?' picture':q.layout.startsWith('match')&&q.type!=='capital-to-small-letters'?' long':'')+'" '+(s.value.includes(i)?'disabled':'')+' aria-label="'+esc(label(t))+'">'+draw(t)+'</button>').join('')+'</div>'};
  },
@@ -155,6 +155,7 @@ const MAKE_VIEW={
 const makeTap=()=>tone(520,.1,'triangle',.05);
 const MAKE_BIND={
  slots(q,s,go){
+  app.querySelectorAll('[data-make-say]').forEach(b=>b.onclick=()=>say([[b.dataset.makeSay,q.lang||K]],{forceRecorded:true}));
   const speak=t=>{if(q.say){const [text,lang]=q.say(q.tiles[t]);say([[text,lang]],{forceRecorded:true});}};
   const place=(tile,slot)=>{
    if(s.finished||slot<0||slot>=q.slots.length||s.value.includes(tile))return;s.value[slot]=tile;if(s.value.includes(null)){go.render();speak(tile);return;}

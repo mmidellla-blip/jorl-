@@ -80,6 +80,26 @@ const COURSE_GUIDE={
  'tally:check':'잘 듣고, 숫자를 눌러 답을 써요.',
  'rule:learn':'약속을 보고, 알맞은 것을 놓아요.',
  'rule:check':'약속을 지키며, 빈칸을 모두 채워요.',
+ 'final:learn':'받침이 같은 그림을 모아요.',
+ 'final:check':'잘 듣고, 알맞은 그림을 모아요.',
+ 'chain:learn':'끝 글자로 시작하는 그림을 이어요.',
+ 'chain:check':'끝말잇기를 혼자서 이어 봐요.',
+ 'kind:learn':'같은 무리끼리 그림을 모아요.',
+ 'kind:check':'잘 듣고, 알맞은 그림을 모아요.',
+ 'gap:learn':'그림을 눌러 듣고, 빠진 글자를 넣어요.',
+ 'gap:check':'이름을 떠올리며, 빠진 글자를 넣어요.',
+ 'line:learn':'숫자를 보고, 친구들을 줄 세워요.',
+ 'line:check':'잘 듣고, 친구들을 줄 세워요.',
+ 'week:learn':'다음에 올 요일을 차례대로 놓아요.',
+ 'week:check':'잘 듣고, 요일을 차례대로 놓아요.',
+ 'coin:learn':'값에 맞게 동전을 내요.',
+ 'coin:check':'동전을 골라 값을 딱 맞게 내요.',
+ 'weight:learn':'시소를 보고, 가벼운 것부터 놓아요.',
+ 'weight:check':'시소를 잘 보고, 가벼운 것부터 놓아요.',
+ 'meet:learn':'화살표를 따라가며 만나는 친구를 놓아요.',
+ 'meet:check':'누구를 만날지 생각하고, 차례대로 놓아요.',
+ 'back:learn':'온 길을 거꾸로 돌아 집으로 가요.',
+ 'back:check':'집으로 돌아가는 화살표를 놓아요.',
  'phrase:learn':'말 조각을 순서대로 놓아요.',
  'phrase:check':'잘 듣고, 들은 만큼 담아요.',
  'story:learn':'이야기를 듣고, 초록 버튼으로 넘겨요.',
@@ -133,8 +153,8 @@ function courseGuideScript(){
 function courseGuideSay(line,follow=[]){say([[line,K],...follow]);}
 function courseGuideFor(c){return courseGuideLine(c.unit,c.item.phase);}
 /* Sentences and stories read aloud in the lesson friend's voice. */
-function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...(unit.track==='ko'?unit.pages.map(p=>p[0]):[]),unit.question]:['sum','bond','deal','ten','neighbor','tally'].includes(unit.type)||unit.type==='rule'&&unit.prompt?[unit.prompt]:['basket','first','riddle'].includes(unit.type)?[unit.card,unit.prompt]:unit.type==='teen'?[unit.prompt,unit.spoken]:unit.type==='clock'?[unit.spoken]:[];}
-function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset','syllable','clock','teen','bond','rhyme','spell','espell','phrase','esentence','deal','basket','kname','first','riddle','color','ten','neighbor','tally','rule'].includes(c.unit.type):['word','vocab','ksentence','sum','syllable','teen','bond','espell','rhyme','esentence','basket','kname','first','riddle','color','rule'].includes(c.unit.type)&&c.item.phase==='learn';}
+function courseReadings(unit){return unit.type==='ksentence'?[unit.sentence]:unit.type==='story'?[...(unit.track==='ko'?unit.pages.map(p=>p[0]):[]),unit.question]:['sum','bond','deal','ten','neighbor','tally'].includes(unit.type)||unit.type==='rule'&&unit.prompt?[unit.prompt]:unit.type==='week'?[unit.spokenDay,unit.prompt]:['basket','first','riddle','final','kind','line','coin'].includes(unit.type)?[unit.card,unit.prompt]:unit.type==='teen'?[unit.prompt,unit.spoken]:unit.type==='clock'?[unit.spoken]:[];}
+function courseGuideListening(c){return c.item.phase==='check'?['symbol','join','sentence','batchim','story','sum','onset','syllable','clock','teen','bond','rhyme','spell','espell','phrase','esentence','deal','basket','kname','first','riddle','color','ten','neighbor','tally','rule','final','chain','kind','gap','line','week','coin'].includes(c.unit.type):['word','vocab','ksentence','sum','syllable','teen','bond','espell','rhyme','esentence','basket','kname','first','riddle','color','rule','final','chain','kind','gap','line','week','coin'].includes(c.unit.type)&&c.item.phase==='learn';}
 
 /* Called once per activity, after it has drawn itself: instruction first, then whatever the activity said. */
 function courseGuideOpen(){
