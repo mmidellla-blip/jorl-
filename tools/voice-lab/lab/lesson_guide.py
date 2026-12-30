@@ -13,8 +13,8 @@ from common import OUT, REPO, line_id, load_json, save_json
 WORK = OUT / 'lesson-guide'
 DEST = REPO / 'preview/assets/voice/guide'
 KO = 'ko-KR'
-# 한 음절만 합성하면 소리가 흐려지는 글자는 두 번 말한다
-SPOKEN = {'바': '바, 바.'}
+# 짧게 하나만 합성하면 소리가 흐려지는 말은 두 번 말한다
+SPOKEN = {'바': '바, 바.', '열하나': '열하나, 열하나.', '스물': '스물, 스물.'}
 
 
 def rows():
@@ -69,6 +69,8 @@ def check():
             if meta['reason']:
                 continue
             hyp = asr(f, KO)
+            if re.search(r'\d', hyp):                       # 숫자로 적으면 열둘/십이를 가릴 수 없어 한글로 다시 받아쓴다
+                hyp = asr(f, KO, spelled=True)
             cands.append(dict(r, file=f.name, hyp=hyp, cer=round(score(heard(r['spoken']), heard(hyp), KO), 3), dur=meta['metrics']['dur']))
         b = min(cands, key=lambda c: c['cer']) if cands else dict(r, file=None, cer=9, hyp='')
         best.append(b)

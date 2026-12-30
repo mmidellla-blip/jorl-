@@ -11,7 +11,7 @@ const audio={src:'',playbackRate:1,paused:true,play(){this.paused=false;this.onp
 const synth={getVoices:()=>[],cancel(){},speak(x){x.onstart?.();x.onend?.();}};
 const ctx={console,window:{__AV:JSON.parse(fs.readFileSync('voice/index.json')),speechSynthesis:synth},document:{getElementById:id=>id==='app'?root:id==='soundNotice'?notice:id==='voicePlayer'?audio:el(),querySelector:()=>null,addEventListener(){},hidden:false},localStorage:{getItem(){return null},setItem(){}},sessionStorage:{setItem(){}},setTimeout:schedule,clearTimeout:cancel,setInterval:()=>0,speechSynthesis:synth,SpeechSynthesisUtterance:function(t){this.text=t},Audio:function(){return audio},CSS:{escape:x=>String(x)},fetch:()=>Promise.resolve({ok:true,json:()=>Promise.resolve({})})};
 vm.createContext(ctx);
-for(const f of ['preview/app.js','preview/story-art.js','preview/curriculum.js','preview/studio.js','preview/journey.js','preview/cast.js','preview/creative-worlds.js','preview/daily-learning.js','preview/guided-play.js','preview/discovery-play.js','preview/handwriting.js','preview/learning-path.js','preview/story-missions.js','preview/story-literacy.js','preview/lesson-guide.js','preview/subject-curriculum.js','preview/hangul-reading.js','preview/more-lessons.js','preview/subject-activities.js','preview/play-activities.js','preview/learning-insight.js','course.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace('Promise.all([DB.open().then(loadVoice), loadAV()]).then(home);',''),ctx,{filename:f});
+for(const f of ['preview/app.js','preview/story-art.js','preview/curriculum.js','preview/studio.js','preview/journey.js','preview/cast.js','preview/creative-worlds.js','preview/daily-learning.js','preview/guided-play.js','preview/discovery-play.js','preview/handwriting.js','preview/learning-path.js','preview/story-missions.js','preview/story-literacy.js','preview/lesson-guide.js','preview/subject-curriculum.js','preview/hangul-reading.js','preview/more-lessons.js','preview/skill-lessons.js','preview/subject-activities.js','preview/play-activities.js','preview/learning-insight.js','preview/skill-play.js','preview/course-rewards.js','course.js'])vm.runInContext(fs.readFileSync(f,'utf8').replace('Promise.all([DB.open().then(loadVoice), loadAV()]).then(home);',''),ctx,{filename:f});
 const run=x=>vm.runInContext(x,ctx);
 run('indexAudio(window.__AV);S.strict=false;');
 const json=x=>JSON.parse(run('JSON.stringify('+x+')'));
@@ -19,7 +19,7 @@ function id(k){const b=root.querySelector('#'+k);assert.equal(typeof b.onclick,'
 function attr(k,v){const b=root.querySelectorAll('[data-'+k+']').find(x=>x.dataset[k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]===String(v));assert(b&&typeof b.onclick==='function','missing '+k+'='+v);b.onclick();}
 function draw(points){const b=root.querySelector('#writingBoard');b.fire('pointerdown',points[0]);points.slice(1).forEach(p=>b.fire('pointermove',p));b.fire('pointerup',points.at(-1));}
 function route({n,board:b}){const q=[[b.start,[]]],seen=new Set([b.start]);while(q.length){const [p,path]=q.shift();if(p===b.goal)return path;for(const [dir,dy,dx] of [['up',-1,0],['right',0,1],['down',1,0],['left',0,-1]]){const y=Math.floor(p/n)+dy,x=p%n+dx,k=y*n+x;if(y<0||y>=n||x<0||x>=n||seen.has(k)||b.blocks.includes(k))continue;seen.add(k);q.push([k,[...path,dir]]);}}throw Error('unreachable');}
-const units=json('COURSE_UNITS');assert.equal(units.length,229);assert.equal(new Set(units.map(u=>u.id)).size,229);let completed=0,written=0,steps=0;
+const units=json('COURSE_UNITS');assert.equal(units.length,383);assert.equal(new Set(units.map(u=>u.id)).size,383);let completed=0,written=0,steps=0;
 for(const age of [3,4,5])for(const u of units){
  run('S.age='+age+';S.courseSessions={};S.courseSkills={};S.courseRecords=[];courseStart('+JSON.stringify(u.id)+');');
  assert.equal(run('S.courseSubject'),u.track);const phases=json('coursePhases(courseById('+JSON.stringify(u.id)+'))');assert.equal(run('ACTIVE_COURSE.session.queue.length'),phases.length);assert(run('ACTIVE_COURSE.session.queue.every(item=>courseById(item.unit).track===ACTIVE_COURSE.session.track)'));
@@ -56,6 +56,18 @@ for(const age of [3,4,5])for(const u of units){
   else if(u.type==='route'){
    if(phase==='learn'){for(let i=0;i<(u.initial?.length||0);i++)id('focusUndo');for(const d of route(json('courseRouteBoard(courseById('+JSON.stringify(u.id)+'))')))attr('focus-dir',d);id('focusCodeRun');drain();id('focusCodeNext');}
    else{attr('course-answer',run('coursePrediction(courseById('+JSON.stringify(u.id)+')).target'));id('courseActivityNext');}
+  }else if(['syllable','pairs','dots','loop','clock','espell','rhyme','teen','bond'].includes(u.type)){
+   const U='courseById('+JSON.stringify(u.id)+')',drag=()=>{const q=json('courseDragQuestion('+U+','+JSON.stringify(phase)+')'),used=[];assert.equal(q.slots.every(s=>q.tiles.includes(s)),true,'no tile '+u.id);for(const s of q.slots){const k=q.tiles.findIndex((x,i)=>x===s&&!used.includes(i));used.push(k);attr('drag-tile',k);}id('courseActivityNext');};
+   if(phase==='check'){
+    // One right answer among different choices, whatever the kind.
+    const target={syllable:()=>u.letter,pairs:()=>u.numbers?u.target:u.word,dots:()=>json('courseDotsQuestion('+U+')').answer,loop:()=>run('coursePrediction('+U+').target'),clock:()=>u.hour,espell:()=>u.word,rhyme:()=>json('courseRhymeQuestion('+U+')').same,teen:()=>u.answer,bond:()=>u.answer}[u.type]();
+    const shown=root.querySelectorAll('[data-course-answer]').map(b=>b.dataset.courseAnswer);assert(shown.length>=3&&new Set(shown).size===shown.length,'repeated choices '+u.id);attr('course-answer',target);id('courseActivityNext');
+   }else if(u.type==='syllable'&&phase==='learn'){json('coursePopQuestion('+U+')').forEach((x,i)=>{if(x.text===u.letter)attr('pop-item',i);});id('courseActivityNext');}
+   else if(u.type==='pairs'){const cards=json('coursePairCards('+U+')');assert.equal(cards.length,6);for(const key of new Set(cards.map(c=>c.key)))cards.forEach((c,i)=>{if(c.key===key)attr('pair-card',i);});id('courseActivityNext');}
+   else if(u.type==='dots'){u.items.forEach((_,i)=>attr('dot-item',i));id('courseActivityNext');}
+   else if(u.type==='clock'){attr('course-answer',u.hour);id('courseActivityNext');}
+   else if(u.type==='loop'){u.loops.forEach(([,t],i)=>{for(let k=1;k<t;k++)attr('loop-more',i);});id('loopRun');drain();id('courseActivityNext');}
+   else drag();
   }else throw Error('unsolved '+u.type+' '+phase);
   steps++;
   if(phase!==phases.at(-1))assert.equal(run('ACTIVE_COURSE.session.position'),before+1,'phase did not advance '+u.id+' '+phase);
@@ -73,4 +85,4 @@ run('courseStart("num-count-2");const cs=ACTIVE_COURSE.session;cs.position=cs.qu
 // No English/Korean story mission is inserted into a language lesson.
 for(const u of units.filter(u=>['ko','en'].includes(u.track)))assert(!json('coursePhases(courseById('+JSON.stringify(u.id)+'))').includes('mission'));
 assert(units.filter(u=>u.track==='ko'&&u.type==='join').every(u=>json('courseUnits("ko")').findIndex(x=>x.id===u.id)<json('courseUnits("ko")').findIndex(x=>x.type==='word')));
-console.log(JSON.stringify({subjects:4,units:229,ageRuns:completed,phaseInputs:steps,actualWriting:written,subjectScopedReviews:true,sameSubjectNext:true,independentTrackDrafts:true,retryEvidencePreserved:true}));
+console.log(JSON.stringify({subjects:4,units:383,ageRuns:completed,phaseInputs:steps,actualWriting:written,subjectScopedReviews:true,sameSubjectNext:true,independentTrackDrafts:true,retryEvidencePreserved:true}));

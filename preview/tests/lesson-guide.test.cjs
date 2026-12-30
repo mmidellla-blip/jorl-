@@ -23,11 +23,11 @@ for(const u of units){
   assert(root.innerHTML.includes(line),'spoken line is not shown: '+u.id+' '+phase);
   for(const t of last)assert(run('audioParts([['+JSON.stringify(t)+','+JSON.stringify(/[가-힣]/.test(t)?K:'en-US')+']]).every(([t,l])=>!!(characterAudio(t,l)||audioFile(t,l)))'),'device voice needed: '+t);
   if(phase==='check'){assert(/Help$/.test(run('courseNudgeTarget(courseById('+JSON.stringify(u.id)+'),"check")')),'check hand gives the answer: '+u.id);
-   if(['word','vocab','spell','ksentence'].includes(u.type))assert(!last.slice(1).length,'check reads the answer aloud: '+u.id);}
+   if(['word','vocab','spell','ksentence','pairs','espell'].includes(u.type))assert(!last.slice(1).length,'check reads the answer aloud: '+u.id);}
   opened++;
  });
 }
-assert.equal(opened,573);
+assert.equal(opened,922);
 // "위으로", "선를" and similar particle slips.
 for(const u of units)assert(!/위으로|아래으로|[선]를|n[를와]/.test(u.title+u.goal),u.title+' '+u.goal);
 
@@ -52,6 +52,8 @@ const next={};for(const u of units)for(const [i,phase] of json('coursePhases(cou
  if(phase==='write'||phase==='check')continue;
  for(const age of [3,4,5]){run('S.age='+age);open(u.id,i);let n=0;
   while(!run('courseGuideFinished(ACTIVE_COURSE)||!!ACTIVE_COURSE.walking')){assert(n++<24,'hand never finishes '+u.id+' '+phase);const sel=run('courseNudgeTarget(ACTIVE_COURSE.unit,"'+phase+'")'),m=sel.match(/^\[data-([\w-]+)="(.*)"\]$/);if(m)attr(m[1],m[2]);else id(sel.slice(1));
+   // Repeat blocks: the friend walks on timers before the answer is judged.
+   if(sel==='#loopRun')for(let k=0;k<40&&!run('courseGuideFinished(ACTIVE_COURSE)');k++)[...tasks].filter(([,t])=>t.ms===300||t.ms===360).forEach(([key,t])=>{tasks.delete(key);t.f();});
    if(['learning-choice'].includes(m?.[1]))break;if(/learningCheck/.test(sel))break;if(/focusCheck/.test(sel))break;}
  }next[u.type+':'+phase]=1;}
 console.log(JSON.stringify({activitiesOpenedWithSpeech:opened,recordedLines:Object.keys(guide.files).length,handPathsComplete:Object.keys(next).length}));

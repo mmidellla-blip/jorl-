@@ -60,7 +60,15 @@ class ASR:
         self.proc = WhisperProcessor.from_pretrained(str(local))
         self.model = WhisperForConditionalGeneration.from_pretrained(str(local), torch_dtype=torch.float32).to(self.dev).eval()
 
-    def __call__(self, path, lang: str) -> str:
+    def digits(self):
+        """숫자가 든 토큰을 막으면 '12' 대신 소리대로(열둘/십이) 적으므로, 어떻게 읽었는지 가릴 수 있다."""
+        if not hasattr(self, "_digits"):
+            tok = self.proc.tokenizer
+            self._digits = sorted({i for i in range(tok.vocab_size) if re.search(r"[0-9]", tok.decode([i]))}
+                                  | set(self.model.generation_config.suppress_tokens or []))
+        return self._digits
+
+    def __call__(self, path, lang: str, spelled: bool = False) -> str:
         import torchaudio
         w, sr = sf.read(str(path), dtype="float32")
         if w.ndim > 1:
@@ -72,7 +80,8 @@ class ASR:
         feats = self.proc(t.numpy(), sampling_rate=16000, return_tensors="pt").input_features.to(self.dev)
         with self.torch.no_grad():
             ids = self.model.generate(feats, language="ko" if lang.startswith("ko") else "en", task="transcribe",
-                                      max_new_tokens=120, num_beams=1, do_sample=False)
+                                      max_new_tokens=120, num_beams=1, do_sample=False,
+                                      **({"suppress_tokens": self.digits()} if spelled else {}))
         return self.proc.batch_decode(ids, skip_special_tokens=True)[0].strip()
 
 
