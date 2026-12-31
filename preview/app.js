@@ -130,6 +130,7 @@ function audioParts(parts,forceRecorded=false){
  });
 }
 function say(parts,options={}){
+ if(typeof coursePraise==='function')parts=coursePraise(parts);
  stopSpeech(); soundStatus();const retryButton=document.querySelector("#app #hear");if(retryButton?.removeAttribute)retryButton.removeAttribute("data-audio-unavailable");lastSpeech=parts.slice();lastOptions=options;
  const queue=audioParts(parts,options.forceRecorded), tok=sayTok;let i=0, failed=false;
  const next=()=>{if(tok!==sayTok)return;if(i>=queue.length){if(failed){if(options.test)soundStatus("음성 테스트 중 일부 재생에 실패했어요.",true);else {const b=document.querySelector("#app #hear");if(b){b.setAttribute("data-audio-unavailable","true");b.setAttribute("title","다시 듣기 버튼으로 음성을 재시도할 수 있어요.");}}}else if(options.test)soundStatus("재생이 완료됐어요. 소리가 안 들렸다면 음량과 무음 모드를 확인해 주세요.",true);return;}

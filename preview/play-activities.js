@@ -25,6 +25,7 @@ function courseSumPicture(unit){return unit.minus?'<div class="course-objects su
 function courseDragNext(q,placed){const slot=q.slots.findIndex((_,i)=>placed[i]==null);return q.tiles.findIndex((t,i)=>t===q.slots[slot]&&!placed.includes(i));}
 let courseDropped=0;
 function courseDrag(unit,phase,done,back,draft={},persist=()=>{}){
+ const skin=typeof pathSkin==='function'?pathSkin(unit,phase):'',born=Date.now();
  const q=courseDragQuestion(unit,phase),empty=()=>q.slots.map(()=>null),state={tries:0,finished:false,...draft};
  if(!Array.isArray(state.placed)||state.placed.length!==q.slots.length)state.placed=empty();
  if(state.finished)state.placed=q.slots.reduce((p,s)=>[...p,q.tiles.findIndex((t,i)=>t===s&&!p.includes(i))],[]);
@@ -43,7 +44,7 @@ function courseDrag(unit,phase,done,back,draft={},persist=()=>{}){
   const cells=q.faces?q.slots.map((_,i)=>'<div class="drag-cell">'+q.faces[i]+slot(i)+'</div>').join(''):q.groups?q.groups.map((g,k)=>'<div class="drag-basket"><strong>'+g.toUpperCase()+' '+g+'</strong><div>'+slot(k*2)+slot(k*2+1)+'</div></div>').join(''):q.slots.map((_,i)=>slot(i)).join(''),wide=['words','match','sort'].includes(q.layout);
   const board=state.finished&&q.made?'<div class="drag-whole">'+q.whole+'</div>':'<div class="drag-board drag-'+q.layout+'">'+(q.base?'<span class="drag-base">'+q.base+'</span>':'')+(q.equation?q.equation+'<b class="sum-sign">'+(['number-bond','number-phrase'].includes(q.type)?'→':'=')+'</b>':'')+cells+'</div>';
   const scene=(q.pair?coursePictures(q.pair):q.picture?'<div class="learning-object">'+pic(q.picture)+'</div>':'')+'<h2>'+esc(q.title)+'</h2>'+(q.layout==='words'?'':board);
-  const controls=(q.layout==='words'?board:'')+(state.finished?courseCheer(unit.track):'<div class="drag-tray">'+q.tiles.map((t,i)=>'<button data-drag-tile="'+i+'" class="drag-tile'+(q.pictures?' picture':['words','match'].includes(q.layout)?' long':'')+'" '+(state.placed.includes(i)?'disabled':'')+' aria-label="'+esc(tileName(i))+'">'+face(i)+'</button>').join('')+'</div>')+'<div class="course-task-actions">'+(state.finished?'<button id="courseActivityNext" class="focus-main">다음으로 '+ic(I.next)+'</button>':'')+'<button id="courseActivityHear" class="focus-small">'+ic(I.spk)+' 다시 듣기</button></div>';
+  const controls=(q.layout==='words'?board:'')+(state.finished?courseCheer(unit.track):'<div class="drag-tray'+(skin?' skin-tray skin-'+skin:'')+'">'+q.tiles.map((t,i)=>'<button data-drag-tile="'+i+'"'+(skin?' style="--of:'+q.tiles.length+';animation-delay:-'+((Date.now()-born)/1000+i*2.3).toFixed(2)+'s"':'')+' class="drag-tile'+(q.pictures?' picture':['words','match'].includes(q.layout)?' long':'')+'" '+(state.placed.includes(i)?'disabled':'')+' aria-label="'+esc(tileName(i))+'">'+face(i)+'</button>').join('')+'</div>')+'<div class="course-task-actions">'+(state.finished?'<button id="courseActivityNext" class="focus-main">다음으로 '+ic(I.next)+'</button>':'')+'<button id="courseActivityHear" class="focus-small">'+ic(I.spk)+' 다시 듣기</button></div>';
   courseTaskShell(unit,scene,controls,msg||(state.finished?'':q.hint),back);
   $('#courseActivityHear').onclick=hear;
   app.querySelectorAll('[data-drag-slot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dragSlot;if(state.finished||state.placed[i]==null||Date.now()-courseDropped<300)return;state.placed[i]=null;render();});

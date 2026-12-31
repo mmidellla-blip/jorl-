@@ -4,7 +4,7 @@ function courseObjects(n,word='apple',labels=false){return '<div class="course-o
 function courseSymbolArt(unit,value){return unit.group==='warmup'?'<svg class="course-symbol-line" viewBox="0 0 100 100" aria-hidden="true"><path d="'+writingPath(WRITING_WARMUP[value][0])+'" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>':'<strong class="course-symbol-text">'+esc(value)+'</strong>';}
 const COURSE_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>';
 /* A pre-reader cannot read praise: the lesson's friend hops and stars pop instead. */
-function courseCheer(track){return '<div class="course-cheer" aria-hidden="true">'+worldSprite(courseTrack(track).host)+'<span>'+COURSE_STAR.repeat(3)+'</span></div>';}
+function courseCheer(track){return '<div class="course-cheer" aria-hidden="true">'+worldSprite(courseTrack(track).host)+'<span>'+COURSE_STAR.repeat(3)+'</span>'+playMoving(ACTIVE_COURSE?.unit)+'</div>';}
 function courseChoiceTask(unit,check,question,done,back,draft={},persist=()=>{}){
  const state={tries:0,hints:0,finished:false,firstResponseCorrect:null,...draft,missed:[...(draft.missed||[])]};
  function render(msg=''){

@@ -33,6 +33,10 @@ const COURSE_GUIDE={
  'clock:check':'잘 듣고, 짧은바늘을 돌려요.',
  'loop:learn':'몇 번 반복할지 골라 별까지 가요.',
  'loop:check':'화살표를 따라 한 칸씩 눌러요.',
+ 'sky:word':'풍선을 톡톡 눌러 글자를 맞춰요.',
+ 'sky:num':'답이 적힌 풍선을 톡 눌러요.',
+ 'sea:word':'물고기를 톡톡 눌러 글자를 맞춰요.',
+ 'sea:num':'답을 가진 물고기를 톡 눌러요.',
  garden:'스티커를 눌러 정원을 꾸며요.',
  'case:find':'작은 글자 짝을 모두 찾아 눌러요.',
  'vocab:learn':'이름을 끌어다 맞는 그림에 놓아요.',
@@ -134,6 +138,7 @@ let courseIdleTimer=0,courseIdleCount=0;
 
 function courseGuideLine(unit,phase){
  if(phase==='write')return COURSE_GUIDE.write;
+ const skinned=typeof pathSkinLine==='function'&&pathSkinLine(unit,phase);if(skinned)return skinned;
  const base=unit.type+':'+phase;
  if(unit.play==='find'&&phase==='learn'||unit.type==='batchim'&&phase==='practice')return COURSE_GUIDE[unit.type==='case'?'case:find':'symbol:find'];
  if(unit.type==='amount'&&phase==='check')return COURSE_GUIDE['amount:'+unit.rel];
@@ -146,7 +151,7 @@ function courseGuideLine(unit,phase){
 /* All [host, text] pairs to record: also the input of tools/voice-lab/lab/lesson_guide.py. */
 function courseGuideScript(){
  const seen=new Map(),add=(track,text)=>seen.set(track.host+'|'+text,{host:track.host,text});
- for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish','placement:done'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);add(track,COURSE_GUIDE.garden);}
+ for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish','placement:done'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);add(track,COURSE_GUIDE.garden);if(typeof playScript==='function')for(const text of playScript())add(track,text);}
  for(const unit of COURSE_UNITS){const track=COURSE_TRACKS[unit.track];for(const phase of coursePhases(unit))add(track,courseGuideLine(unit,phase));if(unit.track==='ko'&&unit.spoken&&!audioFile(unit.spoken,K))add(track,unit.spoken);for(const text of courseReadings(unit))add(track,text);}
  return [...seen.values()];
 }
