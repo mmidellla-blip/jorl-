@@ -1,5 +1,5 @@
 /* Real Chrome check of every lesson activity: layout problems, script errors, spoken-guide hand and offline reopening.
-   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play|drag|skill|make] [--shots=dir]
+   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play|drag|skill|make|touch] [--shots=dir]
    Parts are independent, so they can run at the same time. */
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{spawn}=require('child_process');
 const root=path.resolve(__dirname,'../..'),chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -125,6 +125,43 @@ server.listen(0,'127.0.0.1',async()=>{
    for(const mood of ['happy','puzzled','wave']){await run('courseBuddy("'+mood+'")');if(!await run('getComputedStyle($("#courseBuddy")).animationName.startsWith("buddy")'))problems.push('friend does not react: '+mood);}
   }
   // Second visit with the network gone.
+  // Real finger touches, a little clumsy: written strokes that stop short, pieces dragged by hand, the page not scrolling away.
+  if(only==='touch'){
+   const [part,parts]=(process.argv.find(a=>a.startsWith('--part='))||'--part=1/1').slice(7).split('/').map(Number),mine=(_,i)=>i%parts===part-1;await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+   const finger=async pts=>{const at=([x,y])=>[{x,y,id:1,radiusX:12,radiusY:12}];await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:at(pts[0])});for(const q of pts.slice(1))await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:at(q)});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});};
+   const board='(()=>{const b=$("#writingBoard");b.scrollIntoView({block:"nearest"});const r=b.getBoundingClientRect(),s=Math.min(r.width,r.height);return JSON.stringify({x:r.left+(r.width-s)/2,y:r.top+(r.height-s)/2,s})})()';
+   const letters=JSON.parse(await run('JSON.stringify(COURSE_UNITS.filter(u=>coursePhases(u).includes("write")).map(u=>u.id))')).filter(mine);let written=0,dragged=0;
+   for(const unit of letters){
+    await run('S.courseSessions={};S.courseSkills={};courseStart("'+unit+'");ACTIVE_COURSE.session.position=coursePhases(ACTIVE_COURSE.unit).indexOf("write");courseRun(ACTIVE_COURSE.session)');await pause(60);
+    const strokes=JSON.parse(await run('(()=>{const u=ACTIVE_COURSE.unit,c=u.chapter!=null?LEARNING_CHAPTERS[u.chapter].trace:[];return JSON.stringify(writingGuide(u.group||c[0],u.letter||c[1]).map(writingSamples))})()')),state=()=>run('$("#writingProgress").textContent.split(" · ")[0]');
+    for(const [k,line] of strokes.entries()){
+     const b=JSON.parse(await run(board)),to=(l,off=0)=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y],i)=>[b.x+(x+(i%2?off:-off))*b.s/100,b.y+(y+off/2)*b.s/100]),end=line.at(-1),cut=line.findIndex((p,i)=>line.slice(i).every(q=>Math.hypot(q[0]-end[0],q[1]-end[1])<9));
+     if(line.length>14&&cut>6){const before=await state();await finger(to(line.slice(0,cut),1.2));if(await state()!==before)problems.push(unit+' · stroke '+(k+1)+' finished although it stopped short');if(k===0&&written<3)await shoot('touch-short-'+unit);await finger(to(line.slice(Math.max(0,cut-2)),1.2));}
+     else await finger(to(line));
+    }
+    if(await run('$("#writingDone").disabled'))problems.push(unit+' · cannot be written by finger');if(written<3)await shoot('touch-written-'+unit);
+    await run('$("#writingDone").click()');written++;
+   }
+   // One lesson of every kind: the pieces are dragged into place by finger.
+   const kinds=JSON.parse(await run('(()=>{const seen={};for(const u of COURSE_UNITS)for(const p of coursePhases(u)){const q=makeQuestion(u,p);if(q&&q.kind==="slots"&&!seen[q.type])seen[q.type]=[u.id,p];}return JSON.stringify(Object.entries(seen))})()')).filter(mine);
+   for(const [type,[unit,phase]] of kinds){
+    const order=JSON.parse(await run('S.courseSessions={};S.courseSkills={};courseStart("'+unit+'");ACTIVE_COURSE.session.position=coursePhases(ACTIVE_COURSE.unit).indexOf("'+phase+'");courseRun(ACTIVE_COURSE.session);JSON.stringify(MAKE_SOLVED.slots(makeQuestion(ACTIVE_COURSE.unit,"'+phase+'")))'));await pause(120);
+    for(const [slot,tile] of order.entries()){
+     const [a,z]=JSON.parse(await run('(()=>{const t=app.querySelector(`[data-drag-tile="'+tile+'"]`),s=app.querySelector(`[data-drag-slot="'+slot+'"]`);t.scrollIntoView({block:"nearest"});const c=e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};return JSON.stringify([c(t),c(s)])})()'));
+     if(z[1]<0||z[1]>H){problems.push(type+' '+unit+' · piece and place are not on the screen together');await run('app.querySelector(`[data-drag-tile="'+tile+'"]`).click()');continue;}
+     await finger([a,...[1,2,3,4,5,6].map(i=>[a[0]+(z[0]-a[0])*i/6+(i<6?4:0),a[1]+(z[1]-a[1])*i/6])]);await pause(30);dragged++;
+     if(!await run('!!app.querySelector("#courseActivityNext")||!!app.querySelector(`[data-drag-slot="'+slot+'"].filled`)'))problems.push(type+' '+unit+' · piece '+tile+' did not stay in place '+slot);
+     await pause(310);
+    }
+    if(!await run('!!app.querySelector("#courseActivityNext")')){problems.push(type+' '+unit+' · did not finish by dragging');await shoot('touch-fail-'+unit);}
+   }
+   // Colouring: a dot is not a finished letter.
+   await run('trace({sub:"ko",done(){window.__traceDone=1}},[{text:"가",say:[["가",K]]}])');await pause(700);
+   const sq=JSON.parse(await run('(()=>{const r=$("#ink").getBoundingClientRect();return JSON.stringify([r.left,r.top,r.width,r.height])})()')),dot=(x,y)=>[sq[0]+x*sq[2],sq[1]+y*sq[3]];
+   await finger([dot(.3,.4),dot(.31,.4)]);await run('$("#done").click()');if(await run('!!app.querySelector(".over")'))problems.push('colouring · one dot counts as finished');await shoot('touch-colour');
+   for(let y=.08;y<.95;y+=.06)await finger([dot(.05,y),dot(.5,y),dot(.95,y)]);await run('$("#done").click()');if(!await run('!!app.querySelector(".over")'))problems.push('colouring · a coloured letter cannot be finished');
+   console.log(JSON.stringify({written,dragged,kinds:kinds.length}));
+  }
   if(!only||only==='offline'){
   for(let i=0;i<150;i++){if(await run('caches.keys().then(async k=>k.length?(await (await caches.open(k[0])).keys()).length:0)')>150&&await run('!!navigator.serviceWorker.controller'))break;await pause(200);}
   server.closeAllConnections();await new Promise(r=>server.close(r));await load();

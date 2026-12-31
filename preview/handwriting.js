@@ -86,9 +86,15 @@ function writingGuide(group,letter){const guides=group==='warmup'?WRITING_WARMUP
 function writingSamples(points){
  const out=[points[0]];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let j=1;j<=n;j++)out.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);}return out;
 }
-function writingAdvance(samples,index,from,to,radius){
+/* On the way a finger may stray by `radius`. The end is stricter: the line has to arrive there or go past it,
+   otherwise a line that stops short would count as finished. */
+function writingArrived(samples,p,radius,near){
+ const end=samples[samples.length-1],d=Math.hypot(end[0]-p[0],end[1]-p[1]);if(d<=near)return true;if(d>radius||samples.length<2)return false;
+ const before=samples[samples.length-2];return (p[0]-end[0])*(end[0]-before[0])+(p[1]-end[1])*(end[1]-before[1])>=0;
+}
+function writingAdvance(samples,index,from,to,radius,near=4){
  const n=Math.max(1,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/2));
- for(let j=0;j<=n;j++){const p=[from[0]+(to[0]-from[0])*j/n,from[1]+(to[1]-from[1])*j/n];while(index<samples.length&&Math.hypot(samples[index][0]-p[0],samples[index][1]-p[1])<=radius)index++;}return index;
+ for(let j=0;j<=n;j++){const p=[from[0]+(to[0]-from[0])*j/n,from[1]+(to[1]-from[1])*j/n];while(index<samples.length&&(index===samples.length-1?writingArrived(samples,p,radius,near):Math.hypot(samples[index][0]-p[0],samples[index][1]-p[1])<=radius))index++;}return index;
 }
 function writingPath(points){return points.map((p,i)=>(i?'L':'M')+p.map(n=>Number(n.toFixed(2))).join(' ')).join(' ');}
 function writingRecords(){return Array.isArray(S.writingRecords)?S.writingRecords:[];}
@@ -107,12 +113,12 @@ function writingRecordView(record,back){show('<main class="page writing-library"
 function writingLesson(groupId,letter,back=()=>writingHome(),onDone){
  if(S.strict&&overTime()){bye();return;}
  const group=WRITING_GROUPS.find(g=>g.id===groupId),guide=group&&writingGuide(groupId,letter);if(!guide)return;
- const label=group.labels?.[group.letters.indexOf(letter)]||letter,t={...focusById(groupId.startsWith('en')?'en':'ko'),name:groupId.startsWith('en')?'반디와 ABC 쓰기':groupId==='warmup'?'푸루와 선 그리기':'푸루와 한글 쓰기'},samples=guide.map(writingSamples),radius=S.age<=3?9:7;
- let current=0,index=0,active=null,ink=[],trail=[],finished=false,saved=false,closed=false,demo=false,demonstrations=0,started=Date.now(),timers=[],unassisted=false,guidesVisible=true,freeWithoutGuide=false;
+ const label=group.labels?.[group.letters.indexOf(letter)]||letter,t={...focusById(groupId.startsWith('en')?'en':'ko'),name:groupId.startsWith('en')?'반디와 ABC 쓰기':groupId==='warmup'?'푸루와 선 그리기':'푸루와 한글 쓰기'},samples=guide.map(writingSamples),radius=S.age<=3?9:7,near=S.age<=3?5:4;
+ let current=0,index=0,active=null,ink=[],trail=[],finished=false,saved=false,closed=false,demo=false,demonstrations=0,started=Date.now(),timers=[],unassisted=false,guidesVisible=true,freeWithoutGuide=false,short=false;
  focusShell(t,2,'<div class="writing-lesson-head"><div><small>'+esc(group.name)+'</small><h1>'+esc(label)+'</h1></div><p id="writingInstruction" role="status">초록 점에서 시작해 화살표 쪽으로 따라 써요.</p></div><div class="writing-workspace"><section class="writing-paper"><svg id="writingBoard" viewBox="0 0 100 100" aria-label="'+esc(label)+' 따라 쓰기 판" role="img"><path class="writing-grid" d="M0 50H100 M50 0V100 M0 20H100 M0 80H100"/><g id="writingGuides">'+guide.map((points,i)=>'<path data-writing-stroke="'+i+'" d="'+writingPath(points)+'"/>').join('')+'</g><g id="writingInk"></g><g id="writingMarker"></g><g id="writingDemo"></g></svg></section><aside class="writing-tools"><div class="writing-stroke-progress" id="writingProgress" aria-live="polite"></div><button id="writingWatch" class="focus-small">'+ic(I.play)+' 쓰는 모습 보기</button><button id="writingClear" class="focus-small">지우고 다시 쓰기</button><button id="writingGuideToggle" class="focus-small" disabled>혼자 써보기</button><p>손가락이나 펜으로 써요.<br>손을 떼었다가 이어 써도 좋아요.</p><button id="writingDone" class="focus-main" disabled>내 글자 완성 '+ic(I.check)+'</button></aside></div>',back,'writing-page');
  const board=$('#writingBoard'),marker=$('#writingMarker'),instruction=$('#writingInstruction');
  function update(){
-  $('#writingProgress').textContent=finished?'모든 획을 따라 썼어요!':(current+1)+'번째 획 / '+guide.length+'획';
+  $('#writingProgress').textContent=finished?'모든 획을 따라 썼어요!':(current+1)+'번째 획 / '+guide.length+'획'+(short?' · 조금 더 이어 그려요':'');
   const p=finished?null:samples[current][Math.min(index,samples[current].length-1)],q=p?samples[current][Math.min(index+6,samples[current].length-1)]:null;
   const length=p?Math.hypot(q[0]-p[0],q[1]-p[1])||1:1,dx=p?(q[0]-p[0])/length:0,dy=p?(q[1]-p[1])/length:0;
   marker.innerHTML=p&&!unassisted?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#247b59"/><text x="'+p[0]+'" y="'+(p[1]+1.5)+'" text-anchor="middle" fill="white" font-size="4">'+(current+1)+'</text><path d="M'+p.join(' ')+'L'+q.join(' ')+'" stroke="#174b37" stroke-width="1.4"/><polygon points="'+q.join(',')+' '+[q[0]-dx*3-dy*2,q[1]-dy*3+dx*2].join(',')+' '+[q[0]-dx*3+dy*2,q[1]-dy*3-dx*2].join(',')+'" fill="#174b37"/>':'';
@@ -123,25 +129,40 @@ function writingLesson(groupId,letter,back=()=>writingHome(),onDone){
  function clearDemo(){timers.forEach(clearTimeout);timers=[];demo=false;$('#writingDemo').innerHTML='';}
  function point(e){const r=board.getBoundingClientRect(),scale=Math.min(r.width,r.height),ox=r.left+(r.width-scale)/2,oy=r.top+(r.height-scale)/2;return [Math.max(0,Math.min(100,(e.clientX-ox)/scale*100)),Math.max(0,Math.min(100,(e.clientY-oy)/scale*100))];}
  function release(){const id=active;active=null;if(id!==null){try{board.releasePointerCapture(id);}catch(e){}}if(trail.length>1)ink.push(trail);trail=[];}
- function reset(){clearDemo();release();current=0;index=0;ink=[];trail=[];finished=false;saved=false;unassisted=false;guidesVisible=true;freeWithoutGuide=false;$('#writingGuideToggle').textContent='혼자 써보기';$('#writingGuides').style.opacity='1';paint();update();instruction.textContent='초록 점에서 다시 시작해 봐요.';}
+ /* The finger is up. An arrived stroke is joined to its end; a short one goes back to where the line really stops. */
+ function lift(){
+  const line=samples[current],last=trail[trail.length-1];
+  if(unassisted||finished||!last){release();return;}
+  if(index>=line.length){
+   short=false;
+   const end=line[line.length-1];if(Math.hypot(last[0]-end[0],last[1]-end[1])<=radius)trail.push(end);release();current++;index=0;
+   if(current===guide.length){finished=true;instruction.textContent='내 손으로 '+label+' 완성! 다시 써볼 수도 있어요.';if(typeof courseBuddy==='function')courseBuddy('happy');$('#writingDone').scrollIntoView?.({block:'nearest',behavior:'smooth'});say([['우와, 정말 잘했어!',K]],{forceRecorded:true});}else instruction.textContent='좋아요! 다음 초록 점에서 '+(current+1)+'번째 획을 써요.';
+   return;
+  }
+  let best=Math.min(index,line.length-1),far=Infinity;for(let i=best;i>=Math.max(0,index-Math.ceil(radius));i--){const d=Math.hypot(line[i][0]-last[0],line[i][1]-last[1]);if(d<far){far=d;best=i;}}
+  index=best;short=true;release();instruction.textContent='아직 남았어요. 초록 점부터 끝까지 이어 그려요.';
+  if(typeof ACTIVE_COURSE!=='undefined'&&ACTIVE_COURSE&&typeof courseGuideSay==='function')timers.push(setTimeout(()=>{if(!closed&&active===null&&!finished)courseGuideSay(COURSE_GUIDE.write);},1500));
+ }
+ function reset(){clearDemo();release();short=false;current=0;index=0;ink=[];trail=[];finished=false;saved=false;unassisted=false;guidesVisible=true;freeWithoutGuide=false;$('#writingGuideToggle').textContent='혼자 써보기';$('#writingGuides').style.opacity='1';paint();update();instruction.textContent='초록 점에서 다시 시작해 봐요.';}
  board.addEventListener('pointerdown',e=>{
   if(closed||demo||active!==null||e.isPrimary===false)return;e.preventDefault();const p=point(e);
-  if(ink.length>=40){instruction.textContent='지우고 다시 쓰거나, 내 글자를 완성해요.';return;}
+  if(ink.length>=(unassisted?40:150)){instruction.textContent='지우고 다시 쓰거나, 내 글자를 완성해요.';return;}
   if(finished&&!unassisted)return;
   if(!unassisted){const target=samples[current][Math.min(index,samples[current].length-1)];if(Math.hypot(p[0]-target[0],p[1]-target[1])>radius+2){instruction.textContent='초록 점에 손가락을 놓고 출발해 봐요.';return;}}
-  active=e.pointerId;try{board.setPointerCapture(active);}catch(e){}trail=[p];if(!unassisted)index=writingAdvance(samples[current],index,p,p,radius);paint();
+  active=e.pointerId;try{board.setPointerCapture(active);}catch(e){}timers.forEach(clearTimeout);timers=[];trail=unassisted?[p]:[samples[current][Math.min(index,samples[current].length-1)],p];if(!unassisted)index=writingAdvance(samples[current],index,p,p,radius,near);paint();
  });
  board.addEventListener('pointermove',e=>{
   if(closed||e.pointerId!==active||demo)return;e.preventDefault();const p=point(e),last=trail[trail.length-1];
-  if(trail.length>=1200)return;
-  trail.push(p);if(unassisted&&!guidesVisible)freeWithoutGuide=true;if(!unassisted)index=writingAdvance(samples[current],index,last,p,radius);paint();
-  if(!unassisted&&index>=samples[current].length){release();current++;index=0;if(current===guide.length){finished=true;instruction.textContent='내 손으로 '+label+' 완성! 다시 써볼 수도 있어요.';if(typeof courseBuddy==='function')courseBuddy('happy');say([['우와, 정말 잘했어!',K]],{forceRecorded:true});}else instruction.textContent='좋아요! 다음 초록 점에서 '+(current+1)+'번째 획을 써요.';}
+  if(trail.length>=1200){ink.push(trail);trail=[last];}
+  trail.push(p);if(unassisted&&!guidesVisible)freeWithoutGuide=true;
+  if(!unassisted){const line=samples[current],end=line[line.length-1];index=writingAdvance(line,index,last,p,radius,near);if(index>=line.length&&Math.hypot(p[0]-end[0],p[1]-end[1])>radius+3){trail.pop();lift();}}
+  paint();
   update();
  });
- for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,e=>{if(e.pointerId===active){release();paint();update();}});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,e=>{if(e.pointerId===active){lift();paint();update();}});
  $('#writingClear').onclick=reset;
  $('#writingWatch').onclick=()=>{
-  if(active!==null)release();clearDemo();demo=true;demonstrations++;instruction.textContent='움직이는 점을 보고, 같은 방향으로 써봐요.';
+  if(active!==null)lift();clearDemo();demo=true;demonstrations++;instruction.textContent='움직이는 점을 보고, 같은 방향으로 써봐요.';
   let stroke=0,step=0;const tick=()=>{if(closed||!demo)return;const points=samples[stroke],p=points[step];$('#writingDemo').innerHTML='<path d="'+writingPath(points.slice(0,step+1))+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="3"/>';step+=2;if(step>=points.length){step=0;stroke++;}if(stroke<samples.length)timers.push(setTimeout(tick,step===0?450:38));else timers.push(setTimeout(()=>{clearDemo();instruction.textContent=finished?'완성했어요! 혼자서도 써볼까요?':'이제 초록 점에서 직접 써봐요.';},550));};tick();
  };
  $('#writingGuideToggle').onclick=()=>{if(!finished)return;clearDemo();release();if(!unassisted){unassisted=true;ink=[];trail=[];paint();}guidesVisible=!guidesVisible;marker.innerHTML='';$('#writingGuides').style.opacity=guidesVisible?'1':'0';$('#writingGuideToggle').textContent=guidesVisible?'도움선 숨기기':'도움선 다시 보기';instruction.textContent=guidesVisible?'도움선을 보며 다시 써봐요.':'도움선 없이 써봐요. 모양이 달라도 괜찮아요.';};

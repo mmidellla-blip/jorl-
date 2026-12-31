@@ -417,9 +417,9 @@ function trace(ctx, items) {
     strokes(cv, c, {down: () => { n++;c.strokeStyle=INKS[chosenInk]; }, up: () => {
       if(!pts.length)return;
       const d = c.getImageData(0,0,1000,1000).data; let hit = 0; for (const p of pts) if (d[p] > 0) hit++;
-      const cover=$(".trace-cover i");if(cover)cover.style.width=Math.round(hit/pts.length*100)+"%";if(hit/pts.length>=.5&&!ready){ready=true;$("#done").classList.add("rec");}
+      const cover=$(".trace-cover i");if(cover)cover.style.width=Math.round(hit/pts.length*100)+"%";if(hit/pts.length>=.75&&!ready){ready=true;$("#done").classList.add("rec");}
     }});
-    $("#clearTrace").onclick=()=>{c.clearRect(0,0,1000,1000);n=0;ready=false;$(".trace-cover i").style.width="0%";$("#done").classList.remove("rec");};app.querySelectorAll("[data-ink]").forEach(b=>b.onclick=()=>{chosenInk=+b.dataset.ink;app.querySelectorAll("[data-ink]").forEach(x=>x.classList.toggle("on",x===b));});$("#hear").onclick=hear;leave(ctx); $("#done").onclick = () => { if (n) reveal(); else hear(); };
+    $("#clearTrace").onclick=()=>{c.clearRect(0,0,1000,1000);n=0;ready=false;$(".trace-cover i").style.width="0%";$("#done").classList.remove("rec");};app.querySelectorAll("[data-ink]").forEach(b=>b.onclick=()=>{chosenInk=+b.dataset.ink;app.querySelectorAll("[data-ink]").forEach(x=>x.classList.toggle("on",x===b));});$("#hear").onclick=hear;leave(ctx); $("#done").onclick = () => { if (n && (ready || !pts.length)) reveal(); else { $(".lesson-guide span").textContent = n ? "조금 더 색칠해 볼까요?" : "손가락으로 색칠해 봐요."; hear(); } };
     hear();
   };
   one();

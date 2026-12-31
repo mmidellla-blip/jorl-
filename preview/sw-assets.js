@@ -1,5 +1,5 @@
 self.__OFFLINE={
- "release": "9505b4f69be1",
+ "release": "5195339613ee",
  "shell": [
   "./",
   "assets/font/round-extra-bold.woff2",
@@ -9,7 +9,7 @@ self.__OFFLINE={
   "daily-learning.css?v=12.1",
   "tablet-focus.css?v=20261228-fit1",
   "discovery-play.css?v=20261228-fit1",
-  "handwriting.css?v=20261227-writing1",
+  "handwriting.css?v=20261231-touch1",
   "learning-path.css?v=20261228-fit1",
   "story-missions.css?v=20261228-fit1",
   "subject-curriculum.css?v=20261229-more4",
@@ -19,7 +19,7 @@ self.__OFFLINE={
   "skill-play.css?v=20261229-skill1",
   "make-checks.css?v=20261231-day1",
   "../voice/index.js?v=20261228-fit1",
-  "app.js?v=20261229-skill1",
+  "app.js?v=20261231-touch1",
   "story-art.js?v=3",
   "curriculum.js?v=13",
   "studio.js?v=13",
@@ -30,7 +30,7 @@ self.__OFFLINE={
   "assets/films-voiced/manifest.js?v=20261226-felt3d",
   "guided-play.js?v=20261229-stage1",
   "discovery-play.js?v=20261229-more4",
-  "handwriting.js?v=20261229-read1",
+  "handwriting.js?v=20261231-touch1",
   "learning-path.js?v=20261228-fit1",
   "story-missions.js?v=20261228-fit1",
   "story-literacy.js?v=20261229-more4",
