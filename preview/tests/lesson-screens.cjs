@@ -197,5 +197,7 @@ server.listen(0,'127.0.0.1',async()=>{
   console.log([...new Set(problems)].join('\n'));console.log((problems.length?'FAIL':'PASS')+': '+(only==='books'?bookViews+' book views':list.length+' activities')+' at '+W+'×'+H+(only==='offline'?', offline reopening':', hand guidance'));process.exitCode=problems.length?1:0;
  }catch(e){console.error('FAIL: '+e.message);process.exitCode=1;}finally{ws?.close();server.close();const gone=new Promise(r=>p.once('exit',r));p.kill();await gone;await pause(500);
   // Only the throwaway profile created above.
-  try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:300});}catch(e){console.log('Profile left at '+profile);}}
+  const cleanupTarget=path.resolve(profile),tempRoot=path.resolve(os.tmpdir());
+  if(path.dirname(cleanupTarget)!==tempRoot||!path.basename(cleanupTarget).startsWith('jorl-screens-'))throw Error('Refusing to remove an unexpected profile path');
+  try{fs.rmSync(cleanupTarget,{recursive:true,force:true,maxRetries:10,retryDelay:300});}catch(e){console.log('Profile left at '+cleanupTarget);}}
 });
