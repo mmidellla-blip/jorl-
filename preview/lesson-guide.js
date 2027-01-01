@@ -151,7 +151,7 @@ function courseGuideLine(unit,phase){
 /* All [host, text] pairs to record: also the input of tools/voice-lab/lab/lesson_guide.py. */
 function courseGuideScript(){
  const seen=new Map(),add=(track,text)=>seen.set(track.host+'|'+text,{host:track.host,text});
- for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish','placement:done'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);add(track,COURSE_GUIDE.garden);if(typeof playScript==='function')for(const text of playScript())add(track,text);}
+ for(const track of Object.values(COURSE_TRACKS)){for(const key of ['retry','help','next','finish','placement:done'])add(track,COURSE_GUIDE[key]);add(track,COURSE_GUIDE.home[track.id]);add(track,COURSE_GUIDE.garden);if(typeof playScript==='function')for(const text of [...playScript(),...shelfScript(track.id)])add(track,text);}
  for(const unit of COURSE_UNITS){const track=COURSE_TRACKS[unit.track];for(const phase of coursePhases(unit))add(track,courseGuideLine(unit,phase));if(unit.track==='ko'&&unit.spoken&&!audioFile(unit.spoken,K))add(track,unit.spoken);for(const text of courseReadings(unit))add(track,text);}
  return [...seen.values()];
 }

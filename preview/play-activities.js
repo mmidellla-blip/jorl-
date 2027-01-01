@@ -46,7 +46,7 @@ function courseDrag(unit,phase,done,back,draft={},persist=()=>{}){
   const scene=(q.pair?coursePictures(q.pair):q.picture?'<div class="learning-object">'+pic(q.picture)+'</div>':'')+'<h2>'+esc(q.title)+'</h2>'+(q.layout==='words'?'':board);
   const controls=(q.layout==='words'?board:'')+(state.finished?courseCheer(unit.track):'<div class="drag-tray'+(skin?' skin-tray skin-'+skin:'')+'">'+q.tiles.map((t,i)=>'<button data-drag-tile="'+i+'"'+(skin?' style="--of:'+q.tiles.length+';animation-delay:-'+((Date.now()-born)/1000+i*2.3).toFixed(2)+'s"':'')+' class="drag-tile'+(q.pictures?' picture':['words','match'].includes(q.layout)?' long':'')+'" '+(state.placed.includes(i)?'disabled':'')+' aria-label="'+esc(tileName(i))+'">'+face(i)+'</button>').join('')+'</div>')+'<div class="course-task-actions">'+(state.finished?'<button id="courseActivityNext" class="focus-main">다음으로 '+ic(I.next)+'</button>':'')+'<button id="courseActivityHear" class="focus-small">'+ic(I.spk)+' 다시 듣기</button></div>';
   courseTaskShell(unit,scene,controls,msg||(state.finished?'':q.hint),back);
-  $('#courseActivityHear').onclick=hear;
+  $('#courseActivityHear').onclick=hear;if(state.finished&&['spell','ksentence','espell','esentence'].includes(unit.type))echoAttach($('#courseActivityHear'));
   app.querySelectorAll('[data-drag-slot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dragSlot;if(state.finished||state.placed[i]==null||Date.now()-courseDropped<300)return;state.placed[i]=null;render();});
   app.querySelectorAll('[data-drag-tile]').forEach(b=>courseDragBind(b,slot=>place(+b.dataset.dragTile,slot),()=>state.placed.indexOf(null)));
   if(state.finished)$('#courseActivityNext').onclick=()=>done({type:q.type,made:q.whole},state.tries,{guided:true});
@@ -117,12 +117,12 @@ function courseStory(unit,done,back,draft={},persist=()=>{}){
  const last=unit.pages.length-1,state={page:Math.min(last,Math.max(0,draft.page||0))};
  function render(){
   persist({page:state.page});const [text,actors,mood]=unit.pages[state.page],hear=()=>say([[text,unit.track==='en'?E:K]],{forceRecorded:true});
-  courseWideShell(unit,'<div class="story-scene'+(mood?' story-'+mood:'')+'" style="background-image:url(assets/'+unit.stageArt+'.webp)">'+actors.map((w,i)=>'<button data-story-actor="'+i+'" class="'+(COURSE_SKY.includes(w)?'sky':'')+'" aria-label="'+esc(W(w).ko)+'"><img src="assets/story/'+w+'.webp" alt="" draggable="false"></button>').join('')+'<span class="story-page">'+(state.page+1)+' / '+(last+1)+'</span></div>'+courseReadText(text),state.page===last,hear,back,state.page?'<button id="courseStoryBack" class="focus-small">'+ic(I.back)+' 앞 쪽</button>':'');
+  courseWideShell(unit,'<div class="story-scene'+(mood?' story-'+mood:'')+'" style="background-image:url(assets/'+unit.stageArt+'.webp)">'+storyActors(actors)+'<span class="story-page">'+(state.page+1)+' / '+(last+1)+'</span></div>'+courseReadText(text),state.page===last,hear,back,state.page?'<button id="courseStoryBack" class="focus-small">'+ic(I.back)+' 앞 쪽</button>':'');
   if(state.page<last)$('.course-task-actions').insertAdjacentHTML('beforeend','<button id="courseStoryTurn" class="focus-main">다음 쪽 '+ic(I.next)+'</button>');
   const go=n=>{state.page=n;render();};
   if(state.page)$('#courseStoryBack').onclick=()=>go(state.page-1);
   if(state.page<last)$('#courseStoryTurn').onclick=()=>go(state.page+1);else $('#courseActivityNext').onclick=()=>done({type:'story-read',pages:last+1},1,{guided:true});
-  app.querySelectorAll('[data-story-actor]').forEach(b=>b.onclick=()=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop');});
+  storyActorsBind();echoAttach($('#courseActivityHear'));
   courseReadAlong(text);hear();
  }
  render();
