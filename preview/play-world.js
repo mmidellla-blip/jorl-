@@ -55,6 +55,7 @@ const playNote=(i,when=0)=>tone(PLAY_NOTES[i%6]*(i>5?2:1),.28,'triangle',.09,whe
 function playOpen(trackId,kind=playKind()){
  if(S.strict&&overTime()){courseHome(trackId);bye();return;}
  const track=courseTrack(trackId),k=PLAY_KINDS[kind],leave=()=>courseHome(track.id);ACTIVE_COURSE=null;S.courseSubject=track.id;
+ libraryRemember('toy:'+track.id+':'+kind,{kind:'toy',track:track.id,toy:kind});
  const start=()=>{
   show('<main class="page play-page toy-'+kind+'">'+focusHeader(k.name,0,leave,0)+'<div class="play-count" id="playCount" role="status"></div><div class="play-scene" id="playScene" style="background-image:url(assets/world/stage-'+k.stage+'.webp)"></div></main>');
   $('#focusBack').onclick=leave;

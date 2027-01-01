@@ -47,7 +47,7 @@ def cer(ref: str, hyp: str) -> float:
 
 
 class ASR:
-    def __init__(self):
+    def __init__(self, device=None):
         import torch
         from transformers import WhisperForConditionalGeneration, WhisperProcessor
         local = LAB / "models" / "whisper-large-v3-turbo"
@@ -56,7 +56,7 @@ class ASR:
             snapshot_download("openai/whisper-large-v3-turbo", local_dir=str(local),
                               allow_patterns=["*.json", "*.safetensors", "*.txt"])
         self.torch = torch
-        self.dev = "cuda" if torch.cuda.is_available() else "cpu"
+        self.dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.proc = WhisperProcessor.from_pretrained(str(local))
         self.model = WhisperForConditionalGeneration.from_pretrained(str(local), torch_dtype=torch.float32).to(self.dev).eval()
 

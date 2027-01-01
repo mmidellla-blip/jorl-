@@ -3,44 +3,72 @@
    Ten books are only here. In each one the child decides once, and the choice stays in the pictures.
    Reading aloud: the child's own voice is recorded, played straight back and then forgotten. Nothing is scored. */
 /* Pages: [text, pictures, light]. '*' is the picture chosen on the page that has `pick`. */
-const SHELF_BOOKS=[
- {id:'egg',title:'누구 알일까?',stage:'world/stage-meadow',pick:['lion','rabbit'],at:4,pages:[['풀밭에 알이 하나 있어요.',['egg']],['이 알은 누구 것일까요?',['ant','egg']],['소가 말해요. 내 알은 아니야.',['cow','egg']],['개구리가 말해요. 내 알도 아니야.',['frog','egg']],['누구한테 물어볼까요?',['egg']],['나도 모르겠어. 같이 기다리자.',['*','egg']],['톡톡, 알이 움직여요!',['egg','*']],['아기 오리가 나왔어요!',['duck','*']]]},
- {id:'wind',title:'바람이 가져간 모자',stage:'world/stage-autumn',pick:['bike','car'],at:3,pages:[['곰이 새 모자를 썼어요.',['bear','hat']],['휙, 바람이 불어요.',['cloud','hat']],['모자가 멀리 날아가요.',['hat']],['무엇을 타고 따라갈까요?',['bear']],['씽씽, 빨리 달려요.',['bear','*']],['모자가 나무에 걸렸어요.',['tree','hat']],['새가 모자를 내려 줘요.',['bird','hat']],['새야, 정말 고마워.',['bear','hat','bird']]]},
- {id:'robot',title:'심심한 로봇',stage:'stage-make',pick:['cat','dog'],at:3,pages:[['로봇이 혼자 앉아 있어요.',['robot','chair']],['아이, 심심해.',['robot']],['누가 문을 똑똑 두드려요.',['door']],['누가 왔을까요?',['door']],['안녕, 나랑 같이 놀자!',['*','robot']],['둘이 둥둥 북을 쳐요.',['robot','drum','*']],['빙글빙글 춤도 춰요.',['*','robot']],['로봇은 이제 심심하지 않아요.',['robot','star','*']]]},
- {id:'carrot',title:'커다란 당근',stage:'stage-num',pick:['pig','cow'],at:2,pages:[['토끼가 커다란 당근을 봤어요.',['rabbit','carrot']],['영차, 당근이 안 뽑혀요.',['carrot','rabbit']],['누구를 부를까요?',['rabbit']],['둘이 같이 당겨요. 영차!',['rabbit','carrot','*']],['그래도 안 뽑혀요.',['carrot']],['작은 개미도 도와줘요.',['ant','carrot','*']],['쑥! 당근이 뽑혔어요.',['carrot','star']],['모두 둘러앉아 나눠 먹어요.',['rabbit','*','ant']]]},
- {id:'moon',title:'달님, 안녕',stage:'world/stage-moon',pick:['balloon','kite'],at:4,pages:[['밤하늘에 달이 떴어요.',['moon','star'],'night'],['고양이가 달에게 인사해요.',['cat','moon'],'night'],['그런데 달이 안 보여요!',['cat','cloud'],'night'],['구름이 달을 가렸어요.',['cloud'],'night'],['하늘로 무엇을 날릴까요?',['cat'],'night'],['구름아, 조금만 비켜 줘.',['cat','*','cloud'],'night'],['구름이 살살 지나가요.',['cloud','moon'],'night'],['달님, 다시 만나서 반가워요!',['cat','moon','star'],'night']]},
- {id:'market',title:'돼지의 장바구니',stage:'stage-num',pick:['apple','grape'],at:3,pages:[['돼지가 가방을 메고 가요.',['pig','bag']],['먼저 빵을 하나 담아요.',['bag','bread']],['우유도 하나 담아요.',['bag','milk']],['과일은 무엇을 살까요?',['pig','bag']],['맛있는 과일도 담아요.',['bag','*']],['가방이 너무 무거워요.',['pig','bag']],['거북이가 같이 들어 줘요.',['turtle','bag','pig']],['집에 와서 같이 먹어요.',['house','*','bread']]]},
- {id:'frog',title:'비를 기다린 개구리',stage:'stage-ko',pick:['book','ball'],at:4,pages:[['해가 쨍쨍, 너무 더워요.',['sun','frog']],['개구리는 비를 기다려요.',['frog']],['구름이 하나 지나가요.',['cloud','frog']],['비야, 언제 올 거니?',['frog','cloud']],['기다리면서 무엇을 할까요?',['frog']],['놀다 보니 비가 톡톡 와요!',['frog','*','rain'],'rain'],['개구리가 폴짝폴짝 뛰어요.',['frog','rain'],'rain'],['하늘에 무지개도 떴어요.',['rainbow','frog']]]},
- {id:'train',title:'별을 세는 밤 기차',stage:'world/stage-moon',pick:['mouse','bear'],at:3,pages:[['칙칙폭폭, 밤 기차가 와요.',['train','moon'],'night'],['사자가 기차에 타요.',['lion','train'],'night'],['창밖에 별이 가득해요.',['star','train','star'],'night'],['옆자리에 누가 앉을까요?',['lion'],'night'],['우리 같이 별을 세자.',['lion','*','star'],'night'],['하나, 둘, 셋!',['star','star','star'],'night'],['둘이 스르르 잠들었어요.',['lion','*'],'night'],['아침이에요. 이제 다 왔어요!',['sun','train','lion']]]},
- {id:'cheese',title:'나누면 더 맛있어',stage:'stage-seq',pick:['bird','ant'],at:3,pages:[['쥐가 치즈를 찾았어요.',['mouse','cheese']],['혼자서 다 먹을까?',['mouse','cheese']],['그때 꼬르륵 소리가 나요.',['mouse']],['배가 고픈 친구는 누구일까요?',['cheese']],['이리 와, 내가 나눠 줄게.',['mouse','cheese','*']],['치즈가 조금 작아졌어요.',['cheese']],['그런데 더 맛있어요!',['mouse','*']],['내일은 내가 빵을 가져올게.',['*','bread','mouse']]]},
- {id:'dress',title:'오늘은 뭐 입지?',stage:'stage-make',pick:['hat','umbrella'],at:4,pages:[['강아지가 아침에 일어나요.',['dog','bed']],['오늘은 뭐 입지?',['dog','shirt','pants']],['양말을 머리에 썼어요!',['dog','sock']],['아니야, 양말은 발에 신어.',['cat','sock']],['그럼 머리에는 무엇을 쓸까요?',['dog']],['와, 정말 멋지다!',['cat','dog','*']],['둘이 손을 잡고 나가요.',['dog','cat']],['오늘도 신나는 하루예요.',['sun','dog','cat']]]}
-];
+const SHELF_BOOKS=STORY_BOOKS;
 const SHELF_LINES={open:'읽고 싶은 책을 골라 봐!',heard:'우아, 잘 들려! 참 좋다!'};
 /* What puru and bandi say here; courseGuideScript() records it. */
-function shelfScript(track){return [...(track==='ko'?SHELF_BOOKS.flatMap(b=>b.pages.map(p=>p[0])):[]),...(['ko','en'].includes(track)?Object.values(SHELF_LINES):[])];}
+function shelfScript(track){return [...(track==='ko'?SHELF_BOOKS.flatMap(b=>[...b.pages.map(p=>p[0]),...Object.values(b.branches||{}).flatMap(ps=>ps.map(p=>p[0]))]):[]),...(['ko','en'].includes(track)?Object.values(SHELF_LINES):[])];}
 function shelfBooks(track){return [...(track==='ko'?SHELF_BOOKS.map(b=>({...b,key:'book-'+b.id})):[]),...courseUnits(track).filter(u=>u.type==='story').map(u=>({key:u.id,title:u.title,stage:u.stageArt,pages:u.pages}))];}
 function shelfRead(){const r=S.courseBooks;return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}
-function shelfStrip(track){return ['ko','en'].includes(track.id)?'<button id="shelfOpen" class="play-strip shelf-strip"><img src="assets/story/book.webp" alt=""><b>이야기 책장</b><small>'+shelfBooks(track.id).length+'권</small></button>':'';}
+function libraryState(){const x=S.courseLibrary;return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}
+function libraryRemember(key,value){S.courseLibrary=Object.fromEntries(Object.entries({...libraryState(),[key]:{...value,age:S.age,time:Date.now()}}).filter(([,r])=>r&&typeof r==='object').sort((a,b)=>b[1].time-a[1].time).slice(0,40));save();}
+function libraryItems(){
+ const seen=new Set(),items=[],add=x=>{if(!seen.has(x.key)){seen.add(x.key);items.push(x);}};
+ for(const [key,r] of Object.entries(libraryState())){
+  if(!r||r.age!==S.age||!Object.hasOwn(COURSE_TRACKS,r.track))continue;
+  if(r.kind==='toy'&&Object.hasOwn(PLAY_KINDS,r.toy))add({key,title:PLAY_KINDS[r.toy].name,label:'다시 놀기',icon:PLAY_KINDS[r.toy].icon,time:r.time,open:()=>playOpen(r.track,r.toy)});
+  if(r.kind==='book'){const b=shelfBooks(r.track).find(b=>b.key===r.book);if(b){const same=(r.edition||1)===(b.edition||1),page=Number.isInteger(r.page)?Math.max(0,Math.min(r.page,b.pages.length-1)):0;add({key,title:b.title,label:!same?'새 판으로 읽기':r.finished?'다시 읽기':(page+1)+'쪽부터 읽기',icon:'book',time:r.time,open:()=>shelfBook(r.track,b)});}}
+ }
+ for(const r of courseRecords()){const u=courseById(r.unit);if(u)add({key:u.id,title:u.title,label:courseTrack(u.track).name+' 다시 하기',icon:'star',time:r.time||0,open:()=>courseStart(u.id)});}
+ return items.sort((a,b)=>b.time-a.time).slice(0,8);
+}
+function libraryHomeHTML(track){
+ const items=libraryItems();
+ return '<section class="library-home" aria-label="놀이 바로 찾기"><div class="library-welcome"><div><small>어디서 시작할지 모르겠다면</small><h2>좋아하는 놀이부터 골라 봐!</h2><p>책을 읽거나, 자유롭게 놀거나, 아래에서 오늘의 수업을 시작해요.</p></div><button id="libraryBrowse" class="focus-main">전체 놀이 찾기 '+ic(I.next)+'</button><button id="libraryBooks" class="focus-small">이야기 책장</button></div><h2>다시 하고 싶은 놀이</h2>'+(items.length?'<div class="library-cards">'+items.map((x,i)=>'<button data-library-recent="'+i+'">'+playPic(x.icon)+'<strong>'+esc(x.title)+'</strong><small>'+esc(x.label)+'</small></button>').join('')+'</div>':'<p>놀았던 놀이와 읽던 책이 여기에 모여요. 다음에 바로 다시 열 수 있어요.</p>')+'</section>';
+}
+function libraryHomeBind(track){
+ $('#libraryBrowse').onclick=()=>libraryBrowse(track.id);$('#libraryBooks').onclick=()=>shelfOpen('ko');
+ const items=libraryItems();app.querySelectorAll('[data-library-recent]').forEach(b=>b.onclick=()=>items[+b.dataset.libraryRecent]?.open());
+}
+function libraryBrowse(trackId){
+ const back=()=>courseHome(trackId);
+ show('<main class="page shelf-page library-browser">'+focusHeader('전체 놀이 찾기',0,back,0)+'<p>수업을 먼저 하지 않아도 좋아요. 마음에 드는 놀이를 눌러 봐!</p><h2>바로 노는 자유놀이</h2><div class="library-cards">'+Object.entries(PLAY_KINDS).map(([id,k])=>'<button data-library-toy="'+id+'">'+playPic(k.icon)+'<strong>'+esc(k.name)+'</strong><small>'+esc(k.how)+'</small></button>').join('')+'</div><h2>책과 만들기</h2><div class="library-cards"><button id="libraryKo">'+playPic('book')+'<strong>한글 이야기 책장</strong></button><button id="libraryEn">'+playPic('book')+'<strong>영어 이야기 책장</strong></button><button id="libraryCreative">'+playPic('star')+'<strong>창의·탐구 자유놀이</strong><small>그림, 만들기, 생각 모험</small></button></div></main>');
+ $('#focusBack').onclick=back;$('#libraryKo').onclick=()=>shelfOpen('ko');$('#libraryEn').onclick=()=>shelfOpen('en');$('#libraryCreative').onclick=exploreHome;
+ app.querySelectorAll('[data-library-toy]').forEach(b=>b.onclick=()=>playOpen(trackId,b.dataset.libraryToy));
+}
+function shelfStrip(track){const books=shelfBooks(track.id),illustrated=books.filter(b=>b.art).length;return ['ko','en'].includes(track.id)?'<button id="shelfOpen" class="play-strip shelf-strip"><img src="assets/story/book.webp" alt=""><b>이야기 책장</b><small>'+(illustrated?'그림책 '+illustrated+'권':'읽기 연습 '+books.length+'편')+'</small></button>':'';}
 function shelfStripBind(track){const b=$('#shelfOpen');if(b)b.onclick=()=>shelfOpen(track.id);}
 function shelfOpen(trackId){
  ACTIVE_COURSE=null;S.courseSubject=trackId;const books=shelfBooks(trackId),read=shelfRead(),back=()=>courseHome(trackId);
- show('<main class="page shelf-page">'+focusHeader(courseTrack(trackId).name+' 이야기 책장',0,back,0)+'<div class="shelf-grid">'+books.map((b,i)=>'<button data-shelf-book="'+i+'" class="shelf-book" style="background-image:url(assets/'+b.stage+'.webp)"><span class="shelf-art">'+[...new Set([...b.pages[0][1],...b.pages.at(-1)[1]])].filter(w=>w!=='*').slice(0,2).map(w=>playPic(w)).join('')+'</span><b>'+esc(b.title)+'</b>'+(read[b.key]?'<i role="img" aria-label="읽은 책">'+COURSE_STAR+'</i>':'')+'</button>').join('')+'</div></main>');
+ const cards=list=>'<div class="shelf-grid">'+list.map(b=>'<button data-shelf-book="'+books.indexOf(b)+'" class="shelf-book'+(b.art?' illustrated-cover':'')+'" style="background-image:url('+(b.art||'assets/'+b.stage+'.webp')+')"><span class="shelf-art">'+[...new Set([...b.pages[0][1],...b.pages.at(-1)[1]])].filter(w=>w!=='*').slice(0,2).map(w=>playPic(w)).join('')+'</span><b>'+esc(b.title)+(b.tag?'<small>'+esc(b.tag)+' · 두 가지 결말</small>':'')+'</b>'+(read[b.key]?'<i role="img" aria-label="읽은 책">'+COURSE_STAR+'</i>':'')+'</button>').join('')+'</div>';
+ const illustrated=books.filter(b=>b.art),practice=books.filter(b=>!b.art);
+ show('<main class="page shelf-page">'+focusHeader(courseTrack(trackId).name+' 이야기 책장',0,back,0)+(illustrated.length?'<section class="shelf-intro"><h1>내가 고르는 이야기</h1><p>열 가지 그림책, 두 가지 결말.<br>어떤 선택이든 이야기가 이어져요.</p></section>'+cards(illustrated):'')+(practice.length?'<details class="shelf-practice"'+(!illustrated.length?' open':'')+'><summary>짧은 읽기 연습 · '+practice.length+'편</summary>'+cards(practice)+'</details>':'')+'</main>');
  $('#focusBack').onclick=back;app.querySelectorAll('[data-shelf-book]').forEach(b=>b.onclick=()=>shelfBook(trackId,books[+b.dataset.shelfBook]));courseGuideSay(SHELF_LINES.open);
 }
 function shelfBook(trackId,book){
  if(S.strict&&overTime()){courseHome(trackId);bye();return;}
- let page=0,chosen=null;const last=book.pages.length-1,lang=trackId==='en'?E:K,back=()=>shelfOpen(trackId);
+ const memory=libraryState()['book:'+trackId+':'+book.key];
+ const compatible=memory?.age===S.age&&(memory.edition||1)===(book.edition||1);
+ let page=compatible&&Number.isInteger(memory.page)?Math.max(0,Math.min(memory.page,book.pages.length-1)):0,chosen=compatible&&book.pick?.includes(memory.chosen)?memory.chosen:null;const last=book.pages.length-1,lang=trackId==='en'?E:K,back=()=>shelfOpen(trackId);
+ if(book.pick&&page>book.at&&!chosen)page=book.at;
  function render(){
-  const [text,pictures,mood]=book.pages[page],asking=book.pick&&page===book.at,actors=pictures.map(w=>w==='*'?chosen||book.pick[0]:w),hear=()=>say([[text,lang]],{forceRecorded:true}),turn=n=>{page=n;render();};
-  show('<main class="page shelf-page shelf-reader">'+focusHeader(book.title,0,back,0)+'<div class="story-scene'+(mood?' story-'+mood:'')+'" style="background-image:url(assets/'+book.stage+'.webp)">'+storyActors(actors)+'<span class="story-page">'+(page+1)+' / '+(last+1)+'</span></div>'+courseReadText(text)
-   +(asking?'<div class="shelf-pick">'+book.pick.map(w=>'<button data-shelf-pick="'+w+'" aria-label="'+esc(W(w).ko)+'"'+(chosen===w?' class="chosen"':'')+'>'+playPic(w)+'</button>').join('')+'</div>':'')
+  libraryRemember('book:'+trackId+':'+book.key,{kind:'book',track:trackId,book:book.key,edition:book.edition||1,page,chosen});
+  const [text,pictures,mood]=shelfSpread(book,page,chosen),asking=book.pick&&page===book.at,actors=pictures.map(w=>w==='*'?chosen||book.pick[0]:w),hear=()=>say([[text,lang]],{forceRecorded:true,recordedRate:book.art ? .92 : 1}),turn=n=>{page=n;render();},frame=shelfFrame(book,page,chosen);
+  show('<main class="page shelf-page shelf-reader'+(book.art?' illustrated-reader':'')+'">'+focusHeader(book.title,0,back,0)+(book.art?'<div class="book-spread"><div class="book-illustration" role="img" aria-label="'+esc(actors.map(w=>W(w).ko).join(', '))+'" style="--book-art:url('+book.art+');--book-x:'+(frame%4*100/3)+'%;--book-y:'+(Math.floor(frame/4)*50)+'%"></div><span class="book-page">'+(page+1)+' / '+(last+1)+'</span></div>':'<div class="story-scene'+(mood?' story-'+mood:'')+' shelf-scene scene-spread-'+(page%4)+'" style="background-image:url(assets/'+book.stage+'.webp)">'+storyActors(actors)+'<span class="story-page">'+(page+1)+' / '+(last+1)+'</span></div>')+courseReadText(text)
+   +(asking?'<div class="shelf-pick">'+book.pick.map((w,i)=>'<button data-shelf-pick="'+w+'" aria-label="'+esc(book.labels?.[i]||W(w).ko)+'"'+(chosen===w?' class="chosen"':'')+'>'+playPic(w)+'<span>'+esc(book.labels?.[i]||W(w).ko)+'</span></button>').join('')+'</div>':'')
    +'<div class="course-task-actions">'+(page?'<button id="shelfBack" class="focus-small">'+ic(I.back)+' 앞 쪽</button>':'')+'<button id="shelfHear" class="focus-small">'+ic(I.spk)+' 다시 듣기</button>'+(asking&&!chosen?'':'<button id="shelfNext" class="focus-main">'+(page===last?'다 읽었어요!':'다음 쪽')+' '+ic(I.next)+'</button>')+'</div></main>');
   $('#focusBack').onclick=back;$('#shelfHear').onclick=hear;if(page)$('#shelfBack').onclick=()=>turn(page-1);
-  const next=$('#shelfNext');if(next&&(!asking||chosen))next.onclick=()=>{if(page<last)return turn(page+1);const read=shelfRead();S.courseBooks={...read,[book.key]:(read[book.key]|0)+1};save();[523,659,784].forEach((f,i)=>tone(f,.25,'triangle',.05,i*.1));back();};
+  const next=$('#shelfNext');if(next&&(!asking||chosen))next.onclick=()=>{if(page<last)return turn(page+1);const read=shelfRead();S.courseBooks={...read,[book.key]:(read[book.key]|0)+1};libraryRemember('book:'+trackId+':'+book.key,{kind:'book',track:trackId,book:book.key,edition:book.edition||1,page:0,chosen:null,finished:true});save();shelfEnd(trackId,book,chosen);};
   app.querySelectorAll('[data-shelf-pick]').forEach(b=>b.onclick=()=>{chosen=b.dataset.shelfPick;pop();turn(page+1);});
   storyActorsBind();echoAttach($('#shelfHear'));courseReadAlong(text);hear();
  }
  render();
+}
+function shelfEnd(trackId,book,chosen){
+ const back=()=>shelfOpen(trackId),other=book.pick?.find(w=>w!==chosen);
+ show('<main class="page shelf-page shelf-ending">'+focusHeader(book.title,0,back,0)+'<section><small>이야기를 끝까지 만났어요</small><h1>'+esc(book.title)+'</h1><p>어떤 장면이 마음에 남았나요?<br>그냥 생각해도, 함께 이야기해도 좋아요.</p><button id="shelfAgain" class="focus-main">처음부터 다시 읽기</button>'+(other?'<button id="shelfOther" class="focus-small">다른 선택으로 읽어 보기</button>':'')+'<button id="shelfToBooks" class="focus-small">책장으로 가기</button></section></main>');
+ $('#focusBack').onclick=back;$('#shelfToBooks').onclick=back;
+ const again=choice=>{libraryRemember('book:'+trackId+':'+book.key,{kind:'book',track:trackId,book:book.key,edition:book.edition||1,page:choice?book.at+1:0,chosen:choice||null});shelfBook(trackId,book);};
+ $('#shelfAgain').onclick=()=>again(null);if(other)$('#shelfOther').onclick=()=>again(other);
 }
 
 /* ---- Pictures in stories breathe, fly or roll, and answer a touch. Used by lessons and by the shelf. ---- */

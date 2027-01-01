@@ -1,0 +1,23 @@
+{
+  "release": "20270101-books2",
+  "edition": 2,
+  "status": "verified",
+  "verification": "automated-and-visual",
+  "date": "2027-01-01",
+  "pictureBooks": 10,
+  "readingRoutes": 20,
+  "uniqueIllustratedSpreads": 120,
+  "uniqueNarrationLines": 119,
+  "checks": {
+    "regressionSuitesPassed": 22,
+    "lessonActivitySpeechChecks": 1580,
+    "bookViewsChecked": 640,
+    "viewports": ["360x740", "740x360", "820x1180", "1180x820"],
+    "offlineBookAssetsChecked": 129,
+    "offlinePageAndChoiceRestored": true,
+    "narrationTechnicalGatesPassed": true,
+    "exactAsrLines": 109,
+    "meanAsrCharacterErrorRate": 0.005,
+    "maxAsrCharacterErrorRate": 0.087
+  }
+}

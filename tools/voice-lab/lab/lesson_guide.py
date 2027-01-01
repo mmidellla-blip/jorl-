@@ -34,13 +34,59 @@ def heard(text):
     return text.replace('예요', '에요').replace('4', '사').replace('애', '에').replace('곰아', '고마').replace('대굴', '데굴')
 
 
-def synth(takes):
+def synth(takes, batch_size=1, codec_cpu=False):
     import engines, post, metrics
     from batch import gate
     eng = engines.make('qwen')
     # 받아쓰기에서 정확했던 줄은 다시 만들지 않는다
     good = {b['id'] for b in load_json(WORK / 'best.json', []) if b['cer'] == 0}
     todo = [r for r in rows() if r['id'] not in good and not (WORK / f"{r['id']}-{takes - 1}.json").exists()]
+    if batch_size > 1:
+        import torch
+        from common import tts_text
+        model = eng._clone_model()
+        if codec_cpu:
+            # ROCm's large convolution batches can be much slower than this CPU codec.
+            # Keep speech generation on the GPU and decode one waveform at a time.
+            torch.set_num_threads(4)
+            codec = model.model.speech_tokenizer
+            codec.model.to(device='cpu', dtype=torch.float32)
+            codec.device = torch.device('cpu')
+            decode = codec.decode
+            def decode_serial(encoded):
+                if not isinstance(encoded, list) or len(encoded) <= 1:
+                    return decode(encoded)
+                out, rate = [], None
+                for i, item in enumerate(encoded, 1):
+                    print('decode', i, '/', len(encoded), flush=True)
+                    wavs, rate = decode([item])
+                    out.extend(wavs)
+                return out, rate
+            codec.decode = decode_serial
+        # Pad only nearby lengths, and keep every batch in the same narrator's voice.
+        todo.sort(key=lambda r: (r['host'], len(r['spoken'])))
+        done = 0
+        while todo:
+            host = todo[0]['host']
+            batch = [r for r in todo if r['host'] == host][:batch_size]
+            todo = [r for r in todo if r not in batch]
+            for k in range(takes):
+                pending = [r for r in batch if not (WORK / f"{r['id']}-{k}.json").exists()]
+                if not pending:
+                    continue
+                torch.manual_seed(int(pending[0]['id'], 16) % (2**31 - 1) + k)
+                wavs, sr = model.generate_voice_clone(
+                    text=[tts_text(r['spoken'], KO) for r in pending], language='Korean',
+                    voice_clone_prompt=eng._prompt(host, KO), max_new_tokens=256)
+                for r, w in zip(pending, wavs):
+                    y = post.process(w, sr)
+                    m = metrics.analyze(y, sr, r['spoken'])
+                    f = WORK / f"{r['id']}-{k}.wav"
+                    sf.write(str(f), y, sr, subtype='PCM_24')
+                    save_json(f.with_suffix('.json'), dict(r, take=k, metrics=m, reason=gate(m, r['spoken'], KO)))
+            done += len(batch)
+            print('batch', done, 'remaining', len(todo), host, flush=True)
+        return
     for n, r in enumerate(todo, 1):
         for k in range(takes):
             f = WORK / f"{r['id']}-{k}.wav"
@@ -54,11 +100,12 @@ def synth(takes):
         print(n, len(todo), r['host'], r['text'], flush=True)
 
 
-def check():
+def check(device=None, preserve_published=False):
     from asr_eval import ASR, score
     # 이미 정확했던 줄은 다시 듣지 않는다
-    good = {b['id']: b for b in load_json(WORK / 'best.json', []) if b['cer'] == 0}
-    asr, best = ASR(), []
+    good = {b['id']: b for b in load_json(WORK / 'best.json', [])
+            if b['cer'] == 0 or (preserve_published and b['cer'] <= 0.15 and (DEST / f"{b['id']}.mp3").exists())}
+    asr, best = ASR(device), []
     for r in rows():
         if r['id'] in good:
             best.append(good[r['id']])
@@ -99,7 +146,11 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('mode', choices=['synth', 'check', 'apply'])
     ap.add_argument('--takes', type=int, default=1)
+    ap.add_argument('--batch-size', type=int, default=1)
+    ap.add_argument('--codec-cpu', action='store_true')
+    ap.add_argument('--check-device', choices=['cpu', 'cuda'])
+    ap.add_argument('--preserve-published', action='store_true')
     ap.add_argument('--release', default='')
     ap.add_argument('--limit', type=float, default=0.15)
     a = ap.parse_args()
-    {'synth': lambda: synth(a.takes), 'check': check, 'apply': lambda: apply(a.release, a.limit)}[a.mode]()
+    {'synth': lambda: synth(a.takes, max(1, a.batch_size), a.codec_cpu), 'check': lambda: check(a.check_device, a.preserve_published), 'apply': lambda: apply(a.release, a.limit)}[a.mode]()

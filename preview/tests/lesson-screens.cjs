@@ -1,5 +1,5 @@
 /* Real Chrome check of every lesson activity: layout problems, script errors, spoken-guide hand and offline reopening.
-   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|play|drag|skill|make|touch] [--shots=dir]
+   node preview/tests/lesson-screens.cjs [--phone | --size=360x740] [--track=ko|en|num|seq|offline|pages|books|play|drag|skill|make|touch] [--shots=dir]
    Parts are independent, so they can run at the same time. */
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{spawn}=require('child_process');
 const root=path.resolve(__dirname,'../..'),chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -7,7 +7,9 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const sizeArg=process.argv.find(a=>/^--size=\d+x\d+$/.test(a)),[W,H]=sizeArg?sizeArg.slice(7).split('x').map(Number):process.argv.includes('--phone')?[430,932]:[1180,820],only=process.argv.find(a=>a.startsWith('--track='))?.slice(8),shots=process.argv.find(a=>a.startsWith('--shots='))?.slice(8);
 const server=http.createServer((req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!file.startsWith(root))throw Error();if(fs.statSync(file).isDirectory())file=path.join(file,'index.html');res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);}catch{res.statusCode=404;res.end();}});
 server.listen(0,'127.0.0.1',async()=>{
- const url='http://127.0.0.1:'+server.address().port+'/preview/',profile=fs.mkdtempSync(path.join(os.tmpdir(),'jorl-screens-')),pause=ms=>new Promise(r=>setTimeout(r,ms));
+ const remoteUrl=process.argv.find(a=>a.startsWith('--url='))?.slice(6);
+ if(remoteUrl&&only==='offline'){console.error('Offline checks require the local server');server.close();process.exitCode=1;return;}
+ const url=remoteUrl||'http://127.0.0.1:'+server.address().port+'/preview/',profile=fs.mkdtempSync(path.join(os.tmpdir(),'jorl-screens-')),pause=ms=>new Promise(r=>setTimeout(r,ms));
  const p=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--mute-audio','--disable-background-networking','--no-default-browser-check','--autoplay-policy=no-user-gesture-required','--user-data-dir='+profile,'--remote-debugging-port=0','about:blank'],{windowsHide:true});let ws;
  try{
   let port;for(let i=0;i<100&&!port;i++){try{port=+fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{await pause(100);}}
@@ -20,7 +22,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const load=async()=>{await call('Page.navigate',{url});for(let i=0;i<100;i++){await pause(100);if(await run('!!document.querySelector(".course-home")').catch(()=>false))return;}throw Error('app did not open');};
   await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:1,mobile:W<1100});
   await load();await run('document.fonts.ready.then(()=>1)');
-  const list=JSON.parse(await run('S.strict=false;S.age=4;JSON.stringify(COURSE_UNITS.filter(u=>'+(only?'u.track==="'+only+'"':'true')+').flatMap(u=>coursePhases(u).map((phase,i)=>[u.id,i,phase])))')),problems=[];
+  const list=JSON.parse(await run('S.strict=false;S.age=4;JSON.stringify(COURSE_UNITS.filter(u=>'+(only?'u.track==="'+only+'"':'true')+').flatMap(u=>coursePhases(u).map((phase,i)=>[u.id,i,phase])))')),problems=[];let bookViews=0;
   const shoot=async name=>{if(!shots)return;fs.mkdirSync(shots,{recursive:true});const s=await call('Page.captureScreenshot',{format:'jpeg',quality:80});fs.writeFileSync(path.join(shots,W+'x'+H+'-'+name+'.jpg'),Buffer.from(s.data,'base64'));};
   const measure=`(()=>{const bad=[],w=innerWidth;if(document.documentElement.scrollWidth>w+1)bad.push('page wider than screen');
    for(const el of app.querySelectorAll('button,h1,h2,p,strong,img,svg')){const r=el.getBoundingClientRect();if(!r.width||el.closest('.course-hand,[hidden]'))continue;const tag=el.tagName+(el.id?'#'+el.id:'')+' '+el.textContent.trim().slice(0,18);
@@ -45,9 +47,24 @@ server.listen(0,'127.0.0.1',async()=>{
     refreshDone:'S.courseSessions={};courseRefresh("num");ACTIVE_COURSE.session.results=ACTIVE_COURSE.session.queue.map(q=>({unit:q.unit,phase:"check",evidence:"independent-check",tries:1,hints:0}));courseRefreshFinish(ACTIVE_COURSE.session)',
     resultJump:'S.courseSessions={};S.courseRecords=[];S.courseCompleted={};S.courseStickers=[];for(const u of ["num-teen-11","num-teen-12","num-teen-13"]){S.courseSkills={};S.courseSessions={};courseStart(u);ACTIVE_COURSE.session.results=ACTIVE_COURSE.session.queue.map(q=>({unit:u,phase:q.phase,tries:1,hints:0,evidence:"independent-check",answer:{}}));courseFinish(ACTIVE_COURSE.session)}',
     result:'S.courseSessions={};courseStart("num-more");ACTIVE_COURSE.session.queue.forEach((q,i)=>{if(i<ACTIVE_COURSE.session.queue.length)ACTIVE_COURSE.session.results[i]={unit:q.unit,phase:q.phase,tries:1,hints:0,evidence:"practice",answer:{}}});courseFinish(ACTIVE_COURSE.session)'};
-   Object.assign(pages,{shelf:'shelfOpen("ko")',shelfEnglish:'shelfOpen("en")',shelfReader:'shelfBook("ko",shelfBooks("ko")[0])',shelfChoice:'shelfBook("ko",shelfBooks("ko")[0]);for(let i=0;i<4;i++)$("#shelfNext").click()',shelfChosen:'$("[data-shelf-pick]").click()'});
+   Object.assign(pages,{shelf:'shelfOpen("ko")',shelfEnglish:'shelfOpen("en")',shelfReader:'shelfBook("ko",shelfBooks("ko")[0])',shelfChoice:'shelfBook("ko",shelfBooks("ko")[0]);for(let i=0;i<3;i++)$("#shelfNext").click()',shelfChosen:'$("[data-shelf-pick]").click()'});
    for(const [name,code] of Object.entries(pages)){await run(code+';0');await inspect('page '+name);await pause(500);
     for(let k=0;k<4;k++){const more=await run('(()=>{const m=[...app.querySelectorAll("*")].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight+20&&e.clientHeight>innerHeight*.5);if(!m)return '+(k?'false':'true')+';m.scrollTop='+k+'*m.clientHeight*.92;return m.scrollTop>='+k+'*m.clientHeight*.5})()');if(!more)break;await pause(60);await shoot('page-'+name+'-'+k);}}
+  }
+  if(only==='books'){
+   const books=JSON.parse(await run('JSON.stringify(SHELF_BOOKS)'));
+   let spreads=0;
+   for(const b of books){
+    const image=await run('new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src='+JSON.stringify(b.art)+';})');
+    if(!image||Math.abs(image[0]/image[1]-4/3)>.015)problems.push(b.id+' · atlas missing or not a 4×3 grid');
+    for(const choice of b.pick)for(let page=0;page<8;page++){
+     await run('S.courseLibrary={};libraryRemember('+JSON.stringify('book:ko:book-'+b.id)+',{kind:"book",track:"ko",book:'+JSON.stringify('book-'+b.id)+',edition:2,page:'+page+',chosen:'+JSON.stringify(choice)+'});shelfBook("ko",shelfBooks("ko").find(b=>b.id==='+JSON.stringify(b.id)+'));0');
+     await inspect('book '+b.id+' '+choice+' '+page);spreads++;
+     if(['egg','robot','train'].includes(b.id)&&[0,3,7].includes(page))await shoot('book-'+b.id+'-'+choice+'-'+page);
+    }
+   }
+   await run('shelfEnd("ko",shelfBooks("ko")[0],"lion")');await inspect('book ending');await shoot('book-ending');
+   bookViews=spreads;console.log('Checked '+spreads+' book spreads across 20 reading routes');
   }
   if(!only||only==='play'){
    // Coding is really played: every arrow is tapped, the friend walks, the next button appears.
@@ -165,14 +182,19 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   if(!only||only==='offline'){
   for(let i=0;i<150;i++){if(await run('caches.keys().then(async k=>k.length?(await (await caches.open(k[0])).keys()).length:0)')>150&&await run('!!navigator.serviceWorker.controller'))break;await pause(200);}
+  await run('libraryRemember("book:ko:book-egg",{kind:"book",track:"ko",book:"book-egg",edition:2,page:4,chosen:"rabbit"});0');
   server.closeAllConnections();await new Promise(r=>server.close(r));await load();
   const range=JSON.parse(await run('(async()=>{const f=characterAudio(courseGuideLine(COURSE_UNITS[0],"learn"),K),r=await fetch(f,{headers:{Range:"bytes=0-99"}});return JSON.stringify([r.status,(await r.arrayBuffer()).byteLength])})()'));
   if(range[0]!==206||range[1]!==100)problems.push('offline audio range reply '+range);
   await run('courseStart("ko-word-2")');await pause(300);await inspect('offline lesson');
   const played=await run('new Promise(r=>{const a=new Audio(characterAudio(COURSE_GUIDE.write,K));a.muted=true;a.onended=()=>r("ok");a.onerror=()=>r("error");a.play().catch(e=>r(String(e)));setTimeout(()=>r("timeout"),9000)})');if(played!=='ok')problems.push('offline audio: '+played);
+  await run('courseHome("ko");app.querySelector("[data-library-recent]").click()');await inspect('offline book resume');await shoot('offline-book');
+  if(!await run('app.querySelector(".book-page")?.textContent==="5 / 8"&&app.querySelector(".read-text")?.textContent.includes("폭신한")'))problems.push('offline book did not restore its page and choice');
+  const offlineBooks=await run('(async()=>{const urls=[...new Set(SHELF_BOOKS.flatMap(b=>[b.art,...[...b.pages,...Object.values(b.branches).flat()].map(([t])=>characterAudio(t,K))]))];const bad=await Promise.all(urls.map(async u=>{try{if(!u)return "missing recording";const r=await fetch(u);return r.status===200&&(await r.arrayBuffer()).byteLength>3000?null:u;}catch{return u;}}));return {checked:urls.length,bad:bad.filter(Boolean)};})()');
+  problems.push(...offlineBooks.bad.map(u=>'offline book asset: '+u));console.log('Checked '+offlineBooks.checked+' picture-book images and recordings with the server stopped');
   }
   problems.push(...errors.map(e=>'script error: '+e));
-  console.log([...new Set(problems)].join('\n'));console.log((problems.length?'FAIL':'PASS')+': '+list.length+' activities at '+W+'×'+H+(only==='offline'?', offline reopening':', hand guidance'));process.exitCode=problems.length?1:0;
+  console.log([...new Set(problems)].join('\n'));console.log((problems.length?'FAIL':'PASS')+': '+(only==='books'?bookViews+' book views':list.length+' activities')+' at '+W+'×'+H+(only==='offline'?', offline reopening':', hand guidance'));process.exitCode=problems.length?1:0;
  }catch(e){console.error('FAIL: '+e.message);process.exitCode=1;}finally{ws?.close();server.close();const gone=new Promise(r=>p.once('exit',r));p.kill();await gone;await pause(500);
   // Only the throwaway profile created above.
   try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:300});}catch(e){console.log('Profile left at '+profile);}}
