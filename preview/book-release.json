@@ -1,23 +1,36 @@
 {
-  "release": "20270101-books2",
-  "edition": 2,
+  "release": "20270102-books3",
+  "previousRelease": "20270102-story-polish",
+  "edition": 3,
   "status": "verified",
   "verification": "automated-and-visual",
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "pictureBooks": 10,
   "readingRoutes": 20,
   "uniqueIllustratedSpreads": 120,
-  "uniqueNarrationLines": 119,
+  "illustrationSheets": 20,
+  "pixelsPerScene": [
+    512,
+    512
+  ],
+  "illustrationMegabytes": 12.79,
+  "uniqueNarrationLines": 120,
   "checks": {
-    "regressionSuitesPassed": 22,
+    "regressionSuitesPassed": 5,
     "lessonActivitySpeechChecks": 1580,
     "bookViewsChecked": 640,
-    "viewports": ["360x740", "740x360", "820x1180", "1180x820"],
-    "offlineBookAssetsChecked": 129,
-    "offlinePageAndChoiceRestored": true,
+    "viewports": [
+      "360x740",
+      "740x360",
+      "820x1180",
+      "1180x820"
+    ],
     "narrationTechnicalGatesPassed": true,
-    "exactAsrLines": 109,
-    "meanAsrCharacterErrorRate": 0.005,
-    "maxAsrCharacterErrorRate": 0.087
+    "exactAsrLines": 104,
+    "meanAsrCharacterErrorRate": 0.00636,
+    "maxAsrCharacterErrorRate": 0.09091,
+    "narrationReview": "technical-and-ASR",
+    "offlineBookAssetsChecked": 140,
+    "offlinePageAndChoiceRestored": true
   }
 }

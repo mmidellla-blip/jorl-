@@ -28,8 +28,9 @@ server.listen(0,'127.0.0.1',async()=>{
    for(const el of app.querySelectorAll('button,h1,h2,p,strong,img,svg')){const r=el.getBoundingClientRect();if(!r.width||el.closest('.course-hand,[hidden]'))continue;const tag=el.tagName+(el.id?'#'+el.id:'')+' '+el.textContent.trim().slice(0,18);
     if(r.left<-1||r.right>w+1)bad.push('off screen: '+tag);if(el.tagName==='BUTTON'){if(Math.min(el.offsetWidth,el.offsetHeight)<43.5)bad.push('small target '+Math.round(r.width)+'x'+Math.round(r.height)+': '+tag);const scene=el.dataset.storyActor!=null&&el.closest('.story-scene');if(scene){el.getAnimations().forEach(a=>a.finish());const s=scene.getBoundingClientRect(),img=el.querySelector('img'),moves=img.getAnimations().filter(a=>a.animationName?.startsWith('idle-'));for(const at of [0,.25,.5,.75]){moves.forEach(a=>{a.pause();a.currentTime=a.effect.getTiming().duration*at;});const q=img.getBoundingClientRect();if(q.left<s.left||q.right>s.right||q.top<s.top||q.bottom>s.bottom)bad.push('leaves the scene: '+tag);}moves.forEach(a=>a.play());}else if(el.scrollWidth>el.clientWidth+2)bad.push('clipped: '+tag);}
     if(el.tagName==='IMG'&&el.complete&&!el.naturalWidth)bad.push('missing image: '+el.src);}
+   for(const e of app.querySelectorAll('.book-spread')){const r=e.getBoundingClientRect(),art=e.querySelector('.book-illustration').getBoundingClientRect();if(Math.abs(r.width-r.height)>2)bad.push('book illustration is not square');if(Math.abs(art.width-r.width)>2||Math.abs(art.height-r.height)>2)bad.push('book illustration is clipped');}
    // Separate blocks must not cover each other, rows must stay rows, centred friends must be centred.
-   const blocks=[...app.querySelectorAll('button,h1,h2,p,.robot-board,.focus-code-strip,.course-objects,.mission-pattern-band,.discovery-basket,.discovery-goal,.writing-paper,.learning-object,.course-listener,.make-basket,.make-number,.make-clock,.make-trace,.make-strip')].filter(e=>e.getBoundingClientRect().width&&!e.closest('details:not([open])')&&!e.closest('.course-hand,.world-stage')&&!(e.matches('.pop-balloon')&&(()=>{const s=e.parentElement.getBoundingClientRect(),q=e.getBoundingClientRect();return q.top<s.top||q.bottom>s.bottom;})())).map(e=>[e,e.getBoundingClientRect()]);
+   const blocks=[...app.querySelectorAll('button,h1,h2,p,.book-spread,.focus-top,.shelf-pick,.course-task-actions,.robot-board,.focus-code-strip,.course-objects,.mission-pattern-band,.discovery-basket,.discovery-goal,.writing-paper,.learning-object,.course-listener,.make-basket,.make-number,.make-clock,.make-trace,.make-strip')].filter(e=>e.getBoundingClientRect().width&&!e.closest('details:not([open])')&&!e.closest('.course-hand,.world-stage')&&!(e.matches('.pop-balloon')&&(()=>{const s=e.parentElement.getBoundingClientRect(),q=e.getBoundingClientRect();return q.top<s.top||q.bottom>s.bottom;})())).map(e=>[e,e.getBoundingClientRect()]);
    blocks.forEach(([a,r],i)=>blocks.slice(i+1).forEach(([b,q])=>{if(a.contains(b)||b.contains(a)||a.closest('.bar')||b.closest('.bar'))return;const x=Math.min(r.right,q.right)-Math.max(r.left,q.left),y=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top),t=e=>(e.id||e.className||e.tagName)+' '+e.textContent.trim().slice(0,12);if(x>4&&y>4)bad.push('overlap: '+t(a)+' / '+t(b));else if(a.tagName==='BUTTON'&&b.tagName==='BUTTON'&&(x>4&&y>-3||y>4&&x>-3))bad.push('buttons touch: '+t(a)+' / '+t(b));}));
    for(const row of app.querySelectorAll('.mission-pattern-band'))if(new Set([...row.children].map(e=>Math.round(e.getBoundingClientRect().top/8))).size>1)bad.push('pattern row is broken');
    for(const e of app.querySelectorAll('.course-preview section>img,.course-result section>img')){const r=e.getBoundingClientRect(),q=e.parentElement.getBoundingClientRect();if(Math.abs(r.left+r.right-q.left-q.right)>4)bad.push('friend is off centre');}
@@ -55,10 +56,12 @@ server.listen(0,'127.0.0.1',async()=>{
    const books=JSON.parse(await run('JSON.stringify(SHELF_BOOKS)'));
    let spreads=0;
    for(const b of books){
-    const image=await run('new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src='+JSON.stringify(b.art)+';})');
-    if(!image||Math.abs(image[0]/image[1]-4/3)>.015)problems.push(b.id+' · atlas missing or not a 4×3 grid');
+    for(const file of b.artSheets){
+     const image=await run('new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src='+JSON.stringify(file)+';})');
+     if(!image||Math.abs(image[0]/image[1]-2/3)>.015||image[0]<1024)problems.push(b.id+' · sheet missing or below 512px per square scene');
+    }
     for(const choice of b.pick)for(let page=0;page<8;page++){
-     await run('S.courseLibrary={};libraryRemember('+JSON.stringify('book:ko:book-'+b.id)+',{kind:"book",track:"ko",book:'+JSON.stringify('book-'+b.id)+',edition:2,page:'+page+',chosen:'+JSON.stringify(choice)+'});shelfBook("ko",shelfBooks("ko").find(b=>b.id==='+JSON.stringify(b.id)+'));0');
+     await run('S.courseLibrary={};libraryRemember('+JSON.stringify('book:ko:book-'+b.id)+',{kind:"book",track:"ko",book:'+JSON.stringify('book-'+b.id)+',edition:'+b.edition+',page:'+page+',chosen:'+JSON.stringify(choice)+'});shelfBook("ko",shelfBooks("ko").find(b=>b.id==='+JSON.stringify(b.id)+'));0');
      await inspect('book '+b.id+' '+choice+' '+page);spreads++;
      if(['egg','robot','train'].includes(b.id)&&[0,3,7].includes(page))await shoot('book-'+b.id+'-'+choice+'-'+page);
     }
@@ -182,15 +185,15 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   if(!only||only==='offline'){
   for(let i=0;i<150;i++){if(await run('caches.keys().then(async k=>k.length?(await (await caches.open(k[0])).keys()).length:0)')>150&&await run('!!navigator.serviceWorker.controller'))break;await pause(200);}
-  await run('libraryRemember("book:ko:book-egg",{kind:"book",track:"ko",book:"book-egg",edition:2,page:4,chosen:"rabbit"});0');
+  await run('libraryRemember("book:ko:book-egg",{kind:"book",track:"ko",book:"book-egg",edition:STORY_EDITION,page:4,chosen:"rabbit"});0');
   server.closeAllConnections();await new Promise(r=>server.close(r));await load();
   const range=JSON.parse(await run('(async()=>{const f=characterAudio(courseGuideLine(COURSE_UNITS[0],"learn"),K),r=await fetch(f,{headers:{Range:"bytes=0-99"}});return JSON.stringify([r.status,(await r.arrayBuffer()).byteLength])})()'));
   if(range[0]!==206||range[1]!==100)problems.push('offline audio range reply '+range);
   await run('courseStart("ko-word-2")');await pause(300);await inspect('offline lesson');
   const played=await run('new Promise(r=>{const a=new Audio(characterAudio(COURSE_GUIDE.write,K));a.muted=true;a.onended=()=>r("ok");a.onerror=()=>r("error");a.play().catch(e=>r(String(e)));setTimeout(()=>r("timeout"),9000)})');if(played!=='ok')problems.push('offline audio: '+played);
   await run('courseHome("ko");app.querySelector("[data-library-recent]").click()');await inspect('offline book resume');await shoot('offline-book');
-  if(!await run('app.querySelector(".book-page")?.textContent==="5 / 8"&&app.querySelector(".read-text")?.textContent.includes("폭신한")'))problems.push('offline book did not restore its page and choice');
-  const offlineBooks=await run('(async()=>{const urls=[...new Set(SHELF_BOOKS.flatMap(b=>[b.art,...[...b.pages,...Object.values(b.branches).flat()].map(([t])=>characterAudio(t,K))]))];const bad=await Promise.all(urls.map(async u=>{try{if(!u)return "missing recording";const r=await fetch(u);return r.status===200&&(await r.arrayBuffer()).byteLength>3000?null:u;}catch{return u;}}));return {checked:urls.length,bad:bad.filter(Boolean)};})()');
+  if(!await run('app.querySelector(".book-page")?.textContent==="5 / 8"&&app.querySelector(".read-text")?.textContent.includes("뾰족한")'))problems.push('offline book did not restore its page and choice');
+  const offlineBooks=await run('(async()=>{const urls=[...new Set(SHELF_BOOKS.flatMap(b=>[...b.artSheets,...[...b.pages,...Object.values(b.branches).flat()].map(([t])=>characterAudio(t,K))]))];const bad=await Promise.all(urls.map(async u=>{try{if(!u)return "missing recording";const r=await fetch(u);return r.status===200&&(await r.arrayBuffer()).byteLength>3000?null:u;}catch{return u;}}));return {checked:urls.length,bad:bad.filter(Boolean)};})()');
   problems.push(...offlineBooks.bad.map(u=>'offline book asset: '+u));console.log('Checked '+offlineBooks.checked+' picture-book images and recordings with the server stopped');
   }
   problems.push(...errors.map(e=>'script error: '+e));

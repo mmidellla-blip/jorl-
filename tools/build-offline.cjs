@@ -4,7 +4,8 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const html=fs.readFileSync('preview/index.html','utf8');
 const shell=['./',...new Set([...html.matchAll(/(?:src|href)="([^"#:]+\.(?:js|css|woff2)(?:\?[^"]*)?)"/g)].map(m=>m[1]))];
 const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name]);
-const media=walk('preview/assets').filter(f=>/\.(webp|woff2?)$/.test(f)).map(f=>f.slice('preview/'.length));
+const activeBooks=new Set(require('vm').runInNewContext(fs.readFileSync('preview/story-edition.js','utf8')+';STORY_BOOKS.flatMap(b=>b.artSheets||[b.art])'));
+const media=walk('preview/assets').filter(f=>/\.(webp|woff2?)$/.test(f)&&(!f.startsWith('preview/assets/books/')||activeBooks.has(f.slice('preview/'.length)))).map(f=>f.slice('preview/'.length));
 media.push(...walk('fonts').filter(f=>/\.woff2$/.test(f)).map(f=>'../'+f));
 // Recordings actually played while finishing every lesson, plus all guidance lines.
 const test=fs.readFileSync('preview/tests/subject-curriculum.test.cjs','utf8').replace("S.strict=false;');","S.strict=false;window.__heard=[];const __parts=audioParts;audioParts=(p,f)=>{const out=__parts(p,f);for(const [t,l] of out){const c=characterAudio(t,l),a=audioFile(t,l);if(c||a)window.__heard.push(c||\"../voice/\"+a+\"?v=20261226\");}return out;};');").replace(/console\.log\(JSON.stringify\(\{subjects/,'void(JSON.stringify({subjects');
